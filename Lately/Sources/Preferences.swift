@@ -1,0 +1,42 @@
+import Foundation
+import IslandCore
+
+@Observable
+final class Preferences {
+    var hoverAction: HoverMachine.Action {
+        didSet {
+            defaults.set(hoverAction.rawValue, forKey: Key.hoverAction)
+            onChange?()
+        }
+    }
+    private(set) var hiddenGroups: Set<ActivityGroup> {
+        didSet {
+            defaults.set(hiddenGroups.map(\.rawValue).sorted(), forKey: Key.hiddenGroups)
+            onChange?()
+        }
+    }
+    var hasSeenWelcome: Bool {
+        didSet { defaults.set(hasSeenWelcome, forKey: Key.hasSeenWelcome) }
+    }
+    @ObservationIgnored var onChange: (() -> Void)?
+    @ObservationIgnored private let defaults: UserDefaults
+
+    private enum Key {
+        static let hoverAction = "hoverAction"
+        static let hiddenGroups = "hiddenActivities"
+        static let hasSeenWelcome = "hasSeenWelcome"
+    }
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        hoverAction = defaults.string(forKey: Key.hoverAction).flatMap(HoverMachine.Action.init) ?? .peek
+        hiddenGroups = Set((defaults.stringArray(forKey: Key.hiddenGroups) ?? []).compactMap(ActivityGroup.init))
+        hasSeenWelcome = defaults.bool(forKey: Key.hasSeenWelcome)
+    }
+
+    func shows(_ group: ActivityGroup) -> Bool { !hiddenGroups.contains(group) }
+
+    func setShows(_ shows: Bool, _ group: ActivityGroup) {
+        if shows { hiddenGroups.remove(group) } else { hiddenGroups.insert(group) }
+    }
+}

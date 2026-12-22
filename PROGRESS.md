@@ -1,0 +1,90 @@
+# Progress
+
+Read this file and `git log` first when resuming.
+
+## Stages
+
+| Stage | Status |
+|---|---|
+| 0 Foundation | done |
+| 1 Glass and controls | done |
+| 2 Hover peek and notch | done |
+| 3 Priority | done |
+| 4 Timer | done |
+| 5 Next event | done |
+| 6 Shelf | done |
+| 7 Claude Code status | done |
+| 8 Sound, battery, system | done |
+| 9 Music | done |
+| 10 Panel, settings, first launch | done |
+| 11 Final check | done |
+
+## Decisions
+
+- `OVERNIGHT.md` stays untracked: it is a private instruction file, not part of the product.
+- `IslandCore` sits at the repo root, because `Lately/` is a synchronized group and would compile it into the app.
+- Snapshots use four backdrops instead of three: dark, light, color with dark appearance, color with light appearance. The forced dark scheme is gone, so the colorful backdrop needs both.
+- Glass: `.regular` everywhere. Compared `.regular`, `.clear` and `NSVisualEffectView`, key and not key. `.clear` lets the menu bar text show through. The dullness of a panel that is not key is real: the rim and the shadow disappear, and over #F2F2F2 the closed island is almost invisible. `NSVisualEffectView` is visible there but switches material when the island opens. Chosen: keep `.regular` and draw one 0.5 pt hairline only while the panel is not key.
+- Slider and "on" buttons use the primary color with an inverted symbol, so they work in light and dark.
+- The old panel (Wi-Fi, Focus, weather, brightness, recent files, metrics) and all mock data left the code in stage 2 instead of stage 10. Otherwise every release build until then would have shown made-up data.
+- Announcements and hover share one view, so an announcement that is hovered does not change shape.
+- Two kinds were added to the priority list: a system problem right after the critical battery, and a finished Claude job right before music. Only things that need attention open the island by themselves. Music, running timers and running Claude jobs never do.
+- Nothing to show: a 56 x 8 pt tab. Its hover and click area stays 78 x 23. A 28 pt high target is not possible inside a 24 pt menu bar.
+- An announcement lasts 4 seconds instead of 2.6, because it now carries an action.
+- After closing with the pointer on the island, it does not peek again until the pointer has left once.
+- The panel used to keep the keyboard after closing. It now hands it back.
+- An event is an activity from 10 minutes before its start until 5 minutes after, so a late join still works. Later events of the next 24 hours only show inside the open panel.
+- The shelf lives in memory. Restoring it after a relaunch would mean touching files in Downloads or Desktop without the user asking, which can open a permission window.
+- Files leave the shelf as copies only, so Finder never moves the original.
+- Three hooks were added to the planned ones, after reading the current Claude Code docs: `PostToolUseFailure` (still working), `StopFailure` (done) and `Interrupt` (record removed). `Stop` does not run after Escape or an API error, so without them the island would keep saying that Claude is working.
+- A stop with background tasks still counts as working.
+- The hook test ran against a temporary home folder. The script was also run live while the app was watching a test folder, and the island followed it.
+- The System screen opens from a battery or system warning and from the menu bar icon (System Status). The panel itself has no button for it, because the plan lists four buttons.
+- Real volume, output, battery, processor, memory and disk were compared with `osascript`, `pmset` and `df`. They match.
+- Players only speak when something changes. Music that already plays when Lately starts shows up with the next track, pause or play.
+- Commands go to the running process of the player, so a player that was closed is not started again.
+- The album cover is only loaded once the Automation permission is there. For Spotify that is one download from Spotify's image server. Checking the permission never shows a dialog.
+- Typed throws crashed the Swift 6.3 compiler in `PlayerRemote`, so it uses plain `throws`.
+- Playing, paused and stopped were tried live with test notifications in Spotify's format.
+- Shortcut: macOS only reports a conflict when both apps ask for exclusive use, which was tested with two processes. Lately tests exclusively, then registers normally, so it never silences another app. Shortcuts of macOS itself are checked separately. A conflict with an app that registers normally cannot be detected, and Settings says so.
+- "Open fully on hover" is one choice of the hover setting, next to a quick look and nothing. A panel opened by hovering closes with the pointer and leaves the keyboard with the other app.
+- Hiding an activity in Settings hides it everywhere in the island. The Timer button stays.
+- The settings window is a plain window. The first launch card counts as seen when it closes in any way.
+- Menu shortcuts are not localized, because a Turkish keyboard turned Command-comma into another letter.
+- Increase Contrast, Reduce Transparency and Reduce Motion were forced through debug options and looked at.
+- Final check on the release build: no warnings, 62 tests and the hook test pass, no sample data in the binary. Idle for 120 s: 0.14 s of processor time (0.12%), 78.5 MB resident, 19 MB footprint. With the music waveform moving: 0.08 s in 60 s.
+
+## Redesign after the first look
+
+- The island is black at the top and turns into glass at the bottom, in light and dark mode alike. The panel is always dark, so white text works everywhere. This replaces the glass-only look and the light variant.
+- Closed it touches the bezel. Open it floats 8 pt below, with four round corners. Beside a camera housing it stays attached.
+- Sizes follow Apple's guideline for Live Activities: 408 pt wide, 44 pt corners, medium text weight or heavier, and one cover that moves between the sizes instead of being replaced.
+- One thing per page. Dots along the lower edge lead to Now, Timer, Calendar, Shelf and Tools; the current one opens into its name. A dot takes the color of what goes on there.
+- Every subject has one light color: timer orange, break green, calendar red, Claude violet, shelf blue, sound pink. Buttons filled with them have black labels.
+- The second activity splits off into a bubble. Both are one shape, so glass, fade and clipping follow by themselves. Resting on the bubble shows what is in it.
+- `TimelineView` never draws the last date of a schedule. An open timer therefore stood at 0:01 forever, so `CountdownSchedule` ends one second after the deadline.
+- The album cover flies between the bubble and the player. The bubble keeps its place while the island grows over it; tied to the moving edge it stuck out like an ear.
+- A pomodoro phase never starts the next one by itself. A Mac that slept through a break would otherwise wake up rounds later. The session is stored beside the timer, so timers saved by older versions still load.
+- Digits roll every second only while the island is open or looked at. In the closed island that cost 9% of a processor core; with only the minutes rolling a debug build needs 0.3%. For the same reason the closed symbol does not shake, only the announcement does. The open timer page needs about 17% while it is on screen.
+- `IslandModel` never uses `withAnimation`. Two animated changes in one turn made SwiftUI draw the first in the middle of writing the second, which then never reached the screen: the island was open but still showed its closed content. The views animate the values instead. Before the change 11 redraws hit that moment, afterwards none.
+- The cover runs on the springs of the outline. With an animation of its own it fell behind while closing and was cut off at the edge.
+- `.regular` glass with a light black tint. `.clear` let the text of the windows below show through again.
+- The position in a track comes from Spotify's message (length in milliseconds, position in seconds, seen live). Music leaves the position out, so it is asked for once Automation is allowed. Until it is known there is no bar.
+
+## Not verified
+
+- Jumping inside a track, and album covers from the real players. Both need the Automation permission.
+- The calendar page with real events. It was tried with made-up ones, because reading real ones needs the permission.
+- The swipe was tried with made-up trackpad events, not with fingers.
+
+- Dragging and scrolling on the slider: written, not tried by hand. Arrow keys were tried. The width calculation is unit tested.
+- The notch is simulated with `-simulateNotch 200x32`; there is no Mac with a notch here.
+- The real calendar permission, real events and the Join button. The logic is unit tested with made-up events.
+- A real drag from Finder to the island, a drag from the shelf to another app, and AirDrop. The drop itself was tried through the same view with a stand-in drag session.
+- The hook inside a real Claude Code session. `~/.claude/settings.json` was not touched.
+- Changing the real volume and the real output device. Only reading was tried, to leave the Mac as it was.
+- Play, pause, skip and album covers. They need the Automation permission, so no Apple event was sent. The format of Apple Music's notification was not seen live either.
+- Opening at login. The switch was not pressed, because it changes a system setting.
+- The shortcut on a real keyboard. The handler was tried with a synthetic hot key event, recording a new shortcut was not tried by hand.
+- Whether the settings window becomes active when it is opened from the island. In the test, started from a terminal, it was visible but not active.
+- VoiceOver. Names, values and states are set, but nobody listened to them.

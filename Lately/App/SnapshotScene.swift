@@ -1,0 +1,151 @@
+#if DEBUG
+import Foundation
+import IslandCore
+
+/// One state of the island worth a picture.
+struct SnapshotScene {
+    enum State { case closed, peek, announcement, receiving, open(IslandScreen) }
+
+    enum Key: UInt16 {
+        case tab = 48, down = 125, up = 126, right = 124, left = 123, escape = 53, enter = 36, space = 49
+
+        var characters: String {
+            switch self {
+            case .tab: "\t"
+            case .down: "\u{F701}"
+            case .up: "\u{F700}"
+            case .right: "\u{F703}"
+            case .left: "\u{F702}"
+            case .escape: "\u{1B}"
+            case .enter: "\r"
+            case .space: " "
+            }
+        }
+    }
+
+    /// Outside every hover area.
+    static let away = CGPoint(x: -10_000, y: -10_000)
+
+    var name: String
+    /// Changes the stores themselves, so these scenes only run on the model made for pictures.
+    var setUp: (@MainActor (IslandModel) -> Void)?
+    var activities: [Activity] = []
+    var state = State.closed
+    /// Typed into the panel once it is open.
+    var keys: [Key] = []
+    /// Dropped through the same view that a real drag reaches.
+    var droppedFiles: [URL] = []
+
+    func prepare(_ model: IslandModel) {
+        model.close()
+        model.publish([], from: "mock")
+        model.publish(activities, from: "mock")
+        setUp?(model)
+        switch state {
+        case .closed, .peek: model.close()
+        case .announcement: break
+        case .receiving: model.beginDrop()
+        case .open(let screen): model.open(screen)
+        }
+    }
+
+    static let all: [SnapshotScene] = [
+        SnapshotScene(name: "everything", setUp: { model in
+            model.timer.stop()
+            model.shelf.removeAll()
+            model.calendar.show([], access: .denied)
+            MockData.play(on: model)
+        }, activities: [MockData.event, MockData.timer], state: .open(.home)),
+        SnapshotScene(name: "welcome", state: .open(.welcome)),
+        SnapshotScene(name: "welcome-no-shortcut", setUp: { $0.shortcut.show(.usedByMacOS) }, state: .open(.welcome)),
+        SnapshotScene(name: "hover-open", setUp: { $0.preferences.hoverAction = .open }, activities: [MockData.timer], state: .peek),
+        SnapshotScene(name: "hidden-timer", setUp: { model in
+            model.preferences.hoverAction = .peek
+            model.preferences.setShows(false, .timer)
+        }, activities: [MockData.timer], state: .open(.home)),
+        SnapshotScene(name: "shown-timer", setUp: { $0.preferences.setShows(true, .timer) }, activities: [MockData.timer], state: .open(.home)),
+        SnapshotScene(name: "quiet"),
+        SnapshotScene(name: "quiet-peek", state: .peek),
+        SnapshotScene(name: "timer", activities: [MockData.timer, MockData.music]),
+        SnapshotScene(name: "two", setUp: { model in
+            MockData.play(on: model)
+            model.timer.show(MockData.countdown(25, left: 1072))
+        }),
+        SnapshotScene(name: "two-calls", setUp: { $0.timer.show(MockData.countdown(25, left: 1072)) }, activities: [MockData.agent]),
+        SnapshotScene(name: "event", activities: [MockData.event]),
+        SnapshotScene(name: "music", setUp: MockData.play),
+        SnapshotScene(name: "timer-peek", activities: [MockData.timer], state: .peek),
+        SnapshotScene(name: "event-peek", activities: [MockData.event, MockData.music], state: .peek),
+        SnapshotScene(name: "agent-announcement", activities: [MockData.agent], state: .announcement),
+        SnapshotScene(name: "home", activities: [MockData.event, MockData.timer], state: .open(.home)),
+        SnapshotScene(name: "home-empty", state: .open(.home)),
+        SnapshotScene(name: "shelf-empty", setUp: { $0.shelf.removeAll() }, state: .open(.shelf)),
+        SnapshotScene(name: "drop", state: .receiving),
+        SnapshotScene(name: "drop-done", state: .receiving, droppedFiles: MockData.files),
+        SnapshotScene(name: "shelf", state: .open(.shelf)),
+        // Uses whatever the hook script left in `<folder>/agents`.
+        SnapshotScene(name: "agent-running", activities: [MockData.working]),
+        SnapshotScene(name: "agent-running-peek", activities: [MockData.working], state: .peek),
+        SnapshotScene(name: "agent-done", activities: [MockData.done], state: .announcement),
+        SnapshotScene(name: "agent-files", state: .open(.home)),
+        SnapshotScene(name: "music-peek", setUp: MockData.play, state: .peek),
+        SnapshotScene(name: "music-home", setUp: MockData.play, state: .open(.home)),
+        SnapshotScene(name: "music-agent", setUp: MockData.play, activities: [MockData.agent, MockData.timer], state: .open(.home)),
+        SnapshotScene(name: "calendar", setUp: { $0.calendar.show(MockData.week, access: .allowed) }, state: .open(.calendar)),
+        SnapshotScene(
+            name: "calendar-friday", setUp: { $0.calendar.show(MockData.week, access: .allowed) },
+            state: .open(.calendar), keys: [.tab, .tab, .tab, .tab, .space]
+        ),
+        SnapshotScene(
+            name: "timer-agent", setUp: { $0.timer.show(MockData.countdown(25, left: 1072)) },
+            activities: [MockData.working], state: .open(.home)
+        ),
+        SnapshotScene(name: "calendar-empty", setUp: { $0.calendar.show([], access: .allowed) }, state: .open(.calendar)),
+        SnapshotScene(name: "calendar-ask", state: .open(.calendar)),
+        SnapshotScene(name: "calendar-denied", setUp: { $0.calendar.show([], access: .denied) }, state: .open(.calendar)),
+        SnapshotScene(name: "tools", state: .open(.tools)),
+        SnapshotScene(name: "music-blocked", setUp: { $0.music.show(MockData.song, isBlocked: true) }, activities: [MockData.timer], state: .open(.home)),
+        SnapshotScene(name: "music-gone", setUp: { $0.music.show(nil) }, state: .open(.home)),
+        SnapshotScene(name: "live-music", state: .open(.home)),
+        SnapshotScene(name: "live-sound", state: .open(.sound)),
+        SnapshotScene(name: "live-system", state: .open(.system)),
+        SnapshotScene(name: "sound", setUp: { $0.audio.show(MockData.outputs, volume: 0.62) }, state: .open(.sound)),
+        SnapshotScene(name: "sound-fixed", setUp: { $0.audio.show(MockData.outputs.reversed(), volume: nil) }, state: .open(.sound)),
+        SnapshotScene(name: "key-slider", setUp: { $0.audio.show(MockData.outputs, volume: 0.5) }, state: .open(.sound), keys: [.tab, .tab, .right, .right]),
+        SnapshotScene(
+            name: "system", setUp: { $0.system.show(MockData.reading, battery: BatteryState(level: 0.68, isPluggedIn: true)) },
+            state: .open(.system)
+        ),
+        SnapshotScene(
+            name: "battery-peek", activities: BatteryState(level: 0.08, isPluggedIn: false).activities, state: .peek
+        ),
+        SnapshotScene(name: "battery", activities: BatteryState(level: 0.08, isPluggedIn: false).activities),
+        SnapshotScene(name: "disk", activities: MockData.reading.activities(processorIsStrained: false), state: .peek),
+        SnapshotScene(name: "timer-new", setUp: { $0.timer.stop() }, state: .open(.timer)),
+        SnapshotScene(name: "pomodoro-new", setUp: { $0.timer.stop() }, state: .open(.timer), keys: [.tab, .tab, .space]),
+        SnapshotScene(name: "timer-running", setUp: { $0.timer.show(MockData.countdown(25, left: 1072)) }, state: .open(.timer)),
+        SnapshotScene(name: "timer-running-peek", state: .peek),
+        SnapshotScene(name: "timer-running-closed"),
+        SnapshotScene(name: "timer-long", setUp: { $0.timer.show(MockData.countdown(180, left: 9000)) }, state: .open(.timer)),
+        SnapshotScene(name: "timer-long-closed"),
+        SnapshotScene(name: "timer-paused", setUp: { model in
+            model.timer.show(MockData.countdown(25, left: 1072))
+            model.timer.pause()
+        }, state: .open(.timer)),
+        SnapshotScene(name: "timer-paused-closed"),
+        SnapshotScene(name: "timer-over", setUp: { $0.timer.show(MockData.countdown(25, left: 0)) }, state: .open(.timer)),
+        SnapshotScene(name: "timer-ends-while-open", setUp: { $0.timer.show(MockData.countdown(25, left: 0.6)) }, state: .open(.timer)),
+        SnapshotScene(name: "pomodoro-focus", setUp: { $0.timer.show(MockData.countdown(25, left: 610), MockData.pomodoro(step: 2)) }, state: .open(.timer)),
+        SnapshotScene(name: "pomodoro-break", setUp: { $0.timer.show(MockData.countdown(5, left: 190), MockData.pomodoro(step: 3)) }, state: .open(.timer)),
+        SnapshotScene(name: "pomodoro-break-peek", state: .peek),
+        SnapshotScene(name: "pomodoro-break-closed"),
+        SnapshotScene(name: "pomodoro-over", setUp: { $0.timer.show(MockData.countdown(25, left: 0), MockData.pomodoro(step: 2)) }, state: .open(.timer)),
+        SnapshotScene(name: "pomodoro-over-peek", state: .peek),
+        SnapshotScene(name: "timer-done", setUp: { $0.timer.stop() }, activities: [MockData.finished], state: .announcement),
+        SnapshotScene(name: "key-tab", activities: [MockData.event, MockData.timer], state: .open(.home), keys: [.tab]),
+        SnapshotScene(name: "key-down", activities: [MockData.event, MockData.timer], state: .open(.home), keys: [.tab, .down, .down]),
+        SnapshotScene(name: "key-up", activities: [MockData.event, MockData.timer], state: .open(.home), keys: [.tab, .down, .down, .up]),
+        SnapshotScene(name: "key-escape", activities: [MockData.timer], state: .open(.home), keys: [.escape])
+    ]
+}
+#endif

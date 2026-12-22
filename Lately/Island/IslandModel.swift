@@ -1,0 +1,299 @@
+import IslandCore
+import SwiftUI
+
+/// Joins the activities, the hover state and the outline.
+///
+/// Nothing here uses `withAnimation`; the views animate the values they show. Two animated changes in one turn
+/// make SwiftUI draw the first one while the second is being written, and then the second never reaches the screen.
+@Observable
+final class IslandModel {
+    private(set) var phase = HoverMachine.Phase.closed
+    private(set) var screen = IslandScreen.home
+    /// The page that deeper screens lead back to.
+    private(set) var page = IslandScreen.home
+    /// Which way the content slides when the screen changes.
+    private(set) var movesForward = true
+    /// Everything worth showing right now, most important first.
+    private(set) var activities: [Activity] = []
+    private(set) var announced: Activity?
+    var notch: NotchGeometry? {
+        didSet { if notch != oldValue { moveOutline() } }
+    }
+
+    let timer: TimerStore
+    let calendar: CalendarStore
+    let shelf = ShelfStore()
+    let audio: AudioStore
+    let system: SystemStore
+    let music: MusicStore
+    let preferences: Preferences
+    let shortcut: ShortcutStore
+
+    @ObservationIgnored private let agents: AgentStore
+
+    @ObservationIgnored let motion = FluidMotion(layout: .closed(isQuiet: true, notch: nil))
+    @ObservationIgnored var onPhaseChange: (() -> Void)?
+    @ObservationIgnored var onOpenSettings: (() -> Void)?
+    @ObservationIgnored private var hover = HoverMachine()
+    @ObservationIgnored private var board = ActivityBoard()
+    @ObservationIgnored private var limiter = AnnouncementLimiter()
+    @ObservationIgnored private var contentHeight = 120.0
+    @ObservationIgnored private var hoverTask: Task<Void, Never>?
+    @ObservationIgnored private var clockTasks: [Task<Void, Never>] = []
+    @ObservationIgnored private var refreshTask: Task<Void, Never>?
+
+    init(
+        timer: TimerStore = TimerStore(), calendar: CalendarStore = CalendarStore(), agents: AgentStore = AgentStore(),
+        audio: AudioStore = AudioStore(), system: SystemStore = SystemStore(),
+        music: MusicStore = MusicStore(), preferences: Preferences = Preferences(), shortcut: ShortcutStore = ShortcutStore()
+    ) {
+        self.timer = timer
+        self.calendar = calendar
+        self.agents = agents
+        self.audio = audio
+        self.system = system
+        self.music = music
+        self.preferences = preferences
+        self.shortcut = shortcut
+        hover.hoverAction = preferences.hoverAction
+        preferences.onChange = { [weak self] in self?.applyPreferences() }
+        shortcut.onPress = { [weak self] in self?.toggle() }
+        shortcut.start()
+        timer.onChange = { [weak self] in self?.publish($0, from: "timer") }
+        publish(timer.activities, from: "timer")
+        calendar.onChange = { [weak self] in self?.publish($0, from: "calendar") }
+        calendar.start()
+        agents.onChange = { [weak self] in self?.publish($0, from: "agents") }
+        agents.start()
+        system.onChange = { [weak self] in self?.publish($0, from: "system") }
+        system.start()
+        audio.start()
+        music.onChange = { [weak self] in self?.publish($0, from: "music") }
+        music.start()
+        refreshAfterClockChanges()
+    }
+
+    var isOpen: Bool { phase == .open }
+
+    /// Typing stays with the other app while the panel is only open because of the pointer.
+    var wantsKeyboard: Bool { isOpen && !hover.closesOnExit }
+
+    /// The one thing the island talks about while it is not open.
+    var focus: Activity? {
+        switch phase {
+        case .announcement: announced ?? activities.first
+        case .closed where pointsAtSecond, .peek where pointsAtSecond: second ?? activities.first
+        default: activities.first
+        }
+    }
+
+    /// Sits in the bubble beside the closed island.
+    var second: Activity? { activities.count > 1 ? activities[1] : nil }
+
+    /// Resting on the bubble shows what is in it. Decided while the island is closed, because then the bubble is there.
+    @ObservationIgnored var pointsAtSecond = false
+
+    /// The most important thing without a page of its own. The player leaves it one line.
+    var homeless: Activity? {
+        activities.first { $0.kind.screen.map { !$0.isPage } ?? true }
+    }
+
+    var pages: [IslandScreen] {
+        IslandScreen.pages.filter { $0 != .calendar || preferences.shows(.calendar) }
+    }
+
+    /// What goes on behind the dot of a page.
+    func news(on page: IslandScreen) -> Activity? {
+        activities.first { $0.kind != .music && $0.kind.screen == page }
+    }
+
+    var showsPages: Bool { isOpen && screen.isPage }
+
+    var showsPlayer: Bool { music.state != nil && preferences.shows(.music) }
+
+    /// The cover is one view that travels between all sizes of the island.
+    var showsCover: Bool {
+        switch phase {
+        case .closed: activities.prefix(2).contains { $0.kind == .music }
+        case .announcement, .peek: focus?.kind == .music
+        case .receiving: false
+        case .open: screen == .home && showsPlayer
+        }
+    }
+
+    /// Another page covers the player.
+    var isCoverParked: Bool { isOpen && showsPlayer && !showsCover }
+
+    var layout: IslandLayout {
+        switch phase {
+        case .closed:
+            let closed = IslandLayout.closed(isQuiet: activities.isEmpty, hasSecond: second != nil, notch: notch)
+            return second?.kind == .music ? closed.withCoverInBubble : closed
+        case .announcement, .peek: return .peek(notch: notch)
+        case .receiving: return .receiving(notch: notch)
+        case .open: return .open(contentHeight: contentHeight, notch: notch)
+        }
+    }
+
+    // MARK: Activities
+
+    func publish(_ list: [Activity], from source: String) {
+        board.publish(list, from: source)
+        refresh()
+    }
+
+    func perform(_ action: Activity.Action) {
+        switch action {
+        case .join(let url): NSWorkspace.shared.open(url)
+        case .stopTimer: timer.stop()
+        case .pauseTimer: timer.pause()
+        case .resumeTimer: timer.resume()
+        case .startBreak, .startFocus: timer.startNextPhase()
+        case .togglePlayback: music.send(.toggle)
+        }
+    }
+
+    private func refresh() {
+        let now = Date.now
+        let ranked = board.ranked(at: now, hiding: ActivityGroup.kinds(in: preferences.hiddenGroups))
+        if ranked != activities {
+            activities = ranked
+        }
+        if let activity = limiter.next(in: ranked, at: now), !isOpen, phase != .peek {
+            announced = activity
+            updateHover { $0.announce(at: $1) }
+        }
+        moveOutline()
+        refreshTask?.cancel()
+        guard let next = board.nextChange(after: now) else { return }
+        refreshTask = Task { [weak self] in
+            // The wall clock keeps counting while the Mac sleeps.
+            try? await Task.sleep(for: .seconds(max(next.timeIntervalSinceNow, 0) + 0.05), clock: .continuous)
+            guard !Task.isCancelled else { return }
+            self?.refresh()
+        }
+    }
+
+    /// Waking up and setting the clock both move the wall time under a sleeping task.
+    private func refreshAfterClockChanges() {
+        let sources: [(NotificationCenter, Notification.Name)] = [
+            (NSWorkspace.shared.notificationCenter, NSWorkspace.didWakeNotification),
+            (.default, .NSSystemClockDidChange)
+        ]
+        for (center, name) in sources {
+            clockTasks.append(Task { [weak self] in
+                for await _ in center.notifications(named: name).map({ _ in () }) { self?.refresh() }
+            })
+        }
+    }
+
+    private func applyPreferences() {
+        hover.hoverAction = preferences.hoverAction
+        refresh()
+    }
+
+    // MARK: Opening and closing
+
+    /// The first launch explains itself once.
+    func welcome() {
+        guard !preferences.hasSeenWelcome else { return }
+        open(.welcome)
+    }
+
+    func openSettings() {
+        close()
+        onOpenSettings?()
+    }
+
+    /// Opens the page of whatever the island shows right now.
+    func open() { open(page(for: focus)) }
+
+    func openSecond() { open(page(for: second)) }
+
+    private func page(for activity: Activity?) -> IslandScreen {
+        guard let screen = activity?.kind.screen, pages.contains(screen) else { return .home }
+        return screen
+    }
+
+    func open(_ screen: IslandScreen) {
+        movesForward = screen.rawValue > self.screen.rawValue
+        self.screen = screen
+        if screen.isPage { page = screen }
+        updateHover { machine, _ in machine.open() }
+    }
+
+    func turnPage(_ turn: SwipeTracker.Turn) {
+        let index = (pages.firstIndex(of: page) ?? 0) + (turn == .next ? 1 : -1)
+        guard showsPages, pages.indices.contains(index) else { return }
+        open(pages[index])
+    }
+
+    func close() {
+        updateHover { machine, _ in machine.close() }
+    }
+
+    func toggle() {
+        isOpen ? close() : open()
+    }
+
+    func movePointer(to pointer: HoverMachine.Pointer) {
+        updateHover { $0.movePointer(to: pointer, at: $1) }
+    }
+
+    // MARK: Dropping files
+
+    func beginDrop() {
+        if phase != .receiving { shelf.clearReceipt() }
+        updateHover { machine, _ in machine.beginDrop() }
+    }
+
+    func cancelDrop() {
+        updateHover { $0.endDrop(accepted: false, at: $1) }
+    }
+
+    func drop(_ urls: [URL]) {
+        shelf.add(urls)
+        if isOpen {
+            open(.shelf)
+        } else {
+            updateHover { $0.endDrop(accepted: true, at: $1) }
+        }
+    }
+
+    /// The panel is as tall as its content.
+    func contentHeightChanged(to height: Double) {
+        guard height > 0, abs(height - contentHeight) > 0.5 else { return }
+        contentHeight = height
+        moveOutline()
+    }
+
+    private func updateHover(_ change: (inout HoverMachine, Double) -> Void) {
+        change(&hover, ProcessInfo.processInfo.systemUptime)
+        scheduleTick()
+        guard hover.phase != phase else { return }
+        if isOpen, screen == .welcome { preferences.hasSeenWelcome = true }
+        if hover.phase == .open, hover.closesOnExit {
+            screen = page(for: focus)
+            page = screen
+        }
+        if hover.phase == .open { music.readPosition() }
+        phase = hover.phase
+        moveOutline()
+        onPhaseChange?()
+    }
+
+    /// The pointer may rest without sending another event, so deadlines need their own wake-up.
+    private func scheduleTick() {
+        hoverTask?.cancel()
+        guard let deadline = hover.nextDeadline else { return }
+        hoverTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(max(deadline - ProcessInfo.processInfo.systemUptime, 0)))
+            guard !Task.isCancelled else { return }
+            self?.updateHover { $0.tick(at: max($1, deadline)) }
+        }
+    }
+
+    private func moveOutline() {
+        motion.move(to: layout, movesCover: showsCover || isCoverParked)
+    }
+}

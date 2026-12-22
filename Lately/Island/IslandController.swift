@@ -1,0 +1,161 @@
+import AppKit
+import IslandCore
+
+/// Owns the panel, keeps it centered, and lets clicks outside the island reach the apps below.
+final class IslandController {
+    /// Extra room around the shape before leaving counts as leaving.
+    private static let exitMargin = 8.0
+
+    private let model: IslandModel
+    private let panel = IslandPanel(size: IslandLayout.panelSize)
+    private var monitors: [Any] = []
+    private var dragWatcher = DragWatcher()
+    /// Where the bubble last was. Resting there keeps the quick look open even where that does not reach as far.
+    private var bubble = CGRect.null
+    var closesOnOutsideClick = true
+
+    #if DEBUG
+    /// Replaces the real pointer, so pictures do not depend on where the mouse rests.
+    var simulatedPointer: CGPoint? {
+        didSet { updateHitTesting() }
+    }
+    var window: NSPanel { panel }
+    #endif
+
+    private var pointer: CGPoint {
+        #if DEBUG
+        simulatedPointer ?? NSEvent.mouseLocation
+        #else
+        NSEvent.mouseLocation
+        #endif
+    }
+
+    init(model: IslandModel) {
+        self.model = model
+        let hostingView = IslandHostingView(rootView: IslandView(model: model))
+        hostingView.sizingOptions = []
+        hostingView.onMouseMove = { [weak self] in self?.updateHitTesting() }
+        let container = DropContainerView(content: hostingView)
+        container.onEnter = { [weak model] in model?.beginDrop() }
+        container.onExit = { [weak model] in model?.cancelDrop() }
+        container.onDrop = { [weak model] in model?.drop($0) }
+        panel.contentView = container
+        panel.onCancel = { [weak model] in model?.close() }
+        panel.onSwipe = { [weak model] in model?.turnPage($0) }
+        model.onPhaseChange = { [weak self] in self?.phaseDidChange() }
+        installMonitors()
+    }
+
+    func show() {
+        reposition()
+        panel.orderFrontRegardless()
+    }
+
+    private func installMonitors() {
+        let moved = NSEvent.addGlobalMonitorForEvents(matching: .mouseMoved) { [weak self] _ in
+            self?.updateHitTesting()
+        }
+        let clicked = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            guard let self else { return }
+            dragWatcher.mousePressed(changeCount: Self.dragPasteboard.changeCount)
+            if closesOnOutsideClick, model.isOpen { model.close() }
+        }
+        // A drag sends no mouseMoved, so the island would never notice files on their way.
+        let dragged = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDragged) { [weak self] _ in
+            self?.followDrag()
+        }
+        let released = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseUp) { [weak self] _ in
+            guard let self else { return }
+            dragWatcher.mouseReleased(changeCount: Self.dragPasteboard.changeCount)
+            // A drop on the island arrives by itself. Everything else ends here.
+            if model.phase == .receiving, !dropArea.contains(pointer) { model.cancelDrop() }
+        }
+        monitors = [moved, clicked, dragged, released].compactMap(\.self)
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(reposition),
+            name: NSApplication.didChangeScreenParametersNotification,
+            object: nil
+        )
+    }
+
+    @objc private func reposition() {
+        // The first screen is always the one that carries the menu bar.
+        guard let screen = NSScreen.screens.first else { return }
+        model.notch = DebugOptions.simulatedNotch ?? NotchGeometry(
+            screenWidth: screen.frame.width,
+            topInset: screen.safeAreaInsets.top,
+            leftArea: screen.auxiliaryTopLeftArea.map { Double($0.width) },
+            rightArea: screen.auxiliaryTopRightArea.map { Double($0.width) }
+        )
+        let size = IslandLayout.panelSize
+        let origin = CGPoint(x: screen.frame.midX - size.width / 2, y: screen.frame.maxY - size.height)
+        panel.setFrame(CGRect(origin: origin, size: size), display: true)
+    }
+
+    private func phaseDidChange() {
+        updateHitTesting()
+        if model.wantsKeyboard, !DebugOptions.staysInactive {
+            panel.makeKey()
+        } else if !model.isOpen {
+            panel.returnKeyboard()
+        }
+    }
+
+    // MARK: Files on their way
+
+    private static let dragPasteboard = NSPasteboard(name: .drag)
+
+    /// Around the closed island at the top edge.
+    private var dropArea: CGRect {
+        CGRect(x: panel.frame.midX - 200, y: panel.frame.maxY - 90, width: 400, height: 91)
+    }
+
+    private func followDrag() {
+        guard !model.isOpen else { return }
+        // Only the type is looked at. The content is read after a drop.
+        let board = Self.dragPasteboard
+        let hasFiles = board.types?.contains(.fileURL) ?? false
+        guard dragWatcher.isDraggingFiles(changeCount: board.changeCount, hasFiles: hasFiles) else { return }
+        if dropArea.contains(pointer) {
+            if model.phase != .receiving { model.beginDrop() }
+            panel.ignoresMouseEvents = false
+        } else if model.phase == .receiving {
+            model.cancelDrop()
+        }
+    }
+
+    private func updateHitTesting() {
+        // While files are on their way the whole panel listens.
+        guard model.phase != .receiving else { return }
+        let layout = model.layout
+        let width = max(layout.width, IslandLayout.minimumTarget.width)
+        let height = max(layout.bottom, IslandLayout.minimumTarget.height)
+        let shape = CGRect(
+            x: panel.frame.midX - width / 2,
+            y: panel.frame.maxY - height,
+            width: width,
+            // The pointer can rest on the very top row of the screen.
+            height: height + 1
+        )
+        if model.phase == .closed || !model.pointsAtSecond { bubble = .null }
+        if layout.split > 0 {
+            let center = panel.frame.midX + IslandLayout.bubbleCenter(width: layout.width, split: layout.split)
+            let reach = IslandLayout.bubbleWidth / 2 + 4
+            bubble = CGRect(x: center - reach, y: shape.minY, width: reach * 2, height: shape.height)
+        }
+        if model.phase == .closed { model.pointsAtSecond = NSMouseInRect(pointer, bubble, false) }
+        let position: HoverMachine.Pointer = if NSMouseInRect(pointer, shape, false) || (model.phase == .closed && NSMouseInRect(pointer, bubble, false)) {
+            .over
+        } else if NSMouseInRect(pointer, shape.insetBy(dx: -Self.exitMargin, dy: -Self.exitMargin), false)
+            || (model.phase == .peek && NSMouseInRect(pointer, bubble, false)) {
+            .near
+        } else {
+            .outside
+        }
+        // Only the shape itself takes clicks. The margin belongs to the apps below.
+        let ignoresMouse = position != .over
+        if panel.ignoresMouseEvents != ignoresMouse { panel.ignoresMouseEvents = ignoresMouse }
+        model.movePointer(to: position)
+    }
+}

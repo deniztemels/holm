@@ -1,0 +1,25 @@
+import AppKit
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// Created at launch, so a snapshot run never touches the real sources.
+    private lazy var model = IslandModel()
+    private var island: IslandController?
+    private var statusMenu: StatusMenuController?
+    private lazy var settings = SettingsWindow(model: model)
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        #if DEBUG
+        if let folder = SnapshotRenderer.outputFolder {
+            Task { await SnapshotRenderer.run(in: folder) }
+            return
+        }
+        #endif
+        island = IslandController(model: model)
+        statusMenu = StatusMenuController(model: model)
+        model.onOpenSettings = { [weak self] in self?.settings.show() }
+        island?.show()
+        model.welcome()
+    }
+
+    func openSettings() { model.openSettings() }
+}
