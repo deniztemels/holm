@@ -23,7 +23,7 @@ struct GlyphButton: View {
                 .contentShape(.circle)
         }
         .buttonStyle(PressableButtonStyle())
-        .onHover { hovering in withAnimation(.easeOut(duration: 0.15)) { isHovered = hovering } }
+        .tracksHover($isHovered, animation: .easeOut(duration: 0.15))
         .help(title)
         .keyboardReachable(in: .circle, action: action)
     }

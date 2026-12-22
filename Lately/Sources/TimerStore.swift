@@ -18,8 +18,8 @@ final class TimerStore {
     private(set) var pomodoro: Pomodoro?
     var customMinutes = 15 {
         didSet {
-            let range = CountdownTimer.allowedMinutes
-            if !range.contains(customMinutes) { customMinutes = min(max(customMinutes, range.lowerBound), range.upperBound) }
+            let allowed = customMinutes.clamped(to: CountdownTimer.allowedMinutes)
+            if allowed != customMinutes { customMinutes = allowed }
         }
     }
     @ObservationIgnored var onChange: (([Activity]) -> Void)?

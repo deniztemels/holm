@@ -22,7 +22,7 @@ struct CircleButton: View {
                 .background(.controlFill(isOn ? .strong : isHovered ? .hovered : .control), in: .circle)
         }
         .buttonStyle(PressableButtonStyle())
-        .onHover { hovering in withAnimation(.easeOut(duration: 0.12)) { isHovered = hovering } }
+        .tracksHover($isHovered)
         .help(title)
         .keyboardReachable(in: .circle, action: action)
         .accessibilityAddTraits(isOn ? .isSelected : [])

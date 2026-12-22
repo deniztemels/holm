@@ -41,7 +41,7 @@ struct TimerRing: View {
     var body: some View {
         TimelineView(CountdownSchedule(deadline: deadline, step: 5)) { context in
             let total = max(deadline.timeIntervalSince(start), 1)
-            let left = min(max(deadline.timeIntervalSince(context.date) / total, 0), 1)
+            let left = (deadline.timeIntervalSince(context.date) / total).clamped(to: 0...1)
             RingArc(left: left, color: color)
         }
         .accessibilityHidden(true)

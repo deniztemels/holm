@@ -1,3 +1,4 @@
+import IslandCore
 import SwiftUI
 
 /// Pages slide past each other in the direction of travel.
@@ -27,8 +28,7 @@ struct PageTransition: Transition {
 
     /// Fades toward the side. A tall page would otherwise run into the dots while the island is still low.
     static func opacity(at position: Double) -> Double {
-        let progress = min(max((1 - abs(position) / IslandLayout.openWidth) * 1.25, 0), 1)
-        return progress * progress * (3 - 2 * progress)
+        smoothstep((1 - abs(position) / IslandLayout.openWidth) * 1.25)
     }
 
     static func offset(in phase: TransitionPhase, model: IslandModel) -> Double {

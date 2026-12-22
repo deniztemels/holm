@@ -13,8 +13,7 @@ public struct CountdownTimer: Codable, Equatable, Sendable {
     public private(set) var state: State
 
     public init(minutes: Int, startingAt now: Date) {
-        let minutes = min(max(minutes, Self.allowedMinutes.lowerBound), Self.allowedMinutes.upperBound)
-        duration = Double(minutes) * 60
+        duration = Double(minutes.clamped(to: Self.allowedMinutes)) * 60
         state = .running(until: now + duration)
     }
 

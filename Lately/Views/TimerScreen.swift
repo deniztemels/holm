@@ -205,7 +205,7 @@ private struct MinutesButton: View {
             }
         }
         .buttonStyle(PressableButtonStyle())
-        .onHover { hovering in withAnimation(.easeOut(duration: 0.12)) { isHovered = hovering } }
+        .tracksHover($isHovered)
         .keyboardReachable(in: .circle, action: action)
         .accessibilityLabel("Start \(minutes) minutes")
     }
@@ -233,7 +233,7 @@ private struct PlanButton: View {
             }
         }
         .buttonStyle(PressableButtonStyle())
-        .onHover { hovering in withAnimation(.easeOut(duration: 0.12)) { isHovered = hovering } }
+        .tracksHover($isHovered)
         .keyboardReachable(in: .rect(cornerRadius: 24), action: action)
         .accessibilityLabel("\(plan.focus) minutes focus, \(plan.shortBreak) minutes break")
         .accessibilityAddTraits(isSelected ? .isSelected : [])

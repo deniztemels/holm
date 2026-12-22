@@ -64,7 +64,7 @@ private struct BatteryBar: View {
                 .strokeBorder(.white.opacity(0.3), lineWidth: 1.25)
                 .overlay(alignment: .leading) {
                     fill
-                        .frame(width: max((width - 6) * min(max(level, 0), 1), 8))
+                        .frame(width: max((width - 6) * level.clamped(to: 0...1), 8))
                         .padding(3)
                 }
                 .onGeometryChange(for: Double.self) { $0.size.width } action: { width = $0 }

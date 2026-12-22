@@ -1,3 +1,4 @@
+import IslandCore
 import SwiftUI
 
 /// Right from the first frame, because the number next to it is too. Later changes are animated.
@@ -20,5 +21,5 @@ struct ProgressRing: View {
             .accessibilityHidden(true)
     }
 
-    private var clamped: Double { min(max(value, 0), 1) }
+    private var clamped: Double { value.clamped(to: 0...1) }
 }

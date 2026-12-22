@@ -42,22 +42,4 @@ extension Activity.Kind {
 
     /// Something waits for the user, so its symbol moves until they react.
     var isCalling: Bool { self == .timerFinished || self == .agentWaiting }
-
-    var name: String {
-        switch self {
-        case .agentWaiting: "Claude needs you"
-        case .timerFinished: "Finished timers"
-        case .eventSoon: "Upcoming events"
-        case .batteryCritical: "Low battery"
-        case .systemStrained: "System problems"
-        case .timerRunning: "Running timers"
-        case .breakRunning: "Running breaks"
-        case .agentRunning: "Claude working"
-        case .agentFinished: "Claude finished"
-        case .music: "Music"
-        case .powerConnected: "Charger"
-        case .outputConnected: "Sound output"
-        case .screenshotTaken: "Screenshots"
-        }
-    }
 }

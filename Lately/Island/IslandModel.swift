@@ -387,7 +387,7 @@ final class IslandModel {
         let width = IslandLayout.openWidth
         var offset = swipeStart + translation
         let neighbor = offset == 0 ? nil : page(offset < 0 ? .next : .previous)
-        offset = neighbor == nil ? PageDrag.resisted(offset, limit: 56) : min(max(offset, -width), width)
+        offset = neighbor == nil ? PageDrag.resisted(offset, limit: 56) : offset.clamped(to: -width...width)
         if let neighbor, !neighbors.contains(neighbor) {
             neighbors.insert(neighbor)
             // The cover may have come with it.

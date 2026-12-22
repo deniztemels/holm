@@ -66,7 +66,7 @@ private struct PageDot: View {
             .contentShape(.rect)
         }
         .buttonStyle(PressableButtonStyle())
-        .onHover { hovering in withAnimation(.easeOut(duration: 0.15)) { isHovered = hovering } }
+        .tracksHover($isHovered, animation: .easeOut(duration: 0.15))
         .help(page.title)
         .keyboardReachable(in: .capsule, action: action)
         .accessibilityLabel(page.title)

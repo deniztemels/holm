@@ -10,14 +10,7 @@ struct ShelfScreen: View {
     var body: some View {
         if store.files.isEmpty {
             VStack(spacing: 12) {
-                VStack(spacing: 4) {
-                    Text("Nothing here yet")
-                        .font(.islandTitle)
-                    Text("Drag files or folders here to keep them at hand.")
-                        .font(.islandDetail)
-                        .foregroundStyle(Color.islandSecondary)
-                }
-                .frame(maxWidth: .infinity, minHeight: 72)
+                EmptyNote(title: "Nothing here yet", detail: "Drag files or folders here to keep them at hand.")
                 if model.screenshots.state != .on { ScreenshotOffer(model: model) }
             }
             .task { model.screenshots.checkAgain() }
@@ -37,13 +30,7 @@ struct ShelfScreen: View {
                 .scrollBounceBehavior(.basedOnSize)
                 .frame(height: Double(min(store.files.count, Self.visibleRows)) * Self.rowHeight)
                 HStack(spacing: 8) {
-                    Text("Originals stay put")
-                        .lineLimit(1)
-                        .font(.islandDetail)
-                        .foregroundStyle(Color.islandSecondary)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .smoked(in: .capsule)
+                    Hint(text: "Originals stay put")
                     Spacer(minLength: 0)
                     TextButton(title: "Remove All", action: store.removeAll)
                     TextButton(title: "AirDrop", isMain: true, color: .islandShelf, action: store.sendWithAirDrop)
@@ -101,15 +88,12 @@ private struct ShelfRow: View {
         HStack(spacing: 10) {
             HStack(spacing: 10) {
                 FilePicture(url: url, preview: store.previews[url], size: 36)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(url.lastPathComponent)
-                        .font(.islandTitle)
-                        .truncationMode(.middle)
-                    Text(isMissing ? "Moved or deleted" : url.deletingLastPathComponent().lastPathComponent)
-                        .font(.islandDetail)
-                        .foregroundStyle(Color.islandSecondary)
-                }
+                TextPair(
+                    title: url.lastPathComponent, detail: isMissing ? "Moved or deleted" : url.deletingLastPathComponent().lastPathComponent, spacing: 0
+                )
                 .lineLimit(1)
+                // The end of a name says what kind of file it is.
+                .truncationMode(.middle)
                 Spacer(minLength: 0)
             }
             .opacity(isMissing ? 0.45 : 1)

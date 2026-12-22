@@ -55,7 +55,7 @@ struct TimerRingButton: View {
                 .overlay { ProgressRing(value: remaining / max(timer.duration, 1), color: color, lineWidth: size > 50 ? 5 : 3) }
         }
         .buttonStyle(PressableButtonStyle())
-        .onHover { hovering in withAnimation(.easeOut(duration: 0.12)) { isHovered = hovering } }
+        .tracksHover($isHovered)
         .help(title)
         .keyboardReachable(in: .circle, action: action)
         .accessibilityLabel(title)
@@ -80,7 +80,7 @@ struct PomodoroTrack: View {
             HStack(spacing: gap) {
                 ForEach(steps.indices, id: \.self) { index in
                     let color = steps[index].color
-                    let filled = index < step ? 1 : index == step ? min(max(progress, 0), 1) : 0
+                    let filled = index < step ? 1 : index == step ? progress.clamped(to: 0...1) : 0
                     Capsule()
                         .fill(color.opacity(step < 0 ? 0.85 : 0.26))
                         .overlay(alignment: .leading) {

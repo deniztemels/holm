@@ -58,7 +58,7 @@ struct LevelSlider: View {
             .frame(height: 24)
             .contentShape(.rect)
             .onGeometryChange(for: Double.self) { $0.size.width } action: { width = $0 }
-            .onHover { hovering in withAnimation(IslandMotion.control) { isHovered = hovering } }
+            .tracksHover($isHovered, animation: IslandMotion.control)
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { drag(to: $0.location.x) }

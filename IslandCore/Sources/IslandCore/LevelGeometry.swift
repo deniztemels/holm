@@ -22,6 +22,6 @@ public struct LevelGeometry: Equatable, Sendable {
     }
 
     public static func clamp(_ value: Double) -> Double {
-        value.isFinite ? min(max(value, 0), 1) : 0
+        value.isFinite ? value.clamped(to: 0...1) : 0
     }
 }

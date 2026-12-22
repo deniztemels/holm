@@ -35,13 +35,7 @@ struct PeekView: View {
             } else {
                 HStack(spacing: 12) {
                     RowSymbol(symbol: "checkmark", tint: .islandBreak)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text("All clear")
-                            .font(.islandTitle)
-                        Text("Click to open")
-                            .font(.islandDetail)
-                            .foregroundStyle(Color.islandSecondary)
-                    }
+                    TextPair(title: "All clear", detail: "Click to open")
                     Spacer(minLength: 0)
                 }
                 .accessibilityElement(children: .combine)
@@ -98,15 +92,9 @@ private struct ScreenshotPeek: View {
     var body: some View {
         HStack(spacing: 12) {
             FilePicture(url: url, preview: preview, size: 40)
-            VStack(alignment: .leading, spacing: 1) {
-                Text("Screenshot")
-                    .font(.islandTitle)
-                Text("On the shelf, ready to drag")
-                    .font(.islandDetail)
-                    .foregroundStyle(Color.islandSecondary)
-            }
-            .lineLimit(1)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            TextPair(title: "Screenshot", detail: "On the shelf, ready to drag")
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
         .overlay { FileDragSource(url: url, preview: preview, onClick: open) }
         .accessibilityElement(children: .combine)
@@ -122,18 +110,10 @@ private struct NoticePeek: View {
         RowSymbol(symbol: activity.symbol ?? activity.kind.symbol, tint: activity.kind.tint)
             .symbolEffect(.bounce, options: .speed(0.8), value: hasAppeared)
             .onAppear { hasAppeared = !IslandMotion.reduceMotion }
-        VStack(alignment: .leading, spacing: 1) {
-            Text(activity.title)
-                .font(.islandTitle)
-            if !activity.detail.isEmpty {
-                Text(activity.detail)
-                    .font(.islandDetail)
-                    .foregroundStyle(Color.islandSecondary)
-            }
-        }
-        .lineLimit(1)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
+        TextPair(title: activity.title, detail: activity.detail)
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
         if let badge = activity.badge {
             Text(badge)
                 .font(.system(size: 26, weight: .medium, design: .rounded))

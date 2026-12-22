@@ -13,15 +13,14 @@ struct ClipboardScreen: View {
         let items = store.history.items
         if items.isEmpty {
             VStack(spacing: 12) {
-                VStack(spacing: 4) {
-                    Text(store.state == .on ? "Nothing copied yet" : "Find what you copied before")
-                        .font(.islandTitle)
-                    Text(store.state == .on ? "Your next copies turn up here." : "The last 20 copies stay here until Lately quits. Passwords from password managers stay out.")
-                        .font(.islandDetail)
-                        .foregroundStyle(Color.islandSecondary)
-                        .multilineTextAlignment(.center)
+                if store.state == .on {
+                    EmptyNote(title: "Nothing copied yet", detail: "Your next copies turn up here.")
+                } else {
+                    EmptyNote(
+                        title: "Find what you copied before",
+                        detail: "The last 20 copies stay here until Lately quits. Passwords from password managers stay out."
+                    )
                 }
-                .frame(maxWidth: .infinity, minHeight: 72)
                 switch store.state {
                 case .off: TextButton(title: "Turn On", isMain: true, color: .islandClipboard) { model.keepClipboard(true) }
                 case .blocked: BlockedRow(text: "macOS would ask for every copy", pane: .pasteboard)
@@ -47,13 +46,7 @@ struct ClipboardScreen: View {
                 .scrollBounceBehavior(.basedOnSize)
                 .frame(height: Double(min(items.count, Self.visibleRows)) * Self.rowHeight)
                 HStack(spacing: 8) {
-                    Text("Click to copy again")
-                        .lineLimit(1)
-                        .font(.islandDetail)
-                        .foregroundStyle(Color.islandSecondary)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .smoked(in: .capsule)
+                    Hint(text: "Click to copy again")
                     Spacer(minLength: 0)
                     TextButton(title: "Remove All", action: store.removeAll)
                 }
@@ -100,7 +93,7 @@ private struct ClipboardRow: View {
                 .padding(.trailing, 8)
                 .opacity(isHovered ? 1 : 0)
         }
-        .onHover { hovering in withAnimation(.easeOut(duration: 0.12)) { isHovered = hovering } }
+        .tracksHover($isHovered)
         .animation(IslandMotion.control, value: isCopied)
         .keyboardReachable(in: .rect(cornerRadius: 18), action: copy)
         .accessibilityHint("Copies it again")

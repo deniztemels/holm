@@ -132,14 +132,8 @@ struct WelcomeCard: View {
     private func row(_ symbol: String, _ color: Color, _ title: String, _ detail: String) -> some View {
         HStack(spacing: 12) {
             RowSymbol(symbol: symbol, tint: color)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(title)
-                    .font(.islandTitle)
-                Text(detail)
-                    .font(.islandDetail)
-                    .foregroundStyle(Color.islandSecondary)
-            }
-            .fixedSize(horizontal: false, vertical: true)
+            TextPair(title: title, detail: detail, spacing: 0)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .combine)

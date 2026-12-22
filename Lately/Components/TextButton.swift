@@ -28,7 +28,7 @@ struct TextButton: View {
                 }
         }
         .buttonStyle(PressableButtonStyle())
-        .onHover { hovering in withAnimation(.easeOut(duration: 0.12)) { isHovered = hovering } }
+        .tracksHover($isHovered)
         .keyboardReachable(in: .capsule, action: action)
     }
 }

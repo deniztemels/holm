@@ -1,3 +1,4 @@
+import IslandCore
 import SwiftUI
 
 /// Text gives way while the album cover travels across it, and comes back as soon as the cover has passed.
@@ -22,7 +23,6 @@ struct ClearOfCover: ViewModifier {
         let scale = fullWidth.map { min(motion.width.value / $0, 1) } ?? 1
         let half = motion.cover.size.value / 2
         let space = max(motion.cover.center.value - half - trailing * scale, leading * scale - motion.cover.center.value - half)
-        let progress = min(max(space / (distance * scale), 0), 1)
-        return progress * progress * (3 - 2 * progress)
+        return smoothstep(space / (distance * scale))
     }
 }

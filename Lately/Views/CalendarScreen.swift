@@ -133,7 +133,7 @@ private struct DayButton: View {
             .contentShape(.rect)
         }
         .buttonStyle(PressableButtonStyle())
-        .onHover { hovering in withAnimation(.easeOut(duration: 0.12)) { isHovered = hovering } }
+        .tracksHover($isHovered)
         .keyboardReachable(in: .rect(cornerRadius: 14), action: action)
         .accessibilityLabel(day.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "en_US"))))
         .accessibilityValue(events.isEmpty ? "" : "\(events.count) events")

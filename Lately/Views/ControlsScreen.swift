@@ -34,15 +34,9 @@ struct SoundCard: View {
                     .background(.white.opacity(0.1), in: .circle)
                     .contentTransition(.symbolEffect(.replace))
                     .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(current?.name ?? "No output")
-                        .font(.islandTitle)
-                    Text(store.volume.map { $0 == 0 ? "Muted" : "Playing here" } ?? "Sets its own volume")
-                        .font(.islandDetail)
-                        .foregroundStyle(Color.islandSecondary)
-                }
-                .lineLimit(1)
-                .accessibilityElement(children: .combine)
+                TextPair(title: current?.name ?? "No output", detail: store.volume.map { $0 == 0 ? "Muted" : "Playing here" } ?? "Sets its own volume")
+                    .lineLimit(1)
+                    .accessibilityElement(children: .combine)
                 Spacer(minLength: 0)
                 HStack(spacing: 8) {
                     if others.count <= Self.shortcuts {
