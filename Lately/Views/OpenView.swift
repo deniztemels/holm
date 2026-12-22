@@ -1,6 +1,9 @@
 import SwiftUI
 
 struct OpenView: View {
+    /// Positions on a page, whatever the page itself is doing.
+    nonisolated static let space = "page"
+
     var model: IslandModel
 
     var body: some View {
@@ -11,19 +14,19 @@ struct OpenView: View {
                 case .timer: TimerScreen(store: model.timer)
                 case .calendar: CalendarScreen(store: model.calendar)
                 case .shelf: ShelfScreen(store: model.shelf)
-                case .tools: ToolsScreen(model: model)
-                case .sound: deeper { SoundScreen(store: model.audio) }
-                case .system: deeper { SystemScreen(store: model.system) }
+                case .controls: ControlsScreen(model: model)
+                case .edit: deeper { EditScreen(preferences: model.preferences) }
                 case .welcome: WelcomeCard(model: model)
                 }
             }
             .padding(IslandLayout.openPadding)
             .padding(.bottom, model.screen.isPage ? IslandLayout.pagePadding - IslandLayout.openPadding : 0)
             .fixedSize(horizontal: false, vertical: true)
+            .coordinateSpace(.named(Self.space))
             // Measured on the page itself, so the outline does not wait for the page that leaves.
-            .onGeometryChange(for: Double.self) { $0.size.height } action: { height in
+            .onGeometryChange(for: Double.self) { $0.size.height } action: { [screen = model.screen] height in
                 // Moving the outline while SwiftUI is still updating loses the change and freezes the shape.
-                Task { model.contentHeightChanged(to: height) }
+                Task { model.contentHeightChanged(to: height, on: screen) }
             }
             .id(model.screen)
             .transition(PageTransition(model: model))

@@ -9,10 +9,7 @@ struct KeyboardReachable<Outline: Shape>: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .overlay {
-                // The gap keeps the ring visible around a button that has the accent color itself.
-                if isFocused { outline.stroke(.tint, lineWidth: 2).padding(-3) }
-            }
+            .overlay { FocusRing(outline: outline, isFocused: isFocused) }
             .focusable(!NSApp.isFullKeyboardAccessEnabled, interactions: [.activate, .edit])
             .focused($isFocused)
             .focusEffectDisabled()

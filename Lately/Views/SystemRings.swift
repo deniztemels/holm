@@ -1,7 +1,7 @@
 import IslandCore
 import SwiftUI
 
-struct SystemScreen: View {
+struct SystemRings: View {
     var store: SystemStore
 
     var body: some View {
@@ -13,8 +13,8 @@ struct SystemScreen: View {
                 MetricTile(name: battery.isPluggedIn ? "Charging" : "Battery", color: .islandBreak, value: battery.level, warns: !battery.activities.isEmpty)
             }
         }
-        .onAppear { store.isWatched = true }
-        .onDisappear { store.isWatched = false }
+        .onAppear { store.beginWatching() }
+        .onDisappear { store.endWatching() }
     }
 }
 
@@ -28,9 +28,10 @@ private struct MetricTile: View {
     private var isHigh: Bool { warns || limit.map { value > $0 } ?? false }
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 5) {
             ProgressRing(value: value, color: isHigh ? .red : color, lineWidth: 6)
                 .frame(width: 62, height: 62)
+                .background(.black.opacity(0.5), in: .circle)
                 .overlay {
                     Text(value, format: .percent.precision(.fractionLength(0)))
                         .font(.system(size: 15, weight: .semibold, design: .rounded))
@@ -40,7 +41,10 @@ private struct MetricTile: View {
                 }
             Text(name)
                 .font(.islandDetail)
-                .foregroundStyle(isHigh ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+                .foregroundStyle(isHigh ? AnyShapeStyle(.red) : AnyShapeStyle(Color.islandSecondary))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 2)
+                .smoked(in: .capsule)
         }
         .lineLimit(1)
         .minimumScaleFactor(0.9)

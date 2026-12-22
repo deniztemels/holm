@@ -24,7 +24,7 @@ struct LevelSlider: View {
             }
             .overlay(alignment: .leading) {
                 Image(systemName: symbol, variableValue: value)
-                    .foregroundStyle(isEnabled ? AnyShapeStyle(.background) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(isEnabled ? AnyShapeStyle(.background) : AnyShapeStyle(Color.islandSecondary))
                     .font(.islandBody)
                     .frame(width: Self.height)
             }
@@ -40,9 +40,7 @@ struct LevelSlider: View {
             .overlay {
                 ScrollWheelReader { points in step(by: points / max(width, 1)) }
             }
-            .overlay {
-                if isFocused { Capsule().stroke(.tint, lineWidth: 2) }
-            }
+            .overlay { FocusRing(outline: Capsule(), isFocused: isFocused) }
             .focusable(isEnabled, interactions: .edit)
             .focused($isFocused)
             .focusEffectDisabled()

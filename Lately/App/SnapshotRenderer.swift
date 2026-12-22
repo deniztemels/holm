@@ -69,13 +69,14 @@ enum SnapshotRenderer {
                     }
                     try await Task.sleep(for: .seconds(1.3))
                     sheets[scene.name, default: []].append(try await capture(camera))
-                    print("\(backdrop) \(scene.name) key=\(controller.window.isKeyWindow) phase=\(model.phase)")
+                    print("\(backdrop) \(scene.name) key=\(NSApp.keyWindow == controller.window) phase=\(model.phase)")
                 }
             }
             for (name, images) in sheets { try write(sheet(of: images), name, folder) }
             // `-hold 40` keeps the last scene on screen, to measure what it costs.
             try await Task.sleep(for: .seconds(UserDefaults.standard.double(forKey: "hold")))
             if UserDefaults.standard.bool(forKey: "settings") { try await photographSettings(model, folder) }
+            if UserDefaults.standard.bool(forKey: "touch") { try await tryGestures(model, controller, camera, folder) }
             if UserDefaults.standard.bool(forKey: "film") {
                 model.timer.stop()
                 MockData.film.prepare(model)
@@ -126,6 +127,27 @@ enum SnapshotRenderer {
                 model.timer.show(CountdownTimer(minutes: 25, startingAt: .now - 1499), Pomodoro(plan: .classic))
                 try await Task.sleep(for: .seconds(0.8))
                 try await film("10-over", camera, folder)
+                model.timer.stop()
+                MockData.fillControls(on: model)
+                model.open(.shelf)
+                try await Task.sleep(for: .seconds(1))
+                model.open(.controls)
+                try await film("14-controls", camera, folder)
+                model.close()
+                MockData.play(on: model)
+                model.timer.start(minutes: 25)
+                try await Task.sleep(for: .seconds(1))
+                controller.simulatedPointer = CGPoint(x: frame.midX, y: frame.maxY - 4)
+                try await film("15-two-peek", camera, folder)
+                controller.simulatedPointer = SnapshotScene.away
+                try await film("16-two-leave", camera, folder)
+                try await Task.sleep(for: .seconds(0.5))
+                model.open()
+                try await film("17-two-open", camera, folder)
+                model.close()
+                try await film("18-two-close", camera, folder)
+                model.timer.stop()
+                try await film("19-one-again", camera, folder)
             }
         } catch {
             print("Snapshot failed: \(error)")
@@ -175,6 +197,92 @@ enum SnapshotRenderer {
                 charactersIgnoringModifiers: key.characters, isARepeat: false, keyCode: key.rawValue
             ).map(window.sendEvent)
         }
+    }
+
+    /// `-touch YES` scrolls a full day and reorders the Now page with real events.
+    private static func tryGestures(_ model: IslandModel, _ controller: IslandController, _ camera: Camera, _ folder: URL) async throws {
+        let window = controller.window
+        controller.simulatedPointer = CGPoint(x: window.frame.midX, y: window.frame.maxY - 100)
+        model.calendar.show(MockData.week.filter { !Calendar.current.isDateInToday($0.start) }.map { event in
+            var event = event
+            let length = event.end.timeIntervalSince(event.start)
+            event.start = .now + 600
+            event.end = event.start + length
+            return event
+        }, access: .allowed)
+        model.open(.calendar)
+        try await Task.sleep(for: .seconds(1))
+        try write(try await capture(camera), "scroll-before", folder)
+        let scrollView = window.contentView.flatMap(firstScrollView)
+        print("scroll view:", scrollView != nil, "at", scrollView?.contentView.bounds.minY ?? -1)
+        // A wheel without phases, because a trackpad gesture is only tracked from the real event queue.
+        for _ in 0..<4 {
+            CGEvent(scrollWheelEvent2Source: nil, units: .line, wheelCount: 1, wheel1: -3, wheel2: 0, wheel3: 0)
+                .flatMap(NSEvent.init(cgEvent:)).map { scrollView?.scrollWheel(with: $0) }
+        }
+        try await Task.sleep(for: .seconds(1))
+        print("scrolled to", scrollView?.contentView.bounds.minY ?? -1, "page", model.page)
+        try write(try await capture(camera), "scroll-after", folder)
+
+        let before = model.preferences.home
+        model.preferences.home = HomeList([.music, .timer, .system])
+        model.open(.edit)
+        try await Task.sleep(for: .seconds(1))
+        let height = window.frame.height
+        let from = 195.0, to = 103.0
+        func mouse(_ type: NSEvent.EventType, _ y: Double, x: Double = 480) {
+            NSEvent.mouseEvent(
+                with: type, location: CGPoint(x: x, y: height - y), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+            ).map(window.sendEvent)
+        }
+        print("ignores mouse:", window.ignoresMouseEvents)
+        mouse(.leftMouseDown, to, x: 160)
+        try await Task.sleep(for: .seconds(0.1))
+        mouse(.leftMouseUp, to, x: 160)
+        try await Task.sleep(for: .seconds(0.6))
+        print("after minus:", model.preferences.home.names)
+        model.preferences.home = HomeList([.music, .timer, .system])
+        try await Task.sleep(for: .seconds(0.6))
+        mouse(.leftMouseDown, from)
+        for step in 1...12 {
+            mouse(.leftMouseDragged, from + (to - from) * Double(step) / 12)
+            try await Task.sleep(for: .seconds(0.03))
+            if step == 5 { try write(try await capture(camera), "reorder", folder) }
+        }
+        mouse(.leftMouseUp, to)
+        print("reordered to", model.preferences.home.names)
+        model.preferences.home = before
+
+        MockData.fillControls(on: model)
+        model.open(.controls)
+        try await Task.sleep(for: .seconds(1))
+        mouse(.leftMouseDown, 95, x: 320)
+        mouse(.leftMouseUp, 95, x: 320)
+        try await Task.sleep(for: .seconds(1))
+        try write(try await capture(camera), "outputs-open", folder)
+
+        model.timer.stop()
+        model.calendar.show([], access: .allowed)
+        MockData.play(on: model)
+        model.preferences.home = HomeList([.timer])
+        model.close()
+        try await Task.sleep(for: .seconds(0.6))
+        model.open()
+        print("player without its module:", model.focus?.kind as Any, model.screen, model.showsPlayer)
+        try await Task.sleep(for: .seconds(1))
+        try write(try await capture(camera), "player-called", folder)
+        model.preferences.home = before
+
+        model.shelf.removeAll()
+        model.open(.shelf)
+        try await Task.sleep(for: .seconds(1))
+        print("drop on open shelf:", drop([Bundle.main.bundleURL.appending(path: "Contents/MacOS", directoryHint: .isDirectory)], on: window))
+        print("shelf holds folders:", model.shelf.files.map(\.hasDirectoryPath), "still open:", model.isOpen)
+    }
+
+    private static func firstScrollView(in view: NSView) -> NSScrollView? {
+        view as? NSScrollView ?? view.subviews.lazy.compactMap(firstScrollView).first
     }
 
     /// Five steps of two fingers on the trackpad.
@@ -244,7 +352,7 @@ enum SnapshotRenderer {
     }
 
     private static func makeBackdropWindow() -> NSWindow {
-        let size = CGSize(width: 800, height: 580)
+        let size = CGSize(width: 800, height: 800)
         let screen = NSScreen.screens.first?.frame ?? .zero
         let frame = CGRect(x: screen.midX - size.width / 2, y: screen.maxY - size.height, width: size.width, height: size.height)
         let window = NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)

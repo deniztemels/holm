@@ -37,7 +37,12 @@ final class IslandModel {
     @ObservationIgnored private var hover = HoverMachine()
     @ObservationIgnored private var board = ActivityBoard()
     @ObservationIgnored private var limiter = AnnouncementLimiter()
-    @ObservationIgnored private var contentHeight = 120.0
+    /// Remembered for every screen, so the outline sets off for the right size at once.
+    @ObservationIgnored private var contentHeights: [IslandScreen: Double] = [:]
+    @ObservationIgnored private var coverTop = IslandLayout.openPadding
+    @ObservationIgnored private var lastCover: (phase: HoverMachine.Phase, place: IslandLayout.CoverPlace)?
+    /// Only a change between pages slides. Opening and closing fade.
+    @ObservationIgnored private(set) var isTurningPage = false
     @ObservationIgnored private var hoverTask: Task<Void, Never>?
     @ObservationIgnored private var clockTasks: [Task<Void, Never>] = []
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
@@ -109,7 +114,10 @@ final class IslandModel {
 
     var showsPages: Bool { isOpen && screen.isPage }
 
-    var showsPlayer: Bool { music.state != nil && preferences.shows(.music) }
+    /// The island was opened from the music, so its player shows even if the Now page goes without it.
+    private(set) var callsPlayer = false
+
+    var showsPlayer: Bool { music.state != nil && preferences.shows(.music) && (callsPlayer || preferences.home.shown.contains(.music)) }
 
     /// The cover is one view that travels between all sizes of the island.
     var showsCover: Bool {
@@ -121,9 +129,6 @@ final class IslandModel {
         }
     }
 
-    /// Another page covers the player.
-    var isCoverParked: Bool { isOpen && showsPlayer && !showsCover }
-
     var layout: IslandLayout {
         switch phase {
         case .closed:
@@ -131,7 +136,7 @@ final class IslandModel {
             return second?.kind == .music ? closed.withCoverInBubble : closed
         case .announcement, .peek: return .peek(notch: notch)
         case .receiving: return .receiving(notch: notch)
-        case .open: return .open(contentHeight: contentHeight, notch: notch)
+        case .open: return .open(contentHeight: contentHeights[screen] ?? 180, coverTop: coverTop, notch: notch)
         }
     }
 
@@ -206,20 +211,24 @@ final class IslandModel {
     }
 
     /// Opens the page of whatever the island shows right now.
-    func open() { open(page(for: focus)) }
+    func open() { open(choosePage(for: focus)) }
 
-    func openSecond() { open(page(for: second)) }
+    func openSecond() { open(choosePage(for: second)) }
 
-    private func page(for activity: Activity?) -> IslandScreen {
+    private func choosePage(for activity: Activity?) -> IslandScreen {
+        callsPlayer = activity?.kind == .music
         guard let screen = activity?.kind.screen, pages.contains(screen) else { return .home }
         return screen
     }
 
     func open(_ screen: IslandScreen) {
+        isTurningPage = isOpen
         movesForward = screen.rawValue > self.screen.rawValue
         self.screen = screen
         if screen.isPage { page = screen }
         updateHover { machine, _ in machine.open() }
+        // Between two pages only the size changes.
+        moveOutline()
     }
 
     func turnPage(_ turn: SwipeTracker.Turn) {
@@ -261,9 +270,16 @@ final class IslandModel {
     }
 
     /// The panel is as tall as its content.
-    func contentHeightChanged(to height: Double) {
-        guard height > 0, abs(height - contentHeight) > 0.5 else { return }
-        contentHeight = height
+    func contentHeightChanged(to height: Double, on screen: IslandScreen) {
+        guard height > 0, abs(height - (contentHeights[screen] ?? 0)) > 0.5 else { return }
+        contentHeights[screen] = height
+        moveOutline()
+    }
+
+    /// The player can stand anywhere on the Now page.
+    func coverMoved(to top: Double) {
+        guard abs(top - coverTop) > 0.5 else { return }
+        coverTop = top
         moveOutline()
     }
 
@@ -273,10 +289,11 @@ final class IslandModel {
         guard hover.phase != phase else { return }
         if isOpen, screen == .welcome { preferences.hasSeenWelcome = true }
         if hover.phase == .open, hover.closesOnExit {
-            screen = page(for: focus)
+            screen = choosePage(for: focus)
             page = screen
         }
         if hover.phase == .open { music.readPosition() }
+        isTurningPage = false
         phase = hover.phase
         moveOutline()
         onPhaseChange?()
@@ -294,6 +311,16 @@ final class IslandModel {
     }
 
     private func moveOutline() {
-        motion.move(to: layout, movesCover: showsCover || isCoverParked)
+        let layout = layout
+        guard showsCover else {
+            lastCover = nil
+            motion.move(to: layout, cover: .stays)
+            return
+        }
+        // Between the closed island and its bubble the cover would cross the text.
+        let changesSides = lastCover?.phase == .closed && phase == .closed && lastCover?.place != layout.cover
+        let isNew = lastCover == nil || changesSides
+        lastCover = (phase, layout.cover)
+        motion.move(to: layout, cover: isNew ? .appears : .travels)
     }
 }

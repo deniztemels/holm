@@ -12,6 +12,7 @@ struct IslandContent: View {
                 switch model.phase {
                 case .closed:
                     ClosedView(model: model)
+                        .readableOnGlass()
                         .frame(
                             width: max(layout.width, IslandLayout.minimumTarget.width),
                             height: max(layout.height, IslandLayout.minimumTarget.height)
@@ -19,15 +20,15 @@ struct IslandContent: View {
                         .transition(.liquid)
                 case .announcement, .peek:
                     PeekView(model: model)
-                        .modifier(InsideLayout(layout: layout, height: layout.height - layout.topInset))
+                        .modifier(InsideLayout(layout: layout, height: layout.height - layout.topInset, motion: model.motion))
                         .transition(.liquid)
                 case .receiving:
                     ReceivingView(shelf: model.shelf)
-                        .modifier(InsideLayout(layout: layout, height: layout.height - layout.topInset))
+                        .modifier(InsideLayout(layout: layout, height: layout.height - layout.topInset, motion: model.motion))
                         .transition(.liquid)
                 case .open:
                     OpenView(model: model)
-                        .modifier(InsideLayout(layout: layout))
+                        .modifier(InsideLayout(layout: layout, motion: model.motion))
                         .transition(.liquid)
                 }
             }
@@ -36,32 +37,34 @@ struct IslandContent: View {
                     .modifier(OnBubble(motion: model.motion))
                     .transition(.opacity.combined(with: .scale(0.5)))
             }
-            let isCoverParked = model.isCoverParked
-            if model.showsCover || isCoverParked {
+            if model.showsCover {
                 // One view for all sizes. It grows from the closed island into the player instead of being replaced.
                 FlippingCover(cover: model.music.cover)
-                    .modifier(OnOutline(motion: model.motion))
-                    .opacity(isCoverParked ? 0 : 1)
-                    .blur(radius: isCoverParked ? 8 : 0)
-                    .offset(x: isCoverParked && !IslandMotion.reduceMotion ? -PageTransition.distance : 0)
+                    .modifier(OnCoverPath(cover: model.motion.cover, motion: model.motion))
                     .allowsHitTesting(false)
-                    .transition(.opacity.combined(with: .scale(0.7, anchor: .top)))
+                    .id(ObjectIdentifier(model.motion.cover))
+                    .transition(CoverTransition(model: model))
             }
         }
         .animation(IslandMotion.morph(isGrowing: model.phase != .closed), value: model.phase)
         .animation(IslandMotion.page, value: model.screen)
         .animation(IslandMotion.contentIn, value: model.activities)
         .animation(IslandMotion.contentIn, value: model.announced)
+        .animation(IslandMotion.contentIn, value: ObjectIdentifier(model.motion.cover))
     }
 }
 
 private struct InsideLayout: ViewModifier {
     var layout: IslandLayout
     var height: Double?
+    var motion: FluidMotion
 
     func body(content: Content) -> some View {
         content
+            .readableOnGlass()
             .frame(width: layout.width, height: height.map { CGFloat($0) })
+            // Grows and shrinks with the outline, so the moving edge never cuts through it.
+            .scaleEffect(min(motion.width.value / layout.width, 1), anchor: .top)
             .padding(.top, layout.gap + layout.topInset)
     }
 }
@@ -74,17 +77,27 @@ private struct OnBubble: ViewModifier {
     }
 }
 
-/// Carries the cover along with the outline.
-private struct OnOutline: ViewModifier {
+private struct OnCoverPath: ViewModifier {
+    var cover: CoverMotion
     var motion: FluidMotion
 
     func body(content: Content) -> some View {
-        let size = motion.coverSize.value
         content
-            .frame(width: size, height: size)
-            .offset(
-                x: (size - motion.width.value) / 2 + motion.coverInset.value,
-                y: max(motion.gap.value, 0) + motion.coverTop.value
-            )
+            .frame(width: cover.size.value, height: cover.size.value)
+            .offset(x: cover.center.value, y: max(motion.gap.value, 0) + cover.top.value)
+            .opacity(cover.waitsForBubble ? min(max((motion.split.value - 60) / 30, 0), 1) : 1)
+    }
+}
+
+/// Slides with its page, and otherwise fades in place.
+private struct CoverTransition: Transition {
+    var model: IslandModel
+
+    func body(content: Content, phase: TransitionPhase) -> some View {
+        content
+            .opacity(phase.isIdentity ? 1 : 0)
+            .blur(radius: phase.isIdentity ? 0 : 6)
+            .offset(x: PageTransition.offset(in: phase, model: model))
+            .animation(phase == .didDisappear ? IslandMotion.contentOut : IslandMotion.contentIn, value: phase)
     }
 }

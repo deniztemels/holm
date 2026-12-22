@@ -246,7 +246,7 @@ private struct PlanButton: View {
                 .foregroundStyle(color)
             Text(name)
                 .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.islandSecondary)
         }
     }
 }
