@@ -136,7 +136,14 @@ final class IslandController {
             // The pointer can rest on the very top row of the screen.
             height: height + 1
         )
-        let position: HoverMachine.Pointer = if NSMouseInRect(pointer, shape, false) {
+        var bubble = CGRect.null
+        if layout.split > 0 {
+            let center = panel.frame.midX + IslandLayout.bubbleCenter(width: layout.width, split: layout.split)
+            let reach = IslandLayout.bubbleWidth / 2 + 4
+            bubble = CGRect(x: center - reach, y: shape.minY, width: reach * 2, height: shape.height)
+        }
+        if model.phase == .closed { model.pointsAtSecond = NSMouseInRect(pointer, bubble, false) }
+        let position: HoverMachine.Pointer = if NSMouseInRect(pointer, shape, false) || NSMouseInRect(pointer, bubble, false) {
             .over
         } else if NSMouseInRect(pointer, shape.insetBy(dx: -Self.exitMargin, dy: -Self.exitMargin), false) {
             .near

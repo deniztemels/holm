@@ -67,6 +67,11 @@ struct SnapshotScene {
         SnapshotScene(name: "quiet"),
         SnapshotScene(name: "quiet-peek", state: .peek),
         SnapshotScene(name: "timer", activities: [MockData.timer, MockData.music]),
+        SnapshotScene(name: "two", setUp: { model in
+            MockData.play(on: model)
+            model.timer.show(MockData.countdown(25, left: 1072))
+        }),
+        SnapshotScene(name: "two-calls", setUp: { $0.timer.show(MockData.countdown(25, left: 1072)) }, activities: [MockData.agent]),
         SnapshotScene(name: "event", activities: [MockData.event]),
         SnapshotScene(name: "music", setUp: MockData.play),
         SnapshotScene(name: "timer-peek", activities: [MockData.timer], state: .peek),

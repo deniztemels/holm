@@ -37,15 +37,7 @@ struct ClosedView: View {
     }
 
     private func leading(_ activity: Activity) -> some View {
-        HStack(spacing: 4) {
-            ClosedSymbol(activity: activity)
-            // A second activity is only hinted at.
-            if model.activities.count > 1 {
-                Circle()
-                    .fill(.secondary)
-                    .frame(width: 4, height: 4)
-            }
-        }
+        ClosedSymbol(activity: activity)
     }
 
     @ViewBuilder private func trailing(_ activity: Activity) -> some View {
@@ -55,5 +47,29 @@ struct ClosedView: View {
         } else {
             ClosedText(activity: activity, isNarrow: model.notch != nil)
         }
+    }
+}
+
+/// The second activity, split off like the small island of an iPhone.
+struct ClosedBubble: View {
+    var model: IslandModel
+    var activity: Activity
+
+    var body: some View {
+        Button(action: model.openSecond) {
+            Group {
+                if activity.kind == .music {
+                    FlippingCover(cover: model.music.cover)
+                        .frame(width: 20, height: 20)
+                } else {
+                    ClosedSymbol(activity: activity)
+                }
+            }
+            .frame(width: IslandLayout.bubbleWidth, height: model.layout.height)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(activity.title)
+        .accessibilityHint("Opens the island")
     }
 }

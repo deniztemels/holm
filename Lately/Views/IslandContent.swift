@@ -31,6 +31,11 @@ struct IslandContent: View {
                         .transition(.liquid)
                 }
             }
+            if model.phase == .closed, let second = model.second {
+                ClosedBubble(model: model, activity: second)
+                    .modifier(OnBubble(motion: model.motion))
+                    .transition(.opacity.combined(with: .scale(0.5)))
+            }
             if model.showsCover || isCoverParked {
                 // One view for all sizes. It grows from the closed island into the player instead of being replaced.
                 FlippingCover(cover: model.music.cover)
@@ -60,6 +65,14 @@ private struct InsideLayout: ViewModifier {
         content
             .frame(width: layout.width, height: height.map { CGFloat($0) })
             .padding(.top, layout.gap + layout.topInset)
+    }
+}
+
+private struct OnBubble: ViewModifier {
+    var motion: FluidMotion
+
+    func body(content: Content) -> some View {
+        content.offset(x: motion.bubbleCenter)
     }
 }
 

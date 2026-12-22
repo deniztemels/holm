@@ -17,7 +17,6 @@ struct ClosedSymbol: View {
             Image(systemName: activity.action == .resumeTimer ? "pause.fill" : activity.kind.symbol)
                 .font(.islandBody)
                 .foregroundStyle(activity.kind.tint)
-                .symbolEffect(.wiggle, options: .repeat(.periodic(delay: 2)), isActive: activity.kind.isCalling && !IslandMotion.reduceMotion)
                 .frame(width: 20, height: 20)
         }
     }

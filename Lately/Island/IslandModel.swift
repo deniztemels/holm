@@ -80,8 +80,18 @@ final class IslandModel {
 
     /// The one thing the island talks about while it is not open.
     var focus: Activity? {
-        phase == .announcement ? announced ?? activities.first : activities.first
+        switch phase {
+        case .announcement: announced ?? activities.first
+        case .closed where pointsAtSecond, .peek where pointsAtSecond: second ?? activities.first
+        default: activities.first
+        }
     }
+
+    /// Sits in the bubble beside the closed island.
+    var second: Activity? { activities.count > 1 ? activities[1] : nil }
+
+    /// Resting on the bubble shows what is in it. Decided while the island is closed, because then the bubble is there.
+    @ObservationIgnored var pointsAtSecond = false
 
     /// The most important thing without a page of its own. The player leaves it one line.
     var homeless: Activity? {
@@ -113,7 +123,7 @@ final class IslandModel {
 
     var layout: IslandLayout {
         switch phase {
-        case .closed: .closed(isQuiet: activities.isEmpty, notch: notch)
+        case .closed: .closed(isQuiet: activities.isEmpty, hasSecond: second != nil, notch: notch)
         case .announcement, .peek: .peek(notch: notch)
         case .receiving: .receiving(notch: notch)
         case .open: .open(contentHeight: contentHeight, notch: notch)
@@ -191,10 +201,12 @@ final class IslandModel {
     }
 
     /// Opens the page of whatever the island shows right now.
-    func open() { open(focusPage) }
+    func open() { open(page(for: focus)) }
 
-    private var focusPage: IslandScreen {
-        guard let screen = focus?.kind.screen, pages.contains(screen) else { return .home }
+    func openSecond() { open(page(for: second)) }
+
+    private func page(for activity: Activity?) -> IslandScreen {
+        guard let screen = activity?.kind.screen, pages.contains(screen) else { return .home }
         return screen
     }
 
@@ -256,7 +268,7 @@ final class IslandModel {
         guard hover.phase != phase else { return }
         if isOpen, screen == .welcome { preferences.hasSeenWelcome = true }
         if hover.phase == .open, hover.closesOnExit {
-            screen = focusPage
+            screen = page(for: focus)
             page = screen
         }
         if hover.phase == .open { music.readPosition() }

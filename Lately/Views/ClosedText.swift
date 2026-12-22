@@ -16,7 +16,11 @@ struct ClosedText: View {
                 Text(text)
                     .monospacedDigit()
                     .contentTransition(IslandMotion.reduceMotion ? .identity : .numericText(countsDown: true))
-                    .animation(IslandMotion.reduceMotion ? nil : .snappy(duration: 0.3), value: text)
+                    // Rolling every second costs 9% of a processor core, so here only the minutes roll.
+                    .animation(
+                        IslandMotion.reduceMotion ? nil : .snappy(duration: 0.3),
+                        value: RemainingTime.minutes(until: deadline, from: context.date)
+                    )
             }
             .font(.islandBody)
             .foregroundStyle(activity.kind.tint)

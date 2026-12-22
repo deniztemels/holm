@@ -12,13 +12,15 @@ final class FluidMotion: NSObject {
     private(set) var coverSize: SpringChannel
     private(set) var coverInset: SpringChannel
     private(set) var coverTop: SpringChannel
+    /// In hundredths, because a channel settles at a twentieth of a point.
+    private(set) var split: SpringChannel
 
     @ObservationIgnored private var destination: IslandLayout
     @ObservationIgnored private var displayLink: CADisplayLink?
     @ObservationIgnored private var lastTimestamp: Double?
 
     private static let channels: [ReferenceWritableKeyPath<FluidMotion, SpringChannel>] = [
-        \.width, \.height, \.gap, \.topRadius, \.cornerRadius, \.coverSize, \.coverInset, \.coverTop
+        \.width, \.height, \.gap, \.topRadius, \.cornerRadius, \.coverSize, \.coverInset, \.coverTop, \.split
     ]
 
     init(layout: IslandLayout) {
@@ -31,15 +33,18 @@ final class FluidMotion: NSObject {
         coverSize = SpringChannel(layout.cover.size)
         coverInset = SpringChannel(layout.cover.inset)
         coverTop = SpringChannel(layout.cover.top)
+        split = SpringChannel(layout.split * 100)
         super.init()
     }
 
     var shape: FluidIslandShape {
         FluidIslandShape(
             width: width.value, height: height.value, gap: max(gap.value, 0),
-            topRadius: topRadius.value, cornerRadius: cornerRadius.value
+            topRadius: topRadius.value, cornerRadius: cornerRadius.value, split: split.value / 100
         )
     }
+
+    var bubbleCenter: Double { IslandLayout.bubbleCenter(width: width.value, split: split.value / 100) }
 
     /// Lower edge of the island, measured from the top of the screen.
     var bottom: Double { max(gap.value, 0) + height.value }
@@ -57,6 +62,7 @@ final class FluidMotion: NSObject {
         coverSize.move(to: layout.cover.size, spring: spring)
         coverInset.move(to: layout.cover.inset, spring: spring)
         coverTop.move(to: layout.cover.top, spring: spring)
+        split.move(to: layout.split * 100, spring: layout.split > 0 ? Spring(duration: 0.55, bounce: 0.32) : Spring(duration: 0.3, bounce: 0))
         topRadius.move(to: layout.topRadius, spring: Spring(duration: isGrowing ? 0.3 : 0.42, bounce: 0))
         cornerRadius.move(to: layout.cornerRadius, spring: Spring(duration: 0.42, bounce: 0))
         if IslandMotion.reduceMotion {

@@ -1,4 +1,5 @@
 #if DEBUG
+import IslandCore
 import ScreenCaptureKit
 import SwiftUI
 
@@ -72,8 +73,11 @@ enum SnapshotRenderer {
                 }
             }
             for (name, images) in sheets { try write(sheet(of: images), name, folder) }
+            // `-hold 40` keeps the last scene on screen, to measure what it costs.
+            try await Task.sleep(for: .seconds(UserDefaults.standard.double(forKey: "hold")))
             if UserDefaults.standard.bool(forKey: "settings") { try await photographSettings(model, folder) }
             if UserDefaults.standard.bool(forKey: "film") {
+                model.timer.stop()
                 MockData.film.prepare(model)
                 MockData.play(on: model)
                 try await Task.sleep(for: .seconds(1))
@@ -93,6 +97,26 @@ enum SnapshotRenderer {
                 controller.simulatedPointer = SnapshotScene.away
                 model.close()
                 try await film("4-close", camera, folder)
+                model.timer.start(minutes: 25)
+                try await film("7-split", camera, folder)
+                let bubble = IslandLayout.bubbleCenter(width: model.layout.width, split: 1)
+                controller.simulatedPointer = CGPoint(x: frame.midX + bubble, y: frame.maxY - 6)
+                try await Task.sleep(for: .seconds(1))
+                print("bubble shows \(model.focus?.kind as Any)")
+                controller.simulatedPointer = SnapshotScene.away
+                model.close()
+                model.timer.stop()
+                model.open(.timer)
+                try await Task.sleep(for: .seconds(1))
+                model.timer.start(.classic)
+                try await film("8-start", camera, folder)
+                model.timer.pause()
+                try await film("9-pause", camera, folder)
+                model.close()
+                model.music.show(nil)
+                model.timer.show(CountdownTimer(minutes: 25, startingAt: .now - 1499), Pomodoro(plan: .classic))
+                try await Task.sleep(for: .seconds(0.8))
+                try await film("10-over", camera, folder)
             }
         } catch {
             print("Snapshot failed: \(error)")

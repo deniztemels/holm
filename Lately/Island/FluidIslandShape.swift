@@ -10,12 +10,21 @@ nonisolated struct FluidIslandShape: Shape {
     /// Radius of the upper corners. Below zero they turn outward and become flares.
     var topRadius: Double
     var cornerRadius: Double
+    /// How far the second activity has separated, from zero to one.
+    var split = 0.0
 
     func path(in rect: CGRect) -> Path {
+        let island = outline(center: rect.midX, width: width, top: rect.minY + gap, height: height)
+        guard split > 0.01 else { return island }
+        let center = rect.midX + IslandLayout.bubbleCenter(width: width, split: split)
+        let bubble = outline(center: center, width: IslandLayout.bubbleWidth, top: rect.minY + gap, height: min(height, 32))
+        return island.union(bubble)
+    }
+
+    private func outline(center: Double, width: Double, top: Double, height: Double) -> Path {
         let half = width / 2
-        let left = rect.midX - half
-        let right = rect.midX + half
-        let top = rect.minY + gap
+        let left = center - half
+        let right = center + half
         let bottom = top + height
         let limit = min(half, height / 2)
         let lower = Corner(radius: cornerRadius, limit: limit)

@@ -2,7 +2,7 @@ import Foundation
 import IslandCore
 
 /// Resting geometry of the island in one state.
-struct IslandLayout: Equatable {
+nonisolated struct IslandLayout: Equatable {
     var width: Double
     var height: Double
     var cornerRadius: Double
@@ -21,6 +21,18 @@ struct IslandLayout: Equatable {
         var top: Double
     }
 
+    /// One while a second activity has split off into a bubble of its own, zero while there is none.
+    var split = 0.0
+
+    static let bubbleWidth = 36.0
+    /// The flares of both shapes nearly meet in it, which looks like a drop that just let go.
+    static let bubbleGap = 16.0
+
+    /// Center of the bubble, measured from the center of the island. It slides out from behind the right end.
+    static func bubbleCenter(width: Double, split: Double) -> Double {
+        width / 2 - bubbleWidth / 2 + (bubbleGap + bubbleWidth) * split
+    }
+
     static let panelSize = CGSize(width: 640, height: 540)
     /// Width and corners of an expanded Live Activity on the largest iPhone.
     static let openWidth = 408.0
@@ -36,16 +48,17 @@ struct IslandLayout: Equatable {
     var topRadius: Double { gap > 0 ? cornerRadius : -flare }
     var bottom: Double { gap + height }
 
-    static func closed(isQuiet: Bool, notch: NotchGeometry?) -> IslandLayout {
+    static func closed(isQuiet: Bool, hasSecond: Bool = false, notch: NotchGeometry?) -> IslandLayout {
         if let notch {
             let sides = isQuiet ? 0 : NotchGeometry.sideWidth * 2
             return IslandLayout(
                 width: notch.width + sides, height: notch.height, cornerRadius: 14, flare: isQuiet ? 0 : 6,
-                cover: CoverPlace(size: 20, inset: (NotchGeometry.sideWidth - 20) / 2, top: (notch.height - 20) / 2)
+                cover: CoverPlace(size: 20, inset: (NotchGeometry.sideWidth - 20) / 2, top: (notch.height - 20) / 2),
+                split: hasSecond ? 1 : 0
             )
         }
         if isQuiet { return IslandLayout(width: 96, height: 18, cornerRadius: 9, flare: 6) }
-        return IslandLayout(width: minimumTarget.width, height: minimumTarget.height, cornerRadius: 15, flare: 7)
+        return IslandLayout(width: minimumTarget.width, height: minimumTarget.height, cornerRadius: 15, flare: 7, split: hasSecond ? 1 : 0)
     }
 
     static func peek(notch: NotchGeometry?) -> IslandLayout {
