@@ -26,8 +26,10 @@ function run() {
   let track = ''
   let trackSince = 0
   let pending = ''
+  // Looks less often while nothing plays. A command wakes it at once.
+  let pause = 250
   while (true) {
-    if ($.poll(waiting.mutableBytes, 1, 250) > 0) {
+    if ($.poll(waiting.mutableBytes, 1, pause) > 0) {
       const data = input.availableData
       if (Number(data.length) === 0) return
       pending += text($.NSString.alloc.initWithDataEncoding(data, $.NSUTF8StringEncoding))
@@ -38,6 +40,7 @@ function run() {
     $.NSRunLoop.currentRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(0.005))
 
     const found = read(controller)
+    pause = found ? 250 : 1000
     const key = found ? found.key : ''
     if (key !== lastState) {
       lastState = key

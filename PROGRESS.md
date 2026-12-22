@@ -105,6 +105,7 @@ Read this file and `git log` first when resuming.
 - Since macOS 15.4 only system programs may read Now Playing. `NowPlaying.js` therefore runs in `/usr/bin/osascript` and talks to Lately over its input and output. It sends no Apple events, so macOS asks for nothing. Tried on macOS 26.4.1.
 - MediaRemote is undocumented, so this would not pass App Store review and may stop with a macOS update. After three quick failures the helper is left alone, and Spotify and Music go on as before.
 - Spotify and Music are ignored on this path, because they already report for themselves.
+- The player that is not on screen is remembered (`PlayerSources`). A song that goes on behind a video sends no message, so it would be missing once the video ends.
 - A command names the app that was on screen. The helper drops it if another app plays by then.
 - The helper ends when its input closes, so it does not outlive Lately. It used about 0.6 seconds of processor time in 18 seconds.
 - Reading was tried with a real video in Safari. Play, pause, next, previous and jumping were tried through the helper with a small player made for the test, not with a real video, and not by pressing the buttons in the island.

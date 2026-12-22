@@ -44,8 +44,8 @@ final class MusicStore {
     @ObservationIgnored private var isGoingBack = false
     @ObservationIgnored private let isLive: Bool
     @ObservationIgnored private let system = SystemPlayer()
-    /// The app macOS named last, and its picture. Kept while another player is on screen.
-    @ObservationIgnored private var systemApp: String?
+    @ObservationIgnored private var sources = PlayerSources()
+    /// The last picture from macOS. Kept while another player is on screen.
     @ObservationIgnored private var systemArtwork: (title: String, data: Data?)?
 
     init(isLive: Bool = true) {
@@ -62,7 +62,8 @@ final class MusicStore {
             tasks.append(Task { [weak self] in
                 for await update in messages {
                     guard let self else { return }
-                    state = PlayerState.next(after: state, app: player.rawValue, update: update)
+                    sources.report(from: player.rawValue, update, progress: progress, at: .now)
+                    state = sources.current
                 }
             })
         }
@@ -74,8 +75,9 @@ final class MusicStore {
             .notifications(named: NSWorkspace.didTerminateApplicationNotification)
             .map { ($0.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier }
         tasks.append(Task { [weak self] in
-            for await identifier in quits where identifier == self?.state?.app && identifier != nil {
-                self?.state = nil
+            for await identifier in quits {
+                guard let self else { return }
+                if let identifier { quit(identifier) }
             }
         })
     }
@@ -83,17 +85,17 @@ final class MusicStore {
     private func receive(_ update: SystemPlayback) {
         switch update {
         case .playing(let playing):
-            // Spotify and Music report for themselves.
-            let playing = playing?.player == nil ? playing : nil
-            if let systemApp, systemApp != playing?.app {
-                state = PlayerState.next(after: state, app: systemApp, update: nil)
-            }
-            systemApp = playing?.app
-            if let playing { state = PlayerState.next(after: state, app: playing.app, update: playing) }
+            sources.reportSystem(playing, progress: progress, at: .now)
+            state = sources.current
         case .artwork(let title, let data):
             systemArtwork = (title, data)
-            if state?.app == systemApp, state?.title == title { loadCover() }
+            if let state, state.player == nil, state.title == title { loadCover() }
         }
+    }
+
+    private func quit(_ app: String) {
+        sources.quit(app, progress: progress, at: .now)
+        state = sources.current
     }
 
     /// What to call the app that plays.
@@ -118,7 +120,7 @@ final class MusicStore {
             let failure = await PlayerRemote.send(command, to: player)
             isSending = false
             isBlocked = failure == .notAllowed
-            if failure == .notRunning { self.state = nil }
+            if failure == .notRunning { quit(player.rawValue) }
             guard failure == nil else { return }
             // The first answer may only now come with the permission to read more.
             if cover?.image == nil { loadCover() }
