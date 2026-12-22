@@ -14,6 +14,7 @@ final class MusicStore {
     private(set) var state: PlayerState? {
         didSet {
             guard state != oldValue else { return }
+            if state?.app != oldValue?.app { sourceIcon = state.flatMap { Self.icon(of: $0.app) } }
             onChange?(state?.activities ?? [])
             progress = TrackProgress.next(after: progress, from: oldValue, to: state, at: .now)
             guard let state else {
@@ -22,6 +23,7 @@ final class MusicStore {
                 return
             }
             if oldValue?.isSameTrack(as: state) != true {
+                if state.player != nil { system.look() }
                 loadCover()
                 if state.position == nil { readPosition() }
             }
@@ -29,8 +31,19 @@ final class MusicStore {
     }
     /// Stays on the previous track until the next cover is there.
     private(set) var cover: Cover? {
-        didSet { if cover?.image !== oldValue?.image { tint = cover?.image?.accent } }
+        didSet {
+            if cover?.image !== oldValue?.image { tint = cover?.image?.accent }
+            // Once for every track, as soon as its picture is there. The first one is no change.
+            if let cover, let tint, cover.track != shownTrack {
+                if shownTrack != nil, state?.isPlaying == true { onNewCover?(tint) }
+                shownTrack = cover.track
+            }
+        }
     }
+    /// Icon of the app that plays.
+    private(set) var sourceIcon: NSImage?
+    @ObservationIgnored var onNewCover: ((NSColor) -> Void)?
+    @ObservationIgnored private var shownTrack: String?
     /// The main color of the cover, bright enough for a black island.
     private(set) var tint: NSColor?
     /// Unknown until the player has said it.
@@ -43,12 +56,16 @@ final class MusicStore {
     @ObservationIgnored private var isSending = false
     @ObservationIgnored private var isGoingBack = false
     @ObservationIgnored private let isLive: Bool
+    @ObservationIgnored private let system = SystemPlayer()
+    @ObservationIgnored private var sources = PlayerSources()
+    /// The last picture from macOS. Kept while another player is on screen.
+    @ObservationIgnored private var systemArtwork: (title: String, data: Data?)?
 
     init(isLive: Bool = true) {
         self.isLive = isLive
     }
 
-    /// Players only speak when something changes. Music that already plays shows up with the next change.
+    /// Players only speak when something changes. What already plays is known from macOS.
     func start() {
         guard isLive else { return }
         for player in MusicPlayer.allCases {
@@ -58,34 +75,89 @@ final class MusicStore {
             tasks.append(Task { [weak self] in
                 for await update in messages {
                     guard let self else { return }
-                    state = PlayerState.next(after: state, player: player, update: update)
+                    sources.report(from: player.rawValue, update, progress: progress, at: .now)
+                    state = sources.current
                 }
             })
         }
+        let updates = system.updates()
+        tasks.append(Task { [weak self] in
+            for await update in updates { self?.receive(update) }
+        })
         let quits = NSWorkspace.shared.notificationCenter
             .notifications(named: NSWorkspace.didTerminateApplicationNotification)
             .map { ($0.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier }
         tasks.append(Task { [weak self] in
-            for await identifier in quits where identifier == self?.state?.player.rawValue && identifier != nil {
-                self?.state = nil
+            for await identifier in quits {
+                guard let self else { return }
+                if let identifier { quit(identifier) }
             }
         })
     }
 
-    /// Only called from a button. The first call makes macOS ask for permission.
+    private func receive(_ update: SystemPlayback) {
+        switch update {
+        case .playing(let playing):
+            sources.reportSystem(playing, progress: progress, at: .now)
+            state = sources.current
+        case .artwork(let title, let data):
+            systemArtwork = (title, data)
+            if let state, state.title == title, state.player == nil || cover?.image == nil || cover?.track != trackName(state) { loadCover() }
+        }
+    }
+
+    private func quit(_ app: String) {
+        sources.quit(app, progress: progress, at: .now)
+        state = sources.current
+    }
+
+    /// What to call the app that plays.
+    var playerName: String {
+        guard let state else { return "" }
+        return state.player?.name
+            ?? NSRunningApplication.runningApplications(withBundleIdentifier: state.app).first?.localizedName
+            ?? "Player"
+    }
+
+    /// Only called from a button. For Spotify and Music the first call makes macOS ask for permission.
     func send(_ command: PlayerRemote.Command) {
-        guard isLive, !isSending, let player = state?.player else { return }
+        guard isLive, !isSending, let state else { return }
+        guard let player = state.player else {
+            isGoingBack = command == .previous
+            system.send(command, to: state.app)
+            return
+        }
         isSending = true
         isGoingBack = command == .previous
         Task {
             let failure = await PlayerRemote.send(command, to: player)
             isSending = false
             isBlocked = failure == .notAllowed
-            if failure == .notRunning { state = nil }
+            if failure == .notRunning { quit(player.rawValue) }
             guard failure == nil else { return }
             // The first answer may only now come with the permission to read more.
             if cover?.image == nil { loadCover() }
             if progress == nil { readPosition() }
+        }
+    }
+
+    var canSkip: Bool { state.map { $0.isPlaying && $0.canSkip } ?? false }
+
+    /// From a swipe, which must never open a dialog. Without the permission macOS passes the command on.
+    func skip(_ turn: SwipeTracker.Turn) {
+        guard isLive, let state else { return }
+        let command: PlayerRemote.Command = turn == .next ? .next : .previous
+        guard let player = state.player else {
+            send(command)
+            return
+        }
+        Task {
+            if await PlayerRemote.permission(for: player) == .allowed {
+                send(command)
+            } else {
+                isGoingBack = turn == .previous
+                system.send(command, to: state.app)
+            }
         }
     }
 
@@ -97,28 +169,47 @@ final class MusicStore {
 
     /// Someone may have moved the position in the player itself, which not every player announces.
     func readPosition() {
-        guard isLive, let state else { return }
+        guard isLive, let state, let player = state.player else { return }
         Task {
-            guard let position = await PlayerRemote.position(of: state.player), let duration = state.duration,
+            guard let position = await PlayerRemote.position(of: player), let duration = state.duration,
                   let current = self.state, current.isSameTrack(as: state) else { return }
             progress = TrackProgress(position: position, duration: duration, isPlaying: current.isPlaying, at: .now)
         }
     }
 
+    private static func icon(of app: String) -> NSImage? {
+        NSWorkspace.shared.urlForApplication(withBundleIdentifier: app).map { NSWorkspace.shared.icon(forFile: $0.path(percentEncoded: false)) }
+    }
+
     func openPlayer() {
-        guard isLive, let player = state?.player else { return }
-        NSRunningApplication.runningApplications(withBundleIdentifier: player.rawValue).first?.activate()
+        guard isLive, let state else { return }
+        NSRunningApplication.runningApplications(withBundleIdentifier: state.app).first?.activate()
     }
 
     private func loadCover() {
         artworkTask?.cancel()
         guard isLive, let state else { return }
-        artworkTask = Task { [weak self] in
-            let data = await PlayerRemote.artwork(of: state.player)
-            guard !Task.isCancelled, let self else { return }
-            cover = Cover(track: "\(state.title)\n\(state.artist)", image: data.flatMap { NSImage(data: $0) }, isBackward: isGoingBack)
-            isGoingBack = false
+        guard let player = state.player else {
+            // The picture follows in a message of its own.
+            if let systemArtwork, systemArtwork.title == state.title { show(systemArtwork.data, for: state) }
+            return
         }
+        artworkTask = Task { [weak self] in
+            var data = await PlayerRemote.artwork(of: player)
+            guard !Task.isCancelled, let self else { return }
+            // Without the permission macOS still has the picture, a moment after the title.
+            if data == nil, systemArtwork?.title != state.title { try? await Task.sleep(for: .seconds(2.5)) }
+            guard !Task.isCancelled else { return }
+            if data == nil, let systemArtwork, systemArtwork.title == state.title { data = systemArtwork.data }
+            show(data, for: state)
+        }
+    }
+
+    private func trackName(_ state: PlayerState) -> String { "\(state.title)\n\(state.artist)" }
+
+    private func show(_ artwork: Data?, for state: PlayerState) {
+        cover = Cover(track: trackName(state), image: artwork.flatMap { NSImage(data: $0) }, isBackward: isGoingBack)
+        isGoingBack = false
     }
 
     #if DEBUG

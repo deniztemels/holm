@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Translucent fill for controls on the glass. Follows light, dark and increased contrast.
+/// Translucent fill for controls on the glass. Dark enough to carry a white label over a white window,
+/// and on the black part of the island as light as its level says.
 struct ControlFill: ShapeStyle {
     enum Level: Double {
         case clear = 0
@@ -10,11 +11,16 @@ struct ControlFill: ShapeStyle {
         case strong = 0.85
     }
 
+    private static let cover = 0.6
+
     var level: Level
 
     func resolve(in environment: EnvironmentValues) -> some ShapeStyle {
         let boost = environment.colorSchemeContrast == .increased ? 1.8 : 1
-        return Color.primary.opacity(min(level.rawValue * boost, 1))
+        let light = min(level.rawValue * boost, 1)
+        guard light > 0 else { return Color.clear }
+        let cover = max(light, Self.cover)
+        return Color(white: light / cover).opacity(cover)
     }
 }
 

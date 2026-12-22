@@ -7,12 +7,19 @@ import IslandCore
 final class SystemStore {
     private(set) var battery: BatteryState?
     private(set) var reading = SystemReading(processor: 0, memory: 0, disk: 0)
+    /// Oldest first.
+    private(set) var processorHistory: [Double] = []
+    /// In bytes.
+    private(set) var diskFree: Int64?
 
-    /// Set while the System screen is open.
-    var isWatched = false {
-        didSet { if isWatched != oldValue { poll() } }
+    /// Pages overlap while they slide, so everyone who looks is counted.
+    private var watchers = 0 {
+        didSet { if (watchers > 0) != (oldValue > 0) { poll() } }
     }
     @ObservationIgnored var onChange: (([Activity]) -> Void)?
+    /// The charger was just connected.
+    @ObservationIgnored var onNotice: ((Activity) -> Void)?
+    @ObservationIgnored private var power = PowerWatch()
     @ObservationIgnored private var watch = LoadWatch(threshold: SystemReading.processorLimit, duration: 120)
     @ObservationIgnored private var lastTicks: ProcessorTicks?
     @ObservationIgnored private var lastActivities: [Activity] = []
@@ -30,17 +37,22 @@ final class SystemStore {
         poll()
     }
 
+    func beginWatching() { watchers += 1 }
+    func endWatching() { watchers -= 1 }
+
     #if DEBUG
     func show(_ reading: SystemReading, battery: BatteryState?) {
         self.reading = reading
         self.battery = battery
+        processorHistory = [0.12, 0.2, 0.16, 0.42, 0.3, 0.55, 0.38, 0.22, reading.processor]
+        diskFree = 52_000_000_000
     }
     #endif
 
     private func poll() {
         guard isLive else { return }
         pollTask?.cancel()
-        let interval = isWatched ? 2.0 : 30
+        let interval = watchers > 0 ? 2.0 : 30
         pollTask = Task { [weak self] in
             while !Task.isCancelled {
                 self?.measure()
@@ -53,11 +65,17 @@ final class SystemStore {
         var next = reading
         if let ticks = Self.processorTicks() {
             // Two readings right after each other say nothing about the load.
-            if let lastTicks, ticks.total > lastTicks.total { next.processor = ticks.load(since: lastTicks) }
+            if let lastTicks, ticks.total > lastTicks.total {
+                next.processor = ticks.load(since: lastTicks)
+                processorHistory = Array((processorHistory + [next.processor]).suffix(20))
+            }
             lastTicks = ticks
         }
         next.memory = Self.memoryUse() ?? next.memory
-        next.disk = Self.diskUse() ?? next.disk
+        if let disk = Self.disk() {
+            next.disk = 1 - Double(disk.free) / Double(disk.total)
+            if diskFree != disk.free { diskFree = disk.free }
+        }
         if next != reading { reading = next }
         publish(processorIsStrained: watch.isStrained(by: next.processor, at: .now))
     }
@@ -98,6 +116,7 @@ final class SystemStore {
                     level: current / maximum, isPluggedIn: source[kIOPSPowerSourceStateKey] as? String == kIOPSACPowerValue
                 )
             }
+        if let notice = power.notice(for: battery) { onNotice?(notice) }
         publish(processorIsStrained: lastActivities.contains { $0.id == "processor" })
     }
 
@@ -132,11 +151,11 @@ final class SystemStore {
         return Double(pages) * Double(getpagesize()) / Double(ProcessInfo.processInfo.physicalMemory)
     }
 
-    private static func diskUse() -> Double? {
+    private static func disk() -> (free: Int64, total: Int)? {
         let keys: Set<URLResourceKey> = [.volumeTotalCapacityKey, .volumeAvailableCapacityForImportantUsageKey]
         guard let values = try? URL(filePath: "/").resourceValues(forKeys: keys),
               let total = values.volumeTotalCapacity, total > 0,
               let available = values.volumeAvailableCapacityForImportantUsage else { return nil }
-        return 1 - Double(available) / Double(total)
+        return (available, total)
     }
 }

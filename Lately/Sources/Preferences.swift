@@ -3,6 +3,21 @@ import IslandCore
 
 @Observable
 final class Preferences {
+    enum FullScreen: String, CaseIterable { case never, important, always }
+
+    /// Stable identifier of the screen to use. Nothing means the one with the menu bar.
+    var screen: String? {
+        didSet {
+            defaults.set(screen, forKey: Key.screen)
+            onChange?()
+        }
+    }
+    var fullScreen: FullScreen {
+        didSet {
+            defaults.set(fullScreen.rawValue, forKey: Key.fullScreen)
+            onChange?()
+        }
+    }
     var hoverAction: HoverMachine.Action {
         didSet {
             defaults.set(hoverAction.rawValue, forKey: Key.hoverAction)
@@ -15,6 +30,40 @@ final class Preferences {
             onChange?()
         }
     }
+    /// Two fingers on the closed island change the track and the volume.
+    var usesGestures: Bool {
+        didSet { defaults.set(usesGestures, forKey: Key.usesGestures) }
+    }
+    /// The island shows the volume whenever it changes, not only for a swipe.
+    var showsVolume: Bool {
+        didSet {
+            defaults.set(showsVolume, forKey: Key.showsVolume)
+            onChange?()
+        }
+    }
+    /// The volume keys go to Lately, so macOS has nothing to show.
+    var hidesSystemVolume: Bool {
+        didSet {
+            defaults.set(hidesSystemVolume, forKey: Key.hidesSystemVolume)
+            onChange?()
+        }
+    }
+    /// What was copied is kept for a while.
+    var keepsClipboard: Bool {
+        didSet { defaults.set(keepsClipboard, forKey: Key.keepsClipboard) }
+    }
+    /// New screenshots turn up on the shelf.
+    var collectsScreenshots: Bool {
+        didSet { defaults.set(collectsScreenshots, forKey: Key.collectsScreenshots) }
+    }
+    /// A soft sound when a timer or a phase is over.
+    var playsSound: Bool {
+        didSet { defaults.set(playsSound, forKey: Key.playsSound) }
+    }
+    /// What the Now page shows.
+    var home: HomeList {
+        didSet { defaults.set(home.names, forKey: Key.home) }
+    }
     var hasSeenWelcome: Bool {
         didSet { defaults.set(hasSeenWelcome, forKey: Key.hasSeenWelcome) }
     }
@@ -24,6 +73,15 @@ final class Preferences {
     private enum Key {
         static let hoverAction = "hoverAction"
         static let hiddenGroups = "hiddenActivities"
+        static let screen = "screen"
+        static let fullScreen = "fullScreen"
+        static let usesGestures = "usesGestures"
+        static let playsSound = "playsSound"
+        static let showsVolume = "showsVolume"
+        static let keepsClipboard = "keepsClipboard"
+        static let collectsScreenshots = "collectsScreenshots"
+        static let hidesSystemVolume = "hidesSystemVolume"
+        static let home = "nowPage"
         static let hasSeenWelcome = "hasSeenWelcome"
     }
 
@@ -31,6 +89,15 @@ final class Preferences {
         self.defaults = defaults
         hoverAction = defaults.string(forKey: Key.hoverAction).flatMap(HoverMachine.Action.init) ?? .peek
         hiddenGroups = Set((defaults.stringArray(forKey: Key.hiddenGroups) ?? []).compactMap(ActivityGroup.init))
+        home = defaults.stringArray(forKey: Key.home).map(HomeList.init(names:)) ?? .standard
+        screen = defaults.string(forKey: Key.screen)
+        fullScreen = defaults.string(forKey: Key.fullScreen).flatMap(FullScreen.init) ?? .never
+        usesGestures = defaults.object(forKey: Key.usesGestures) as? Bool ?? true
+        playsSound = defaults.bool(forKey: Key.playsSound)
+        showsVolume = defaults.object(forKey: Key.showsVolume) as? Bool ?? true
+        hidesSystemVolume = defaults.bool(forKey: Key.hidesSystemVolume)
+        keepsClipboard = defaults.bool(forKey: Key.keepsClipboard)
+        collectsScreenshots = defaults.bool(forKey: Key.collectsScreenshots)
         hasSeenWelcome = defaults.bool(forKey: Key.hasSeenWelcome)
     }
 

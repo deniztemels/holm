@@ -27,6 +27,9 @@ public struct HoverMachine: Equatable, Sendable {
     public static let enterDelay = 0.12
     public static let exitDelay = 0.25
     public static let announcementDuration = 4.0
+    public static let noticeDuration = 2.4
+    /// Long enough to reach for a new screenshot and drag it away.
+    public static let screenshotDuration = 5.0
     /// How long the result of a drop stays visible.
     public static let receiptDuration = 1.6
 
@@ -92,16 +95,16 @@ public struct HoverMachine: Equatable, Sendable {
     }
 
     /// Never interrupts something the user opened.
-    public mutating func announce(at now: Double) {
+    public mutating func announce(at now: Double, for duration: Double = announcementDuration) {
         guard phase == .closed || phase == .announcement else { return }
         phase = .announcement
         needsExit = false
         if pointer == .outside {
-            nextDeadline = now + Self.announcementDuration
+            nextDeadline = now + duration
             remainingAnnouncement = nil
         } else {
             nextDeadline = nil
-            remainingAnnouncement = Self.announcementDuration
+            remainingAnnouncement = duration
         }
     }
 

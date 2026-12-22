@@ -1,5 +1,6 @@
 import AppKit
 import IslandCore
+import OSLog
 
 /// Owns the panel, keeps it centered, and lets clicks outside the island reach the apps below.
 final class IslandController {
@@ -8,8 +9,12 @@ final class IslandController {
 
     private let model: IslandModel
     private let panel = IslandPanel(size: IslandLayout.panelSize)
+    private let menu: IslandMenu
+    private var fullScreenTask: Task<Void, Never>?
     private var monitors: [Any] = []
     private var dragWatcher = DragWatcher()
+    /// Says how far a drag came, never what was dragged.
+    private let log = Logger(subsystem: "com.deniztemel.Lately", category: "drag")
     /// Where the bubble last was. Resting there keeps the quick look open even where that does not reach as far.
     private var bubble = CGRect.null
     var closesOnOutsideClick = true
@@ -32,22 +37,57 @@ final class IslandController {
 
     init(model: IslandModel) {
         self.model = model
+        menu = IslandMenu(model: model)
         let hostingView = IslandHostingView(rootView: IslandView(model: model))
         hostingView.sizingOptions = []
         hostingView.onMouseMove = { [weak self] in self?.updateHitTesting() }
         let container = DropContainerView(content: hostingView)
         container.onEnter = { [weak model] in model?.beginDrop() }
         container.onExit = { [weak model] in model?.cancelDrop() }
-        container.onDrop = { [weak model] in model?.drop($0) }
+        container.onDrop = { [weak model, log] urls in
+            log.notice("Dropped \(urls.count) items, \(urls.count(where: \.hasDirectoryPath)) of them folders")
+            model?.drop(urls)
+        }
         panel.contentView = container
         panel.onCancel = { [weak model] in model?.close() }
         panel.onSwipe = { [weak model] in model?.turnPage($0) }
+        panel.turnsPages = { [weak model] in model?.isOpen ?? true }
+        panel.pagesFollow = { [weak model] in model?.showsPages == true && !IslandMotion.reduceMotion }
+        panel.onPageDrag = { [weak model] step in
+            switch step {
+            case .begin: model?.beginSwipe()
+            case .move(let translation): model?.moveSwipe(by: translation)
+            case .end(let turn, let velocity): model?.endSwipe(turn, velocity: velocity)
+            }
+        }
+        panel.onClosedPull = { [weak model] in model?.pullClosed(by: $0) }
+        panel.onClosedGesture = { [weak model] in model?.perform($0) }
+        // Here and not in a button, because the island opens for a quick look before most clicks arrive.
+        panel.onPress = { [weak model] isPressed in
+            guard let model, !isPressed || !model.isOpen else { return }
+            model.motion.setPressed(isPressed)
+        }
+        panel.onContextMenu = { [weak self] event in
+            guard let self, let view = panel.contentView else { return }
+            menu.show(with: event, in: view)
+        }
         model.onPhaseChange = { [weak self] in self?.phaseDidChange() }
+        model.onHiddenChange = { [weak self] in
+            guard let self else { return }
+            panel.isHiddenByUser = self.model.isHidden
+            updateHitTesting()
+        }
+        model.onPlacementChange = { [weak self] in
+            self?.reposition()
+            self?.updateFullScreen()
+        }
+        model.isOnScreen = { [weak self] in self?.panel.occlusionState.contains(.visible) ?? false }
         installMonitors()
     }
 
     func show() {
         reposition()
+        updateFullScreen()
         panel.orderFrontRegardless()
     }
 
@@ -58,7 +98,8 @@ final class IslandController {
         let clicked = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
             guard let self else { return }
             dragWatcher.mousePressed(changeCount: Self.dragPasteboard.changeCount)
-            if closesOnOutsideClick, model.isOpen { model.close() }
+            // The open shelf waits for the end of the press, because it may be the start of a drag to it.
+            if closesOnOutsideClick, model.isOpen, model.screen != .shelf { model.close() }
         }
         // A drag sends no mouseMoved, so the island would never notice files on their way.
         let dragged = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDragged) { [weak self] _ in
@@ -66,7 +107,9 @@ final class IslandController {
         }
         let released = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseUp) { [weak self] _ in
             guard let self else { return }
+            let wasDragging = isDraggingFiles
             dragWatcher.mouseReleased(changeCount: Self.dragPasteboard.changeCount)
+            if closesOnOutsideClick, model.isOpen, model.screen == .shelf, !wasDragging, !NSMouseInRect(pointer, outline, false) { model.close() }
             // A drop on the island arrives by itself. Everything else ends here.
             if model.phase == .receiving, !dropArea.contains(pointer) { model.cancelDrop() }
         }
@@ -80,8 +123,8 @@ final class IslandController {
     }
 
     @objc private func reposition() {
-        // The first screen is always the one that carries the menu bar.
-        guard let screen = NSScreen.screens.first else { return }
+        guard let screen = IslandScreens.screen(for: model.preferences.screen) else { return }
+        model.motion.screen = screen
         model.notch = DebugOptions.simulatedNotch ?? NotchGeometry(
             screenWidth: screen.frame.width,
             topInset: screen.safeAreaInsets.top,
@@ -93,8 +136,26 @@ final class IslandController {
         panel.setFrame(CGRect(origin: origin, size: size), display: true)
     }
 
+    /// The island may cover a full-screen app always, or from an important announcement until it has closed again.
+    private func updateFullScreen() {
+        fullScreenTask?.cancel()
+        let preference = model.preferences.fullScreen
+        let calls = model.phase == .announcement && model.announced?.kind.isImportant == true
+        if preference == .always || (preference == .important && (calls || (panel.joinsFullScreen && model.phase != .closed))) {
+            panel.joinsFullScreen = true
+        } else if panel.joinsFullScreen {
+            // The closing movement still belongs on the screen.
+            fullScreenTask = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(0.7))
+                guard !Task.isCancelled else { return }
+                self?.panel.joinsFullScreen = false
+            }
+        }
+    }
+
     private func phaseDidChange() {
         updateHitTesting()
+        updateFullScreen()
         if model.wantsKeyboard, !DebugOptions.staysInactive {
             panel.makeKey()
         } else if !model.isOpen {
@@ -111,33 +172,52 @@ final class IslandController {
         CGRect(x: panel.frame.midX - 200, y: panel.frame.maxY - 90, width: 400, height: 91)
     }
 
-    private func followDrag() {
-        guard !model.isOpen else { return }
-        // Only the type is looked at. The content is read after a drop.
+    /// Only the type is looked at. The content is read after a drop.
+    private var isDraggingFiles: Bool {
         let board = Self.dragPasteboard
-        let hasFiles = board.types?.contains(.fileURL) ?? false
-        guard dragWatcher.isDraggingFiles(changeCount: board.changeCount, hasFiles: hasFiles) else { return }
+        return dragWatcher.isDraggingFiles(changeCount: board.changeCount, hasFiles: board.types?.contains(.fileURL) ?? false)
+    }
+
+    private func followDrag() {
+        guard !model.isHidden, isDraggingFiles else { return }
+        if model.isOpen {
+            // No other event tells an open panel that files are above it.
+            let ignoresMouse = !NSMouseInRect(pointer, outline, false)
+            if panel.ignoresMouseEvents != ignoresMouse {
+                panel.ignoresMouseEvents = ignoresMouse
+                log.notice("Files are \(ignoresMouse ? "beside" : "above", privacy: .public) the open island")
+            }
+            return
+        }
         if dropArea.contains(pointer) {
-            if model.phase != .receiving { model.beginDrop() }
+            if model.phase != .receiving {
+                log.notice("Files came near the island")
+                model.beginDrop()
+            }
             panel.ignoresMouseEvents = false
         } else if model.phase == .receiving {
             model.cancelDrop()
         }
     }
 
+    /// The island as it will rest, without its bubble.
+    private var outline: CGRect {
+        let layout = model.layout
+        let width = layout.target.width
+        let height = layout.gap + layout.target.height
+        // The pointer can rest on the very top row of the screen.
+        return CGRect(x: panel.frame.midX - width / 2, y: panel.frame.maxY - height, width: width, height: height + 1)
+    }
+
     private func updateHitTesting() {
         // While files are on their way the whole panel listens.
         guard model.phase != .receiving else { return }
+        guard !model.isHidden else {
+            model.movePointer(to: .outside)
+            return
+        }
         let layout = model.layout
-        let width = max(layout.width, IslandLayout.minimumTarget.width)
-        let height = max(layout.bottom, IslandLayout.minimumTarget.height)
-        let shape = CGRect(
-            x: panel.frame.midX - width / 2,
-            y: panel.frame.maxY - height,
-            width: width,
-            // The pointer can rest on the very top row of the screen.
-            height: height + 1
-        )
+        let shape = outline
         if model.phase == .closed || !model.pointsAtSecond { bubble = .null }
         if layout.split > 0 {
             let center = panel.frame.midX + IslandLayout.bubbleCenter(width: layout.width, split: layout.split)

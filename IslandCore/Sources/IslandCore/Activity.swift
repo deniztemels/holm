@@ -14,6 +14,10 @@ public struct Activity: Identifiable, Equatable, Sendable {
         case agentRunning
         case agentFinished
         case music
+        // Short notices. They are shown once and never take a place among the others.
+        case powerConnected
+        case outputConnected
+        case screenshotTaken
 
         public var priority: Int { rawValue }
 
@@ -24,9 +28,19 @@ public struct Activity: Identifiable, Equatable, Sendable {
         public var isAnnounced: Bool {
             switch self {
             case .agentWaiting, .timerFinished, .eventSoon, .batteryCritical, .systemStrained, .agentFinished: true
-            case .timerRunning, .breakRunning, .agentRunning, .music: false
+            case .timerRunning, .breakRunning, .agentRunning, .music, .powerConnected, .outputConnected, .screenshotTaken: false
             }
         }
+
+        /// Worth covering a full-screen app or coming back from hiding.
+        public var isImportant: Bool {
+            switch self {
+            case .agentWaiting, .timerFinished, .eventSoon, .batteryCritical: true
+            default: false
+            }
+        }
+
+        public var isNotice: Bool { self == .powerConnected || self == .outputConnected || self == .screenshotTaken }
 
         /// These wait for an answer, so they are announced every time.
         public var ignoresRepeatLimit: Bool { self == .agentWaiting || self == .timerFinished }
@@ -46,8 +60,12 @@ public struct Activity: Identifiable, Equatable, Sendable {
     public var kind: Kind
     public var title: String
     public var detail: String
-    /// A few characters for the closed island. A deadline provides its own text.
+    /// A word or a number for the closed island, which would otherwise be half empty. A deadline provides its own text.
     public var badge: String?
+    /// How much of something is left, from zero to one, while no clock moves it.
+    public var progress: Double?
+    /// Replaces the symbol of the kind.
+    public var symbol: String?
     /// Visible from `start` until `end`. A missing date leaves that side open.
     public var start: Date?
     public var end: Date?
@@ -57,7 +75,8 @@ public struct Activity: Identifiable, Equatable, Sendable {
 
     public init(
         id: String, kind: Kind, title: String, detail: String = "", badge: String? = nil,
-        start: Date? = nil, end: Date? = nil, deadline: Date? = nil, action: Action? = nil
+        start: Date? = nil, end: Date? = nil, deadline: Date? = nil, action: Action? = nil,
+        symbol: String? = nil, progress: Double? = nil
     ) {
         self.id = id
         self.kind = kind
@@ -68,6 +87,14 @@ public struct Activity: Identifiable, Equatable, Sendable {
         self.end = end
         self.deadline = deadline
         self.action = action
+        self.symbol = symbol
+        self.progress = progress
+    }
+
+    /// After a relaunch or a long sleep the beginning is no news anymore.
+    public func hasJustBegun(at now: Date) -> Bool {
+        guard let start else { return false }
+        return now >= start && now.timeIntervalSince(start) < 10
     }
 
     public func isVisible(at now: Date) -> Bool {

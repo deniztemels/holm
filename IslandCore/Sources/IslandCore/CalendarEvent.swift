@@ -67,6 +67,11 @@ public struct CalendarEvent: Identifiable, Equatable, Sendable {
         events.filter(\.counts).map(\.activity)
     }
 
+    /// What runs now or comes next, without all-day events.
+    public static func next(in events: [CalendarEvent], now: Date) -> CalendarEvent? {
+        events.filter { $0.counts && $0.end > now }.min { ($0.start, $0.id) < ($1.start, $1.id) }
+    }
+
     /// The days of the strip, today first.
     public static func days(from now: Date, count: Int = 7, calendar: Calendar) -> [Date] {
         let today = calendar.startOfDay(for: now)

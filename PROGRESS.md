@@ -59,7 +59,7 @@ Read this file and `git log` first when resuming.
 - The island is black at the top and turns into glass at the bottom, in light and dark mode alike. The panel is always dark, so white text works everywhere. This replaces the glass-only look and the light variant.
 - Closed it touches the bezel. Open it floats 8 pt below, with four round corners. Beside a camera housing it stays attached.
 - Sizes follow Apple's guideline for Live Activities: 408 pt wide, 44 pt corners, medium text weight or heavier, and one cover that moves between the sizes instead of being replaced.
-- One thing per page. Dots along the lower edge lead to Now, Timer, Calendar, Shelf and Tools; the current one opens into its name. A dot takes the color of what goes on there.
+- One thing per page. Dots along the lower edge lead to Now, Timer, Calendar, Shelf and Controls; the current one opens into its name. A dot takes the color of what goes on there.
 - Every subject has one light color: timer orange, break green, calendar red, Claude violet, shelf blue, sound pink. Buttons filled with them have black labels.
 - The second activity splits off into a bubble. Both are one shape, so glass, fade and clipping follow by themselves. Resting on the bubble shows what is in it.
 - `TimelineView` never draws the last date of a schedule. An open timer therefore stood at 0:01 forever, so `CountdownSchedule` ends one second after the deadline.
@@ -68,7 +68,7 @@ Read this file and `git log` first when resuming.
 - Digits roll every second only while the island is open or looked at. In the closed island that cost 9% of a processor core; with only the minutes rolling a debug build needs 0.3%. For the same reason the closed symbol does not shake, only the announcement does. The open timer page needs about 17% while it is on screen.
 - `IslandModel` never uses `withAnimation`. Two animated changes in one turn made SwiftUI draw the first in the middle of writing the second, which then never reached the screen: the island was open but still showed its closed content. The views animate the values instead. Before the change 11 redraws hit that moment, afterwards none.
 - The cover runs on the springs of the outline. With an animation of its own it fell behind while closing and was cut off at the edge.
-- `.regular` glass with a light black tint. `.clear` let the text of the windows below show through again.
+- Replaced by clear glass, see below: `.regular` glass with a light black tint. `.clear` let the text of the windows below show through again.
 - The position in a track comes from Spotify's message (length in milliseconds, position in seconds, seen live). Music leaves the position out, so it is asked for once Automation is allowed. Until it is known there is no bar.
 
 ## Not verified
@@ -88,3 +88,96 @@ Read this file and `git log` first when resuming.
 - The shortcut on a real keyboard. The handler was tried with a synthetic hot key event, recording a new shortcut was not tried by hand.
 - Whether the settings window becomes active when it is opened from the island. In the test, started from a terminal, it was visible but not active.
 - VoiceOver. Names, values and states are set, but nobody listened to them.
+
+## Clear glass and a page of your own
+
+- The lower half is `.clear` glass without a tint, so the text of the window behind it shows. Labels get a dark halo and lists a smoked pane, because white text over a white window is unreadable otherwise.
+- Glass turns milky in a panel that is not key, which is most of the time here. `NSGlassEffectView`, a taller shape, `appearsActive` and claiming `isKeyWindow` do not change that. Only answering `_hasActiveAppearance` does. That is an undocumented AppKit method and would not pass App Store review. If it ever goes away, the glass is only less clear.
+- The cover has its own path (`CoverMotion`) measured from the center of the island. It travels only between two sizes of the same place. Between the closed island and the bubble it fades, because it used to fly across the digits.
+- Content is scaled with the outline, so the moving edge no longer cuts through it. The height of every page is remembered, so the outline does not correct itself halfway.
+- Rings start at their value. Filling up next to a number that was already right looked broken.
+- Sound and System left the Tools page. Controls shows both at once, and the output button of the player leads there.
+- The focus ring is white and only shows while the keyboard is in use. A click removes it.
+- Dropping a folder was reported as broken. A folder dropped by the test harness is accepted, so the type was not the cause. The code had two things that kept drops away from an open shelf: the press in Finder closed it, and an open panel ignored the mouse until the pointer had moved over it without a button. Both are fixed, but a real drag from Finder was not seen here. The log category `drag` says how far a drag came, never what was dragged.
+
+## Everything macOS plays
+
+- Since macOS 15.4 only system programs may read Now Playing. `NowPlaying.js` therefore runs in `/usr/bin/osascript` and talks to Lately over its input and output. It sends no Apple events, so macOS asks for nothing. Tried on macOS 26.4.1.
+- MediaRemote is undocumented, so this would not pass App Store review and may stop with a macOS update. After three quick failures the helper is left alone, and Spotify and Music go on as before.
+- Spotify and Music are ignored on this path, because they already report for themselves.
+- The player that is not on screen is remembered (`PlayerSources`). A song that goes on behind a video sends no message, so it would be missing once the video ends.
+- A command names the app that was on screen. The helper drops it if another app plays by then.
+- The helper ends when its input closes, so it does not outlive Lately. It used about 0.6 seconds of processor time in 18 seconds.
+- Reading was tried with a real video in Safari. Play, pause, next, previous and jumping were tried through the helper with a small player made for the test, not with a real video, and not by pressing the buttons in the island.
+
+## Polish
+
+- Charger, headphones and volume are short notices. They are not on the activity board, because there they would take the place of a timer and be silenced for ten minutes after the first one.
+- The first charger state and the first output after launch are no news. An output chosen in the island is none either.
+- Spotify and Music that already play at launch are taken from macOS, but only until they report for themselves. A late word from macOS cannot revive a player that stopped.
+- A swipe on the closed island decides its direction in the first points and keeps it. It never opens the Automation dialog: without the permission the command goes through macOS.
+- The press is a channel of `FluidMotion`, not of the layout, because the layout decides which clicks reach the island.
+- Digits of the closed countdown still do not roll every second. That costs 9% of a processor core.
+- The light around the island leaves the view tree when it is out. It is off with Reduce Transparency and Increase Contrast.
+- The icon is drawn by code, once, and stored as pictures.
+
+### Not verified
+
+Lately was in use while this was written, so the app itself was never started. Views were drawn into files by a separate tool without a window. Not seen in the real island:
+
+- every movement: the light at the end of a phase, the press, the sliding title, the faint light of a new cover
+- swipes and haptics on a real trackpad, the sound
+- a real charger and real headphones
+- the right-click menu, hiding, and coming back
+- full-screen apps and a second screen
+- skipping in Spotify through macOS without the Automation permission
+- the introduction inside the island. Its drawing had a thin line at both ends of the small capsule, perhaps only from drawing without a window
+
+### Found on the first real start
+
+- A relaunch lost the rounds of a pomodoro and kept only its timer. Setting the stored timer saved both before the rounds were read. The rounds are read first now, and this was tried with a store of its own.
+
+## Cards in Controls
+
+- Controls stands on cards: sound, battery and the Mac. Color there means charging or a problem.
+- A larger redesign was tried and taken back after a look at the real island. It had cards on every page, a light in the color of the cover, a timer ring that travels between the states and a dial for the timer. The pages felt boxed in and the ring dropped into place from above when a timer started. It is in the history of this branch.
+- One more thing stayed from it: the closed island is nearly all black with a thin light at its lower edge (`GlassFade`). Pages look as before.
+- The pictures in the README show Controls and the closed island before this.
+
+## Smoother movements
+
+- The bubble is as tall as the island at every moment. It used to keep its own height, so it hung on the side of a growing island and cut the cover.
+- Text makes room for the cover (`ClearOfCover`): the title of the player and the time of the closed island. It follows the position of the cover, not a clock, so it also fits when a movement turns around.
+- What rides on a moving edge gets its position inside of its transition. A view that leaves no longer hears from the views around it, so the page dots were cut off and the badge of the player stayed behind.
+- A page that turns out a little taller or shorter than remembered no longer switches to the closing spring halfway.
+- Lights swell once and softly. They are less than half as strong, and a new song is barely visible.
+- The bars of the waveform ease into a pause and into a new color.
+- The helper for Now Playing looks once a second, every two seconds for Spotify and Music, and five times a second only for a moment after a button. Measured over 22 seconds with Spotify playing, it went from 3.5% to 0.6% of a core. A new track of Spotify or Music wakes it, because its cover may come from there. A change made inside of a browser can show up to a second later, and up to two when Spotify or Music was on before.
+- Opening and closing were filmed into files frame by frame, old and new. Not seen: how it feels on the real screen, the cover turning over, the bars, the buttons and the sliders.
+
+## Closed island, volume, clipboard and screenshots
+
+- The closed island was half empty for everything without a clock, such as a finished timer. Every activity now has a word or a number, and the island is only as wide as that needs. The width depends on the kind of text and not on the digits, so a countdown does not move the edge. A paused timer looks like the running one standing still.
+- The volume shows up whenever it changes on the same output. Another output is a notice of its own.
+- macOS has no switch for its volume display. It stays away only if it never gets the key, so Lately can take the volume keys with an event tap. It takes a key only if the change can be seen in the island. Hidden, over a full-screen app or with an output that has no volume, the key goes on to macOS.
+- The clipboard has no message for a new copy. A counter is read about once a second, and not while the screen sleeps. The names of the formats decide before any content is read.
+- At launch the clipboard only starts to look at the counter. If macOS is set to ask about every copy, it stays off and says so.
+- Screenshots are recognized by the mark macOS puts on them, because their name depends on the language. The kernel reports changes of the folder, so waiting costs nothing. At most eight stay, and they make room for files the user put on the shelf.
+
+### Not verified
+
+- the volume keys: the event tap, and whether the display of macOS stays away on 26.4
+- the Accessibility question, the question about the folder, and whether macOS asks about the clipboard
+- a real screenshot, and dragging one out of the island. The folder and the clipboard were tried with a folder and a pasteboard of their own.
+- the link to the clipboard setting in System Settings
+
+## Pages that follow the fingers
+
+- The page moves with two fingers and its neighbor comes along. A quarter of a page or a quick flick turns it, and everything less goes back. Beyond the last page it gives way less and less.
+- The height of the island follows as well: at every point it lies between the two pages.
+- Letting go never moves anything. The new page takes over the offset, one page further, and the spring starts with the speed of the fingers.
+- Only the pages on their way are in the view tree. At rest it is one, as before.
+- Sideways movements over the open island belong to the pages, so they no longer change a slider below the pointer. Up and down still does.
+- With Reduce Motion a swipe turns the page at the end, as before.
+- The closed island stretches a little toward the side to which a track is skipped.
+- Drags were played offscreen and measured: a turn, a return, the last page, two flicks in a row, a click on a dot and closing in the middle. Letting go moved nothing. Not seen: real fingers on a real trackpad, and scrolling inside of a page.

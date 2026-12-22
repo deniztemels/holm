@@ -57,6 +57,23 @@ struct SnapshotScene {
             MockData.play(on: model)
         }, activities: [MockData.event, MockData.timer], state: .open(.home)),
         SnapshotScene(name: "welcome", state: .open(.welcome)),
+        SnapshotScene(name: "welcome-gestures", state: .open(.welcome), keys: [.tab, .space]),
+        SnapshotScene(name: "charger", setUp: { model in
+            model.notify(Activity(id: "power", kind: .powerConnected, title: "Plugged in", badge: "68%"))
+        }, state: .announcement),
+        SnapshotScene(name: "headphones", setUp: { model in
+            model.notify(Activity(id: "output", kind: .outputConnected, title: "AirPods Pro", detail: "Sound plays here", symbol: "headphones"))
+        }, state: .announcement),
+        SnapshotScene(name: "volume", setUp: { model in
+            model.audio.show(MockData.outputs, volume: 0.5)
+            model.perform(ClosedGesture.Event.level(20))
+        }, state: .announcement),
+        SnapshotScene(name: "long-title", setUp: { model in
+            model.music.show(PlayerState(
+                player: .music, title: "A Very Long Title That Does Not Fit Beside the Cover", artist: "Neon Harbor",
+                isPlaying: true, duration: 251, position: 26
+            ), image: MockData.covers[1])
+        }, state: .open(.home)),
         SnapshotScene(name: "welcome-no-shortcut", setUp: { $0.shortcut.show(.usedByMacOS) }, state: .open(.welcome)),
         SnapshotScene(name: "hover-open", setUp: { $0.preferences.hoverAction = .open }, activities: [MockData.timer], state: .peek),
         SnapshotScene(name: "hidden-timer", setUp: { model in
@@ -103,19 +120,39 @@ struct SnapshotScene {
         SnapshotScene(name: "calendar-empty", setUp: { $0.calendar.show([], access: .allowed) }, state: .open(.calendar)),
         SnapshotScene(name: "calendar-ask", state: .open(.calendar)),
         SnapshotScene(name: "calendar-denied", setUp: { $0.calendar.show([], access: .denied) }, state: .open(.calendar)),
-        SnapshotScene(name: "tools", state: .open(.tools)),
+        SnapshotScene(name: "controls", setUp: MockData.fillControls, state: .open(.controls)),
         SnapshotScene(name: "music-blocked", setUp: { $0.music.show(MockData.song, isBlocked: true) }, activities: [MockData.timer], state: .open(.home)),
         SnapshotScene(name: "music-gone", setUp: { $0.music.show(nil) }, state: .open(.home)),
         SnapshotScene(name: "live-music", state: .open(.home)),
-        SnapshotScene(name: "live-sound", state: .open(.sound)),
-        SnapshotScene(name: "live-system", state: .open(.system)),
-        SnapshotScene(name: "sound", setUp: { $0.audio.show(MockData.outputs, volume: 0.62) }, state: .open(.sound)),
-        SnapshotScene(name: "sound-fixed", setUp: { $0.audio.show(MockData.outputs.reversed(), volume: nil) }, state: .open(.sound)),
-        SnapshotScene(name: "key-slider", setUp: { $0.audio.show(MockData.outputs, volume: 0.5) }, state: .open(.sound), keys: [.tab, .tab, .right, .right]),
-        SnapshotScene(
-            name: "system", setUp: { $0.system.show(MockData.reading, battery: BatteryState(level: 0.68, isPluggedIn: true)) },
-            state: .open(.system)
-        ),
+        SnapshotScene(name: "live-controls", state: .open(.controls)),
+        SnapshotScene(name: "sound-fixed", setUp: { $0.audio.show(MockData.outputs.reversed(), volume: nil) }, state: .open(.controls)),
+        SnapshotScene(name: "key-slider", setUp: { $0.audio.show(MockData.outputs, volume: 0.5) }, state: .open(.controls), keys: [.tab, .right, .right]),
+        SnapshotScene(name: "edit", setUp: { $0.preferences.home = HomeList([.music, .timer, .system]) }, state: .open(.edit)),
+        SnapshotScene(name: "now-full", setUp: { model in
+            MockData.play(on: model)
+            MockData.fillControls(on: model)
+            model.timer.show(MockData.countdown(25, left: 610), MockData.pomodoro(step: 2))
+            model.preferences.home = HomeList([.music, .timer, .system])
+        }, state: .open(.home)),
+        SnapshotScene(name: "now-other", setUp: { model in
+            MockData.play(on: model)
+            MockData.fillControls(on: model)
+            model.timer.stop()
+            model.shelf.add(MockData.files)
+            model.calendar.show(MockData.week, access: .allowed)
+            model.preferences.home = HomeList([.event, .music, .sound, .shelf, .timer])
+        }, state: .open(.home)),
+        SnapshotScene(name: "now-all", setUp: { model in
+            MockData.play(on: model)
+            MockData.fillControls(on: model)
+            model.timer.show(MockData.countdown(25, left: 610), MockData.pomodoro(step: 2))
+            model.preferences.home = HomeList(HomeList.Module.allCases)
+        }, state: .open(.home)),
+        SnapshotScene(name: "now-standard", setUp: { model in
+            MockData.play(on: model)
+            model.shelf.removeAll()
+            model.preferences.home = .standard
+        }, state: .open(.home)),
         SnapshotScene(
             name: "battery-peek", activities: BatteryState(level: 0.08, isPluggedIn: false).activities, state: .peek
         ),

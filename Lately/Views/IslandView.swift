@@ -5,9 +5,10 @@ struct IslandView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
+            IslandGlow(motion: model.motion, glow: model.glow)
             IslandGlass(
                 motion: model.motion, isSolid: model.notch != nil && model.phase == .closed,
-                topInset: model.layout.topInset, tint: model.showsCover ? model.music.tint : nil
+                topInset: model.layout.topInset
             )
             ZStack(alignment: .top) {
                 IslandContent(model: model)
@@ -16,13 +17,15 @@ struct IslandView: View {
                     if model.showsPages {
                         PageDots(model: model)
                             .focusSection()
-                            .transition(.liquid)
+                            // Inside of the transition, so the dots stay on the edge while they leave.
+                            .modifier(AtLowerEdge(motion: model.motion))
+                            .transition(LiquidTransition(leaving: .easeOut(duration: 0.08), scales: false))
                     }
                 }
                 .animation(IslandMotion.contentIn, value: model.showsPages)
-                .modifier(AtLowerEdge(motion: model.motion))
             }
             .modifier(FluidClip(motion: model.motion))
+            .foregroundStyle(.white)
             if let notch = DebugOptions.simulatedNotch {
                 // Hides what the camera housing would hide.
                 UnevenRoundedRectangle(bottomLeadingRadius: 10, bottomTrailingRadius: 10)
@@ -31,6 +34,7 @@ struct IslandView: View {
                     .allowsHitTesting(false)
             }
         }
+        .modifier(Pulled(motion: model.motion))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .ignoresSafeArea()
         // The interface is English only, so numbers follow the same convention.
@@ -38,5 +42,14 @@ struct IslandView: View {
         #if DEBUG
         .transformEnvironment(\._colorSchemeContrast) { if DebugOptions.hasHighContrast { $0 = .increased } }
         #endif
+    }
+}
+
+/// The outline grows by the pull, so half of it to the side leaves the other end where it was.
+private struct Pulled: ViewModifier {
+    var motion: FluidMotion
+
+    func body(content: Content) -> some View {
+        content.offset(x: motion.pull.value / 2)
     }
 }

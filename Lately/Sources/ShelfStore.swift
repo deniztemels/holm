@@ -6,6 +6,8 @@ final class ShelfStore {
     private(set) var list = ShelfList()
     /// Files that were moved or deleted since they were put here.
     private(set) var missing: Set<URL> = []
+    /// What a screenshot shows. A generic icon would make them all look the same.
+    private(set) var previews: [URL: NSImage] = [:]
     /// What the last drop did, shown for a moment in the drop area.
     private(set) var receipt: String?
 
@@ -13,9 +15,10 @@ final class ShelfStore {
     var available: [URL] { files.filter { !missing.contains($0) } }
 
     func add(_ urls: [URL]) {
-        let before = files.count
+        let before = Set(files)
         let rejected = list.add(urls)
-        let added = files.count - before
+        // A screenshot may have made room, so the number of files says nothing.
+        let added = files.count { !before.contains($0) }
         receipt = if rejected > 0 {
             "Shelf is full, \(rejected) left out"
         } else if added == 0 {
@@ -27,10 +30,28 @@ final class ShelfStore {
 
     func clearReceipt() { receipt = nil }
 
-    /// Only forgets the reference. The file stays where it is.
-    func remove(_ url: URL) { list.remove(url) }
+    /// Returns false if there is no room for it.
+    func addScreenshot(_ url: URL) async -> Bool {
+        let preview = await Task.detached { Thumbnail.image(at: url).map(SendableImage.init) }.value
+        guard list.addScreenshot(url) else { return false }
+        previews[url.standardizedFileURL] = preview?.image
+        previews = previews.filter { list.files.contains($0.key) }
+        return true
+    }
 
-    func removeAll() { list.removeAll() }
+    /// Only forgets the reference. The file stays where it is.
+    func remove(_ url: URL) {
+        list.remove(url)
+        previews[url] = nil
+    }
+
+    func removeAll() {
+        list.removeAll()
+        previews = [:]
+    }
+
+    /// Nobody else holds the picture when it changes hands.
+    private nonisolated struct SendableImage: @unchecked Sendable { var image: NSImage }
 
     func checkFiles() {
         let gone = Set(files.filter { !FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) })

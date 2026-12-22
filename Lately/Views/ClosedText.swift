@@ -3,7 +3,7 @@ import SwiftUI
 
 struct ClosedText: View {
     var activity: Activity
-    /// Beside a camera housing there is no room for seconds.
+    /// Beside a camera housing there is no room for seconds or words.
     var isNarrow = false
 
     var body: some View {
@@ -22,13 +22,17 @@ struct ClosedText: View {
                         value: RemainingTime.minutes(until: deadline, from: context.date)
                     )
             }
-            .font(.islandBody)
-            .foregroundStyle(activity.kind.tint)
-        } else if let badge = activity.badge {
+            .font(.islandClock)
+            .foregroundStyle(activity.tint)
+        } else if let badge = activity.badge, !isNarrow || ClosedMetrics.isNumber(badge) {
             Text(badge)
                 .monospacedDigit()
-                .font(.islandBody)
-                .foregroundStyle(activity.kind.tint)
+                .contentTransition(IslandMotion.reduceMotion ? .identity : .numericText())
+                .animation(IslandMotion.reduceMotion ? nil : .snappy(duration: 0.3), value: badge)
+                .font(ClosedMetrics.isNumber(badge) ? .islandClock : .islandBody)
+                // Words are plain, because the symbol beside them already has the color.
+                .foregroundStyle(ClosedMetrics.isNumber(badge) ? activity.tint : .white)
+                .opacity(activity.action == .resumeTimer ? 0.6 : 1)
         }
     }
 }

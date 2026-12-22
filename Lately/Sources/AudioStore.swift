@@ -1,11 +1,13 @@
 import AudioToolbox
 import CoreAudio
 import Foundation
+import IslandCore
 
 struct AudioOutput: Identifiable, Equatable {
     var id: AudioDeviceID
     var name: String
     var symbol: String
+    var isBuiltIn = false
 }
 
 /// System volume and output device through the public CoreAudio properties.
@@ -16,6 +18,11 @@ final class AudioStore {
     /// Missing for outputs that have no volume of their own, such as most displays.
     private(set) var volume: Double?
 
+    /// Another output took over the sound.
+    @ObservationIgnored var onNotice: ((Activity) -> Void)?
+    /// Something else moved the volume, such as the keys.
+    @ObservationIgnored var onVolumeChange: (() -> Void)?
+    @ObservationIgnored private var watch = OutputWatch()
     @ObservationIgnored private let isLive: Bool
     @ObservationIgnored private var watchedDevice: AudioDeviceID?
     @ObservationIgnored private lazy var listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
@@ -46,11 +53,35 @@ final class AudioStore {
         if value > 0 { unmute(current) }
     }
 
+    /// Does what macOS would have done. Returns false for an output that leaves its volume to something else.
+    func press(_ key: VolumeKey, isFine: Bool) -> Bool {
+        guard isLive, let current, volume != nil else { return false }
+        guard key != .mute else { return toggleMute(current) }
+        // `volume` is zero while muted, but the next step counts from the level behind it.
+        guard let level = Self.value(of: current, Self.volumeAddress, initial: Float32(0)) else { return false }
+        let next = VolumeKey.step(from: Double(level), up: key == .up, isFine: isFine)
+        setVolume(next)
+        unmute(current)
+        return true
+    }
+
+    private func toggleMute(_ device: AudioDeviceID) -> Bool {
+        var address = Self.muteAddress
+        var isSettable = DarwinBoolean(false)
+        guard AudioObjectHasProperty(device, &address), AudioObjectIsPropertySettable(device, &address, &isSettable) == noErr, isSettable.boolValue,
+              let old = Self.value(of: device, address, initial: UInt32(0)) else { return false }
+        var isMuted = UInt32(old == 1 ? 0 : 1)
+        guard AudioObjectSetPropertyData(device, &address, 0, nil, UInt32(MemoryLayout<UInt32>.size), &isMuted) == noErr else { return false }
+        volume = Self.volume(of: device)
+        return true
+    }
+
     func select(_ output: AudioOutput) {
         guard isLive else {
             current = output.id
             return
         }
+        if output.id != current { watch.choose(output.id) }
         var device = output.id
         var address = Self.address(kAudioHardwarePropertyDefaultOutputDevice)
         AudioObjectSetPropertyData(
@@ -72,9 +103,16 @@ final class AudioStore {
         let system = AudioObjectID(kAudioObjectSystemObject)
         let devices: [AudioDeviceID] = Self.list(of: system, Self.address(kAudioHardwarePropertyDevices))
         outputs = devices.compactMap(Self.output)
+        let before = (device: current, volume: volume)
         current = Self.value(of: system, Self.address(kAudioHardwarePropertyDefaultOutputDevice), initial: AudioDeviceID(0))
         watchVolume()
         volume = current.flatMap(Self.volume)
+        // Another output has another volume, and that is no change. Neither is a value the hardware rounded.
+        if before.device == current, let old = before.volume, let volume, abs(volume - old) > 0.008 { onVolumeChange?() }
+        if let output = outputs.first(where: { $0.id == current }),
+           let notice = watch.notice(for: output.id, name: output.name, symbol: output.symbol, isBuiltIn: output.isBuiltIn) {
+            onNotice?(notice)
+        }
     }
 
     private func watchVolume() {
@@ -118,7 +156,7 @@ final class AudioStore {
         guard AudioObjectGetPropertyData(device, &nameAddress, 0, nil, &size, &name) == noErr,
               let title = name?.takeRetainedValue() as String? else { return nil }
         let transport = value(of: device, address(kAudioDevicePropertyTransportType), initial: UInt32(0))
-        return AudioOutput(id: device, name: title, symbol: symbol(for: transport))
+        return AudioOutput(id: device, name: title, symbol: symbol(for: transport), isBuiltIn: transport == kAudioDeviceTransportTypeBuiltIn)
     }
 
     private static func symbol(for transport: UInt32?) -> String {

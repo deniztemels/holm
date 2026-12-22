@@ -10,13 +10,23 @@ struct ClosedSymbol: View {
             Color.clear
                 .frame(width: 20, height: 20)
         } else if activity.kind.isCountdown, let start = activity.start, let deadline = activity.deadline {
-            TimerRing(start: start, deadline: deadline, color: activity.kind.tint)
-                .frame(width: 13, height: 13)
+            TimerRing(start: start, deadline: deadline, color: activity.tint)
+                .frame(width: 15, height: 15)
+                .frame(width: 20, height: 20)
+        } else if let progress = activity.progress {
+            // A paused timer is the running one standing still.
+            RingArc(left: progress, color: activity.tint)
+                .frame(width: 15, height: 15)
+                .overlay {
+                    Image(systemName: "pause.fill")
+                        .font(.system(size: 6, weight: .black))
+                        .foregroundStyle(activity.tint)
+                }
                 .frame(width: 20, height: 20)
         } else {
-            Image(systemName: activity.action == .resumeTimer ? "pause.fill" : activity.kind.symbol)
+            Image(systemName: activity.symbol ?? activity.kind.symbol)
                 .font(.islandBody)
-                .foregroundStyle(activity.kind.tint)
+                .foregroundStyle(activity.tint)
                 .frame(width: 20, height: 20)
         }
     }
@@ -32,15 +42,24 @@ struct TimerRing: View {
         TimelineView(CountdownSchedule(deadline: deadline, step: 5)) { context in
             let total = max(deadline.timeIntervalSince(start), 1)
             let left = min(max(deadline.timeIntervalSince(context.date) / total, 0), 1)
-            Circle()
-                .stroke(color.opacity(0.3), lineWidth: 2.5)
-                .overlay {
-                    Circle()
-                        .trim(from: 0, to: left)
-                        .stroke(color, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                }
+            RingArc(left: left, color: color)
         }
         .accessibilityHidden(true)
+    }
+}
+
+private struct RingArc: View {
+    var left: Double
+    var color: Color
+
+    var body: some View {
+        Circle()
+            .stroke(color.opacity(0.3), lineWidth: 2.5)
+            .overlay {
+                Circle()
+                    .trim(from: 0, to: left)
+                    .stroke(color, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            }
     }
 }

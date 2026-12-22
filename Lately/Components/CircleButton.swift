@@ -13,6 +13,8 @@ struct CircleButton: View {
         Button(action: action) {
             Label(title, systemImage: symbol)
                 .labelStyle(.iconOnly)
+                // A symbol of several layers stays black if it is first drawn inside of a blurred transition.
+                .symbolRenderingMode(.monochrome)
                 .font(.system(size: size * 0.4, weight: .medium))
                 .foregroundStyle(isOn ? AnyShapeStyle(.background) : AnyShapeStyle(.primary))
                 .contentTransition(.symbolEffect(.replace))

@@ -42,4 +42,30 @@ struct ShelfTests {
         watcher.mouseReleased(changeCount: 8)
         #expect(!watcher.isDraggingFiles(changeCount: 8, hasFiles: true))
     }
+
+    @Test func screenshotsNeverPushOutWhatTheUserPutThere() {
+        var list = ShelfList()
+        list.add((0..<18).map { URL(filePath: "/own/\($0)") })
+        for number in 0..<5 { _ = list.addScreenshot(URL(filePath: "/shot/\(number)")) }
+        #expect(list.files.count == ShelfList.limit)
+        #expect(list.screenshots == [3, 4].map { URL(filePath: "/shot/\($0)") })
+        #expect(list.add([URL(filePath: "/own/a"), URL(filePath: "/own/b"), URL(filePath: "/own/c")]) == 1)
+        #expect(list.screenshots.isEmpty)
+        #expect(list.addScreenshot(URL(filePath: "/shot/9")) == false)
+    }
+
+    @Test func onlyTheLastScreenshotsStay() {
+        var list = ShelfList()
+        for number in 0..<12 { _ = list.addScreenshot(URL(filePath: "/shot/\(number)")) }
+        #expect(list.files.count == ShelfList.screenshotLimit)
+        #expect(list.files.last == URL(filePath: "/shot/11"))
+    }
+
+    @Test func aFolderReportsEveryNewFileOnce() {
+        var watch = FolderWatch(names: ["old.png"])
+        #expect(watch.added(in: ["old.png", ".new.png"]).isEmpty)
+        #expect(watch.added(in: ["old.png", "new.png"]) == ["new.png"])
+        #expect(watch.added(in: ["old.png", "new.png"]).isEmpty)
+        #expect(watch.added(in: ["new.png"]).isEmpty)
+    }
 }

@@ -19,14 +19,14 @@ struct ActivityRow: View {
                 summary
             }
             if let action = activity.action {
-                ActionButton(action: action, color: activity.kind.tint, perform: perform)
+                ActionButton(action: action, color: activity.tint, perform: perform)
             }
         }
     }
 
     private var summary: some View {
         HStack(spacing: 12) {
-            RowSymbol(symbol: activity.kind.symbol, tint: activity.kind.tint, isCalling: activity.kind.isCalling)
+            RowSymbol(symbol: activity.symbol ?? activity.kind.symbol, tint: activity.tint, isCalling: activity.kind.isCalling)
             ActivityText(activity: activity)
         }
         .contentShape(.rect)
@@ -40,11 +40,17 @@ struct ActivityText: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(activity.title)
-                .font(.islandTitle)
+            Group {
+                if activity.kind == .music {
+                    ScrollingText(text: activity.title)
+                } else {
+                    Text(activity.title)
+                }
+            }
+            .font(.islandTitle)
             ActivityDetailText(activity: activity)
                 .font(.islandDetail)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.islandSecondary)
         }
         .lineLimit(1)
         .frame(maxWidth: .infinity, alignment: .leading)

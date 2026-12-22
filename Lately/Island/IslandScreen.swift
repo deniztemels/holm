@@ -7,13 +7,13 @@ enum IslandScreen: Int {
     case timer
     case calendar
     case shelf
-    case tools
-    case sound
-    case system
+    case clipboard
+    case controls
+    case edit
     case welcome
 
     /// The screens side by side. All others lie one level deeper.
-    static let pages: [IslandScreen] = [.home, .timer, .calendar, .shelf, .tools]
+    static let pages: [IslandScreen] = [.home, .timer, .calendar, .shelf, .clipboard, .controls]
 
     var isPage: Bool { Self.pages.contains(self) }
 
@@ -22,10 +22,10 @@ enum IslandScreen: Int {
         case .home: "Now"
         case .calendar: "Calendar"
         case .shelf: "Shelf"
-        case .tools: "Tools"
+        case .clipboard: "Clipboard"
+        case .controls: "Controls"
         case .timer: "Timer"
-        case .sound: "Sound"
-        case .system: "System"
+        case .edit: "Edit Now"
         case .welcome: "Welcome to Lately"
         }
     }
@@ -36,9 +36,11 @@ extension Activity.Kind {
     var screen: IslandScreen? {
         switch self {
         case .timerRunning, .breakRunning, .timerFinished: .timer
-        case .batteryCritical, .systemStrained: .system
+        case .batteryCritical, .systemStrained: .controls
         case .music: .home
         case .eventSoon: .calendar
+        case .powerConnected, .outputConnected: .controls
+        case .screenshotTaken: .shelf
         case .agentWaiting, .agentRunning, .agentFinished: nil
         }
     }
