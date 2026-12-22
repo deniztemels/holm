@@ -4,19 +4,21 @@ struct PlaybackControls: View {
     var model: IslandModel
 
     var body: some View {
-        HStack(spacing: 30) {
+        HStack(spacing: 6) {
             Button("Previous", systemImage: "backward.fill", action: previous)
+                .frame(width: 30, height: 34)
             Button(
                 model.isPlaying ? "Pause" : "Play",
                 systemImage: model.isPlaying ? "pause.fill" : "play.fill",
                 action: model.togglePlayback
             )
-            .font(.title)
+            .font(.system(size: 22))
             .contentTransition(.symbolEffect(.replace))
-            .frame(width: 32, height: 32)
+            .frame(width: 34, height: 34)
             Button("Next", systemImage: "forward.fill", action: next)
+                .frame(width: 30, height: 34)
         }
-        .font(.title2)
+        .font(.system(size: 15))
         .labelStyle(.iconOnly)
         .buttonStyle(PressableButtonStyle())
     }

@@ -1,15 +1,12 @@
 import SwiftUI
 
-struct SystemStrip: View {
+struct MetricsButton: View {
     var model: IslandModel
 
     var body: some View {
         Button(action: showDetail) {
-            HStack {
-                ForEach(MockData.metrics) { metric in
-                    RingGauge(metric: metric)
-                }
-            }
+            MetricsRow()
+                .frame(width: 164)
         }
         .buttonStyle(PressableButtonStyle())
     }

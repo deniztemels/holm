@@ -4,13 +4,13 @@ struct FocusEventView: View {
     var body: some View {
         HStack {
             Label("Study", systemImage: "book.fill")
-                .font(.headline)
-                .foregroundStyle(.indigo)
+                .font(.islandTitle)
             Spacer()
             Text("On")
+                .font(.islandBody)
                 .foregroundStyle(.secondary)
         }
-        .padding(.horizontal, 16)
-        .frame(height: 40)
+        .padding(.horizontal, 18)
+        .frame(maxHeight: .infinity)
     }
 }

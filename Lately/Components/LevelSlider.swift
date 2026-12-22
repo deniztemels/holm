@@ -9,19 +9,20 @@ struct LevelSlider: View {
 
     var body: some View {
         Capsule()
-            .fill(.white.opacity(0.14))
+            .fill(.white.opacity(0.16))
             .overlay(alignment: .leading) {
                 Rectangle()
                     .fill(.white.opacity(0.92))
-                    .frame(width: max(38, width * value))
+                    .frame(width: max(34, width * value))
             }
             .overlay(alignment: .leading) {
                 Image(systemName: symbol, variableValue: value)
                     .foregroundStyle(.black.opacity(0.7))
-                    .frame(width: 38)
+                    .font(.islandBody)
+                    .frame(width: 34)
             }
             .clipShape(.capsule)
-            .frame(height: 36)
+            .frame(height: 32)
             .scaleEffect(y: isDragging ? 1.08 : 1)
             .onGeometryChange(for: Double.self) { $0.size.width } action: { width = $0 }
             .gesture(

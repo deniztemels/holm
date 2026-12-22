@@ -55,12 +55,13 @@ final class IslandController {
     }
 
     private func updateHitTesting() {
-        let layout = IslandLayout(mode: model.mode)
+        let layout = IslandLayout(mode: model.mode, isHovering: model.isHovering)
         let frame = CGRect(
             x: panel.frame.midX - layout.width / 2,
-            y: panel.frame.maxY - IslandLayout.topInset - layout.height,
+            y: panel.frame.maxY - layout.height,
             width: layout.width,
-            height: layout.height + IslandLayout.topInset
+            // The pointer can rest on the very top row of the screen.
+            height: layout.height + 1
         )
         let isInside = NSMouseInRect(NSEvent.mouseLocation, frame, false)
         if panel.ignoresMouseEvents == isInside { panel.ignoresMouseEvents = !isInside }

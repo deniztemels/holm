@@ -2,13 +2,9 @@ import SwiftUI
 
 struct SystemDetail: View {
     var body: some View {
-        VStack(spacing: 4) {
-            HStack {
-                ForEach(MockData.metrics) { metric in
-                    RingGauge(metric: metric)
-                }
-            }
-            .padding(.vertical, 8)
+        VStack(spacing: 2) {
+            MetricsRow()
+                .padding(.bottom, 8)
             ForEach(MockData.processes) { process in
                 DetailRow(item: process)
             }

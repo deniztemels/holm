@@ -17,11 +17,10 @@ enum IslandDetail: Equatable, CaseIterable {
 
     var height: Double {
         switch self {
-        case .wifi: 292
-        case .weather: 258
-        case .sound: 296
-        case .system: 326
-        case .files: 292
+        case .wifi, .files: 222
+        case .weather: 184
+        case .sound: 224
+        case .system: 224
         }
     }
 }

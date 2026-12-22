@@ -2,28 +2,23 @@ import SwiftUI
 
 struct IdleView: View {
     var model: IslandModel
-    var namespace: Namespace.ID
 
     var body: some View {
+        let layout = IslandLayout(mode: .idle, isHovering: model.isHovering)
+
         Button(action: model.expand) {
-            HStack {
-                ArtworkView(track: model.track, cornerRadius: 5)
-                    .matchedGeometryEffect(id: "artwork", in: namespace)
-                    .frame(width: 18, height: 18)
-                WaveformView(colors: model.track.colors, isPlaying: model.isPlaying)
-                    .frame(width: 16, height: 12)
-                Spacer()
-                Label("8°", systemImage: "cloud.fill")
-                    .font(.callout)
+            HStack(spacing: 10) {
+                WaveformView(colors: [.white, .white], isPlaying: model.isPlaying)
+                    .frame(width: 14, height: 10)
+                Text("8°")
+                    .font(.islandBody)
                     .monospacedDigit()
-                    .labelIconToTitleSpacing(4)
             }
-            .padding(.leading, 4)
-            .padding(.trailing, 10)
-            .frame(height: 26)
+            .frame(width: layout.width, height: layout.height)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .animation(IslandMotion.control, value: model.isHovering)
         .accessibilityLabel("Open island")
         .accessibilityValue("Playing \(model.track.title), 8 degrees and cloudy")
     }

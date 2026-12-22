@@ -1,19 +1,17 @@
 import SwiftUI
 
 enum IslandMotion {
-    static var morph: Animation {
-        reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.5, bounce: 0.24)
-    }
-
-    static var collapse: Animation {
-        reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.4, bounce: 0.12)
-    }
-
     static var control: Animation {
-        reduceMotion ? .easeInOut(duration: 0.15) : .spring(duration: 0.3, bounce: 0.2)
+        reduceMotion ? .easeInOut(duration: 0.15) : .spring(duration: 0.32, bounce: 0.2)
     }
 
-    private static var reduceMotion: Bool {
+    static var contentIn: Animation {
+        reduceMotion ? .easeInOut(duration: 0.15) : .spring(duration: 0.45, bounce: 0.15)
+    }
+
+    static var contentOut: Animation { .easeOut(duration: 0.12) }
+
+    static var reduceMotion: Bool {
         NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     }
 }

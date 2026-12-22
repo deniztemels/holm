@@ -2,17 +2,18 @@ import SwiftUI
 
 struct WeatherDetail: View {
     var body: some View {
-        VStack(spacing: 20) {
+        VStack(spacing: 12) {
             HStack(spacing: 16) {
                 Image(systemName: "cloud.fill")
-                    .font(.largeTitle)
+                    .font(.system(size: 26))
                     .accessibilityHidden(true)
                 Text("8°")
-                    .font(.system(size: 52, weight: .light))
+                    .font(.system(size: 36, weight: .regular))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Cloudy")
-                        .font(.headline)
+                        .font(.islandTitle)
                     Text("Feels like 5°, rain at 19")
+                        .font(.islandDetail)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -20,23 +21,23 @@ struct WeatherDetail: View {
             .padding(.horizontal, 8)
             HStack {
                 ForEach(MockData.forecast) { hour in
-                    VStack(spacing: 8) {
+                    VStack(spacing: 5) {
                         Text(hour.hour)
                             .foregroundStyle(.secondary)
                         Image(systemName: hour.symbol)
                             .symbolRenderingMode(.multicolor)
-                            .font(.title3)
-                            .frame(height: 22)
+                            .font(.islandTitle)
+                            .frame(height: 16)
                         Text("\(hour.temperature)°")
-                            .bold()
+                            .fontWeight(.semibold)
                     }
-                    .font(.callout)
+                    .font(.islandDetail)
                     .frame(maxWidth: .infinity)
                     .accessibilityElement(children: .combine)
                 }
             }
-            .padding(.vertical, 14)
-            .background(.white.opacity(0.1), in: .rect(cornerRadius: 20))
+            .padding(.vertical, 9)
+            .background(.white.opacity(0.1), in: .rect(cornerRadius: 16))
         }
     }
 }

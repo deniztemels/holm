@@ -7,22 +7,22 @@ struct EventRow<Leading: View, Trailing: View>: View {
     @ViewBuilder let trailing: Trailing
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             leading
-                .frame(width: 42, height: 42)
-            VStack(alignment: .leading, spacing: 2) {
+                .frame(width: 32, height: 32)
+            VStack(alignment: .leading, spacing: 1) {
                 Text(title)
-                    .font(.headline)
+                    .font(.islandTitle)
                 Text(subtitle)
-                    .font(.callout)
+                    .font(.islandDetail)
                     .foregroundStyle(.secondary)
             }
             .lineLimit(1)
             Spacer(minLength: 0)
             trailing
         }
-        .padding(.leading, 11)
+        .padding(.leading, 12)
         .padding(.trailing, 18)
-        .frame(height: 64)
+        .frame(maxHeight: .infinity)
     }
 }

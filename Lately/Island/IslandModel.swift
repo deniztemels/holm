@@ -3,10 +3,15 @@ import SwiftUI
 @Observable
 final class IslandModel {
     private(set) var mode = IslandMode.idle {
-        didSet { onModeChange?() }
+        didSet {
+            moveOutline()
+            onModeChange?()
+        }
     }
 
-    var isHovering = false
+    var isHovering = false {
+        didSet { moveOutline() }
+    }
     var isPlaying = true
     var elapsed = 74.0
     var volume = 0.62
@@ -19,18 +24,19 @@ final class IslandModel {
 
     var track: Track { MockData.tracks[trackIndex] }
 
+    @ObservationIgnored let motion = FluidMotion(layout: IslandLayout(mode: .idle))
     @ObservationIgnored var onModeChange: (() -> Void)?
     @ObservationIgnored private var dismissTask: Task<Void, Never>?
     @ObservationIgnored private var demoTask: Task<Void, Never>?
 
     func expand() {
         dismissTask?.cancel()
-        withAnimation(IslandMotion.morph) { mode = .expanded }
+        withAnimation(IslandMotion.contentIn) { mode = .expanded }
     }
 
     func show(_ detail: IslandDetail) {
         dismissTask?.cancel()
-        withAnimation(IslandMotion.morph) { mode = .detail(detail) }
+        withAnimation(IslandMotion.contentIn) { mode = .detail(detail) }
     }
 
     /// Opens the view that explains the current announcement.
@@ -53,7 +59,7 @@ final class IslandModel {
     func present(_ event: IslandEvent) {
         guard !mode.isOpen else { return }
         dismissTask?.cancel()
-        withAnimation(IslandMotion.morph) {
+        withAnimation(IslandMotion.contentIn) {
             if event == .focusEnabled { isFocusOn = true }
             mode = .event(event)
         }
@@ -118,7 +124,11 @@ final class IslandModel {
         }
     }
 
+    private func moveOutline() {
+        motion.move(to: IslandLayout(mode: mode, isHovering: isHovering))
+    }
+
     private func settle() {
-        withAnimation(IslandMotion.collapse) { mode = .idle }
+        withAnimation(IslandMotion.contentIn) { mode = .idle }
     }
 }

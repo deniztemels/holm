@@ -5,35 +5,33 @@ struct DetailRow: View {
     var isSelected = false
 
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: item.symbol)
-                .foregroundStyle(.white)
-                .frame(width: 34, height: 34)
-                .background(item.color.gradient, in: .rect(cornerRadius: 10))
-                .accessibilityHidden(true)
+        HStack(spacing: 10) {
+            IconBadge(symbol: item.symbol, color: item.color)
+                .frame(width: 28, height: 28)
             VStack(alignment: .leading, spacing: 1) {
                 Text(item.title)
-                    .font(.headline)
+                    .font(.islandTitle)
                 Text(item.subtitle)
-                    .font(.callout)
+                    .font(.islandDetail)
                     .foregroundStyle(.secondary)
             }
             .lineLimit(1)
             Spacer()
             if let value = item.value {
                 Text(value, format: .percent)
+                    .font(.islandBody)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
             }
             if isSelected {
                 Image(systemName: "checkmark")
-                    .bold()
+                    .font(.islandBody)
                     .transition(.blurReplace)
             }
         }
         .padding(.horizontal, 8)
-        .frame(height: 48)
-        .background(.white.opacity(isSelected ? 0.12 : 0), in: .rect(cornerRadius: 16))
+        .frame(height: 40)
+        .background(.white.opacity(isSelected ? 0.12 : 0), in: .rect(cornerRadius: 13))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }

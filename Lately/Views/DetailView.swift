@@ -9,27 +9,30 @@ struct DetailView: View {
             HStack {
                 Button("Back", systemImage: "chevron.left", action: model.expand)
                     .labelStyle(.iconOnly)
-                    .font(.headline)
-                    .frame(width: 30, height: 30)
-                    .background(.white.opacity(0.14), in: .circle)
+                    .font(.islandTitle)
+                    .frame(width: 26, height: 26)
+                    .background(.white.opacity(0.16), in: .circle)
                     .buttonStyle(PressableButtonStyle())
                 Spacer()
             }
             .overlay {
                 Text(detail.title)
-                    .font(.headline)
+                    .font(.islandTitle)
                     .accessibilityAddTraits(.isHeader)
             }
-            .frame(height: 62)
+            .frame(height: 44)
 
-            switch detail {
-            case .wifi: WiFiDetail(model: model)
-            case .weather: WeatherDetail()
-            case .sound: SoundDetail(model: model)
-            case .system: SystemDetail()
-            case .files: FilesDetail()
+            Group {
+                switch detail {
+                case .wifi: WiFiDetail(model: model)
+                case .weather: WeatherDetail()
+                case .sound: SoundDetail(model: model)
+                case .system: SystemDetail()
+                case .files: FilesDetail()
+                }
             }
+            .reveal(1)
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, 14)
     }
 }

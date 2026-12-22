@@ -4,7 +4,7 @@ struct WiFiDetail: View {
     var model: IslandModel
 
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 2) {
             ForEach(MockData.networks) { network in
                 Button {
                     model.selectNetwork(network.title)
