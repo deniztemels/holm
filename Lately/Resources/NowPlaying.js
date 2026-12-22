@@ -6,6 +6,13 @@ ObjC.bindFunction('poll', ['int', ['void *', 'unsigned int', 'int']])
 
 const commands = { toggle: 2, next: 4, previous: 5 }
 const seekCommand = 24
+// Milliseconds between two looks. Each one costs power, so it only looks often right after a button was pressed.
+const calm = 1000
+const alert = 200
+const alertFor = 3000
+// Both report to Lately by themselves, and what is read here about them is only needed at the start.
+const reporters = ['com.spotify.client', 'com.apple.Music']
+const reporterPause = 2000
 const text = value => (value && !value.isNil() ? String(ObjC.unwrap(value)) : '')
 const number = value => (value && !value.isNil() ? Number(ObjC.unwrap(value)) : null)
 
@@ -26,8 +33,8 @@ function run() {
   let track = ''
   let trackSince = 0
   let pending = ''
-  // Looks less often while nothing plays. A command wakes it at once.
-  let pause = 250
+  let pause = alert
+  let alertUntil = Date.now() + alertFor
   while (true) {
     if ($.poll(waiting.mutableBytes, 1, pause) > 0) {
       const data = input.availableData
@@ -36,11 +43,12 @@ function run() {
       const lines = pending.split('\n')
       pending = lines.pop()
       lines.forEach(line => perform(line, appOf(controller)))
+      alertUntil = Date.now() + alertFor
     }
     $.NSRunLoop.currentRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(0.005))
 
     const found = read(controller)
-    pause = found ? 250 : 1000
+    pause = Date.now() < alertUntil ? alert : found && reporters.includes(found.message.app) ? reporterPause : calm
     const key = found ? found.key : ''
     if (key !== lastState) {
       lastState = key
@@ -54,6 +62,8 @@ function run() {
       track = found.track
       trackSince = Date.now()
       sentSize = -1
+      // Its picture is on the way.
+      alertUntil = Math.max(alertUntil, trackSince + 2200)
     }
     // The picture arrives after the title. A track that never gets one says so after a while.
     const picture = found.item.artwork
