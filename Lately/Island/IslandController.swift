@@ -10,7 +10,7 @@ final class IslandController {
     private let model: IslandModel
     private let panel = IslandPanel(size: IslandLayout.panelSize)
     private let menu: IslandMenu
-    private var fullScreenTask: Task<Void, Never>?
+    private let endOfFullScreen = Schedule()
     private var monitors: [Any] = []
     private var dragWatcher = DragWatcher()
     /// Says how far a drag came, never what was dragged.
@@ -41,14 +41,24 @@ final class IslandController {
         let hostingView = IslandHostingView(rootView: IslandView(model: model))
         hostingView.sizingOptions = []
         hostingView.onMouseMove = { [weak self] in self?.updateHitTesting() }
-        let container = DropContainerView(content: hostingView)
+        panel.contentView = makeContainer(for: hostingView)
+        connectPanel()
+        connectModel()
+        installMonitors()
+    }
+
+    private func makeContainer(for content: NSView) -> NSView {
+        let container = DropContainerView(content: content)
         container.onEnter = { [weak model] in model?.beginDrop() }
         container.onExit = { [weak model] in model?.cancelDrop() }
         container.onDrop = { [weak model, log] urls in
             log.notice("Dropped \(urls.count) items, \(urls.count(where: \.hasDirectoryPath)) of them folders")
             model?.drop(urls)
         }
-        panel.contentView = container
+        return container
+    }
+
+    private func connectPanel() {
         panel.onCancel = { [weak model] in model?.close() }
         panel.onSwipe = { [weak model] in model?.turnPage($0) }
         panel.turnsPages = { [weak model] in model?.isOpen ?? true }
@@ -71,6 +81,9 @@ final class IslandController {
             guard let self, let view = panel.contentView else { return }
             menu.show(with: event, in: view)
         }
+    }
+
+    private func connectModel() {
         model.onPhaseChange = { [weak self] in self?.phaseDidChange() }
         model.onHiddenChange = { [weak self] in
             guard let self else { return }
@@ -82,7 +95,6 @@ final class IslandController {
             self?.updateFullScreen()
         }
         model.isOnScreen = { [weak self] in self?.panel.occlusionState.contains(.visible) ?? false }
-        installMonitors()
     }
 
     func show() {
@@ -138,18 +150,14 @@ final class IslandController {
 
     /// The island may cover a full-screen app always, or from an important announcement until it has closed again.
     private func updateFullScreen() {
-        fullScreenTask?.cancel()
+        endOfFullScreen.cancel()
         let preference = model.preferences.fullScreen
         let calls = model.phase == .announcement && model.announced?.kind.isImportant == true
         if preference == .always || (preference == .important && (calls || (panel.joinsFullScreen && model.phase != .closed))) {
             panel.joinsFullScreen = true
         } else if panel.joinsFullScreen {
             // The closing movement still belongs on the screen.
-            fullScreenTask = Task { [weak self] in
-                try? await Task.sleep(for: .seconds(0.7))
-                guard !Task.isCancelled else { return }
-                self?.panel.joinsFullScreen = false
-            }
+            endOfFullScreen.once(after: 0.7) { [weak self] in self?.panel.joinsFullScreen = false }
         }
     }
 

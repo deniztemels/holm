@@ -56,7 +56,7 @@ final class FluidMotion: NSObject {
 
     var shape: FluidIslandShape {
         FluidIslandShape(
-            width: width.value * (1 - 0.07 * press.value / 100) + abs(pull.value), height: height.value * (1 - 0.1 * press.value / 100), gap: max(gap.value, 0),
+            width: width.value * pressScale + abs(pull.value), height: height.value * (1 - 0.1 * press.value / 100), gap: max(gap.value, 0),
             topRadius: topRadius.value, cornerRadius: cornerRadius.value, split: split.value / 100, bubbleCenter: bubbleCenter
         )
     }

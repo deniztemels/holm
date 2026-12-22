@@ -13,7 +13,10 @@ struct IslandGlass: View {
     @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
+        // Drawn again with every step of a movement, so everything is worked out once.
         let shape = motion.shape
+        let visibleHeight = max(motion.height.value - topInset, 1)
+        let fade = GlassFade(height: visibleHeight)
         let isHighContrast = contrast == .increased
 
         Group {
@@ -22,35 +25,30 @@ struct IslandGlass: View {
             } else {
                 Color.clear
                     .glassEffect(.clear, in: shape)
-                    .overlay { shape.fill(fade) }
+                    .overlay { shape.fill(black(fade, over: visibleHeight)) }
                     .overlay { shape.fill(.black).opacity(isSolid ? 1 : 0) }
             }
         }
         .overlay {
             // Clear glass bends the colors behind it into its edge. On the black island that looked like a colored line.
-            shape.stroke(.black.opacity(isSolid || isHighContrast ? 0 : 0.45 * glassFade.closedness), lineWidth: 3).clipShape(shape)
-            shape.stroke(isHighContrast ? AnyShapeStyle(.white.opacity(0.7)) : AnyShapeStyle(rim), lineWidth: isHighContrast ? 1 : 0.75)
+            shape.stroke(.black.opacity(isSolid || isHighContrast ? 0 : 0.45 * fade.closedness), lineWidth: 3).clipShape(shape)
+            shape.stroke(isHighContrast ? AnyShapeStyle(.white.opacity(0.7)) : AnyShapeStyle(rim(fade)), lineWidth: isHighContrast ? 1 : 0.75)
         }
         .accessibilityHidden(true)
     }
 
     /// Fades out toward the top. A line along the screen edge would cut the island off from the bezel.
-    private var rim: LinearGradient {
+    private func rim(_ fade: GlassFade) -> LinearGradient {
         let panel = IslandLayout.panelSize.height
         return LinearGradient(
-            colors: [.white.opacity(isSolid ? 0 : 0.03), .white.opacity(isSolid ? 0 : 0.35 - 0.07 * glassFade.closedness)],
+            colors: [.white.opacity(isSolid ? 0 : 0.03), .white.opacity(isSolid ? 0 : 0.35 - 0.07 * fade.closedness)],
             startPoint: UnitPoint(x: 0.5, y: motion.gap.value / panel), endPoint: UnitPoint(x: 0.5, y: motion.bottom / panel)
         )
     }
 
-    private var visibleHeight: Double { max(motion.height.value - topInset, 1) }
-    private var glassFade: GlassFade { GlassFade(height: visibleHeight) }
-
     /// The shape is drawn in a much taller panel, so the stops are measured there.
-    private var fade: LinearGradient {
+    private func black(_ fade: GlassFade, over visible: Double) -> LinearGradient {
         let panel = IslandLayout.panelSize.height
-        let visible = visibleHeight
-        let fade = glassFade
         let steps = 20
         let stops = (0...steps).map { step in
             let position = 0.34 + 0.66 * Double(step) / Double(steps)
