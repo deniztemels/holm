@@ -34,7 +34,7 @@ struct HomeView: View {
         case .music: PlayerSection(model: model)
         case .timer: TimerModule(store: model.timer).readableOnGlass()
         case .event: EventModule(store: model.calendar).readableOnGlass()
-        case .system: SystemGauges(store: model.system).readableOnGlass()
+        case .system: SystemFigures(store: model.system).readableOnGlass()
         case .sound: SoundControls(store: model.audio).readableOnGlass()
         case .shelf: ShelfModule(store: model.shelf) { model.open(.shelf) }.readableOnGlass()
         }

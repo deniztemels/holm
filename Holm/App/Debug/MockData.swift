@@ -16,7 +16,7 @@ enum MockData {
         start: .now - 60, end: .now + 1000, deadline: .now + 700, action: .join(URL(string: "https://zoom.us/j/1")!)
     )
     static let outputs = [
-        AudioOutput(id: 1, name: "Headphones", symbol: "headphones"),
+        AudioOutput(id: 1, name: "AirPods Pro", symbol: "airpods.pro"),
         AudioOutput(id: 2, name: "MacBook Speakers", symbol: "laptopcomputer"),
         AudioOutput(id: 3, name: "Studio Display", symbol: "display")
     ]

@@ -15,7 +15,7 @@ final class IslandController {
     private var dragWatcher = DragWatcher()
     /// Says how far a drag came, never what was dragged.
     private let log = Logger(subsystem: "com.deniztemel.Lately", category: "drag")
-    /// Where the bubble last was. Resting there keeps the quick look open even where that does not reach as far.
+    /// Where the bubble last was, or the right side of a camera housing. Resting there keeps the quick look open even where that does not reach as far.
     private var bubble = CGRect.null
     /// The open island as the pointer last found it. A click on a tab can lead to a lower page, whose edge and tabs
     /// move up and away from the pointer. That must not count as leaving.
@@ -238,6 +238,9 @@ final class IslandController {
             let center = panel.frame.midX + IslandLayout.bubbleCenter(width: layout.width, split: layout.split)
             let reach = IslandLayout.bubbleWidth / 2 + 4
             bubble = CGRect(x: center - reach, y: shape.minY, width: reach * 2, height: shape.height)
+        } else if isClosed, let notch = model.notch, model.second != nil {
+            // The second activity has the side to the right of the camera.
+            bubble = CGRect(x: panel.frame.midX + notch.width / 2, y: shape.minY, width: (shape.width - notch.width) / 2, height: shape.height)
         }
         let isOnBubble = NSMouseInRect(pointer, bubble, false)
         if isClosed { model.pointsAtSecond = isOnBubble }

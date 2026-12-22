@@ -5,9 +5,11 @@ struct ControlsScreen: View {
     var model: IslandModel
 
     var body: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: 20) {
             SoundControls(store: model.audio)
-            SystemGauges(store: model.system)
+                .readableOnGlass()
+            SystemFigures(store: model.system)
+                .readableOnGlass()
         }
     }
 }

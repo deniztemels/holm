@@ -31,7 +31,7 @@ struct IslandContent: View {
                         .transition(LiquidTransition(leaving: .easeOut(duration: 0.15)))
                 }
             }
-            if model.phase == .closed, let second = model.second {
+            if model.phase == .closed, model.notch == nil, let second = model.second {
                 ClosedBubble(model: model, activity: second)
                     .modifier(OnBubble(motion: model.motion))
                     .transition(.opacity.combined(with: .scale(0.5)))

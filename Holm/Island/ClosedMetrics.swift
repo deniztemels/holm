@@ -18,6 +18,14 @@ enum ClosedMetrics {
         leading + symbol + spacing + (activity.kind == .music ? waveform.width + 4 : textWidth(for: activity)) + trailing
     }
 
+    /// Room on each side of a camera housing. Both sides are equal, so the camera stays in the middle.
+    /// With two activities each side carries one symbol and nothing else.
+    static func side(for activity: Activity, hasSecond: Bool) -> Double {
+        guard !hasSecond, activity.kind != .music, activity.deadline != nil || activity.badge.map(isNumber) == true else { return NotchGeometry.sideWidth }
+        let text = activity.deadline == nil ? activity.badge ?? "" : "00m"
+        return (width(of: text) + NotchGeometry.sideWidth - symbol).clamped(to: NotchGeometry.sideWidth...52)
+    }
+
     private static func textWidth(for activity: Activity) -> Double {
         let text = if activity.deadline != nil {
             // Ticking digits must not move the edge.
@@ -25,6 +33,10 @@ enum ClosedMetrics {
         } else {
             activity.badge ?? ""
         }
+        return width(of: text)
+    }
+
+    private static func width(of text: String) -> Double {
         if let width = measured[text] { return width }
         let width = NSAttributedString(string: text, attributes: [.font: font(for: text)]).size().width.rounded(.up)
         measured[text] = width

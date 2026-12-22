@@ -118,10 +118,10 @@ final class FluidMotion: NSObject {
     enum CoverMove {
         /// Visible before and after: one cover that grows or shrinks on its way.
         case travels
-        /// Fades in at its new place.
+        /// Fades in and grows with the island. At full size from the start, the island would only seem to uncover it.
         case appears
-        /// Fades out where it is.
-        case stays
+        /// Fades out, and shrinks with an island that closes.
+        case leaves
     }
 
     func move(to layout: IslandLayout, cover coverMove: CoverMove) {
@@ -133,7 +133,7 @@ final class FluidMotion: NSObject {
             switch coverMove {
             case .travels: cover.move(to: layout.cover, spring: IslandMotion.paging); start()
             case .appears: cover = CoverMotion(layout.cover)
-            case .stays: break
+            case .leaves: break
             }
             return
         }
@@ -159,8 +159,12 @@ final class FluidMotion: NSObject {
             // Waits where the bubble will come out, and then leaves with it.
             if waits, isInBubble { place.center = IslandLayout.bubbleCenter(width: layout.width, split: 0) }
             cover.move(to: place, spring: spring)
-        case .appears: cover = CoverMotion(layout.cover, waitsForBubble: isInBubble)
-        case .stays: break
+        case .appears where isInBubble: cover = CoverMotion(layout.cover, waitsForBubble: true)
+        case .appears:
+            cover = CoverMotion(layout.coverPlace(atWidth: width.value))
+            cover.move(to: layout.cover, spring: spring)
+        case .leaves:
+            if changesState, layout.width < destination.width { cover.move(to: destination.coverPlace(atWidth: layout.width), spring: spring) }
         }
         if layout.split > 0 {
             // Without a bubble there is nothing to move, only a place to start from.

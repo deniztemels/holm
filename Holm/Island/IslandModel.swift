@@ -29,12 +29,12 @@ final class IslandModel {
     private(set) var isHidden = false {
         didSet { if isHidden != oldValue { onHiddenChange?() } }
     }
-    /// Resting on the bubble shows what is in it. Decided while the island is closed, because then the bubble is there.
+    /// Resting on the bubble, or on the right side of a camera housing, shows what is in it. Decided while the island is closed, because then the bubble is there.
     @ObservationIgnored var pointsAtSecond = false
     var notch: NotchGeometry? {
         didSet { if notch != oldValue { moveOutline() } }
     }
-    let motion = FluidMotion(layout: .closed(isQuiet: true, notch: nil))
+    let motion = FluidMotion(layout: .closed(isQuiet: true))
 
     let timer: TimerStore
     let calendar: CalendarStore
@@ -169,8 +169,12 @@ final class IslandModel {
     var layout: IslandLayout {
         switch phase {
         case .closed:
+            if let notch {
+                let side = activities.first.map { ClosedMetrics.side(for: $0, hasSecond: second != nil) }
+                return .closed(around: notch, side: side, hasCoverOnRight: second?.kind == .music)
+            }
             let width = activities.first.map(ClosedMetrics.width) ?? 0
-            let closed = IslandLayout.closed(isQuiet: activities.isEmpty, width: width, hasSecond: second != nil, notch: notch)
+            let closed = IslandLayout.closed(isQuiet: activities.isEmpty, width: width, hasSecond: second != nil)
             return second?.kind == .music ? closed.withCoverInBubble : closed
         case .announcement, .peek: return .peek(notch: notch)
         case .receiving: return .receiving(notch: notch)
@@ -495,11 +499,11 @@ final class IslandModel {
         let layout = layout
         guard showsCover else {
             lastCover = nil
-            motion.move(to: layout, cover: .stays)
+            motion.move(to: layout, cover: .leaves)
             return
         }
         let isInBubble = phase == .closed && second?.kind == .music
-        // Between the closed island and its bubble the cover would cross the text.
+        // Between the closed island and its bubble the cover would cross the text, and between two sides the camera.
         let changesSides = lastCover?.phase == .closed && phase == .closed && lastCover?.isInBubble != isInBubble
         let isNew = lastCover == nil || changesSides
         lastCover = (phase, isInBubble)

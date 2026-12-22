@@ -1,60 +1,81 @@
 import IslandCore
 import SwiftUI
 
-/// Where the sound plays, how loud, and where else it could go.
+/// Where the sound plays and how loud. A click on the output shows the others, and only a click on one of those moves the sound.
 struct SoundControls: View {
-    /// More than these no longer fit beside the name.
-    private static let shortcuts = 3
-
     var store: AudioStore
-    @State private var showsAll = false
+    @State private var isChoosing = false
 
     var body: some View {
         let current = store.outputs.first { $0.id == store.current }
         let others = store.outputs.filter { $0.id != store.current }
 
-        VStack(spacing: 12) {
-            HStack(spacing: 12) {
-                Image(systemName: current?.symbol ?? "speaker.wave.2.fill")
-                    .font(.system(size: 24, weight: .medium))
-                    .frame(width: 48, height: 48)
-                    .background(.controlFill(.control), in: .circle)
-                    .contentTransition(.symbolEffect(.replace))
-                    .accessibilityHidden(true)
-                TextPair(title: current?.name ?? "No output", detail: store.volume.map { $0 == 0 ? "Muted" : "Playing here" } ?? "Sets its own volume")
-                    .lineLimit(1)
-                    .accessibilityElement(children: .combine)
-                Spacer(minLength: 0)
-                HStack(spacing: 8) {
-                    if others.count <= Self.shortcuts {
-                        ForEach(others) { output in
-                            CircleButton(title: output.name, symbol: output.symbol, size: 34) { store.select(output) }
-                        }
-                    } else {
-                        CircleButton(title: "Other outputs", symbol: "chevron.down", isOn: showsAll, size: 34) { showsAll.toggle() }
-                    }
-                }
-            }
-            if showsAll, others.count > Self.shortcuts {
-                VStack(spacing: 2) {
+        VStack(spacing: 10) {
+            VStack(spacing: 4) {
+                OutputRow(
+                    name: current?.name ?? "No output", symbol: current?.symbol ?? "hifispeaker", isCurrent: true,
+                    mark: others.isEmpty ? nil : isChoosing ? "checkmark" : "chevron.up.chevron.down"
+                ) { isChoosing.toggle() }
+                    .disabled(others.isEmpty)
+                    .accessibilityHint(others.isEmpty ? "" : "Shows the other outputs")
+                if isChoosing {
                     ForEach(others) { output in
-                        Button { choose(output) } label: { DetailRow(title: output.name, symbol: output.symbol) }
-                            .buttonStyle(PressableButtonStyle())
-                            .keyboardReachable(in: .rect(cornerRadius: 24)) { choose(output) }
+                        OutputRow(name: output.name, symbol: output.symbol) {
+                            store.select(output)
+                            isChoosing = false
+                        }
+                        .transition(.blurReplace)
                     }
                 }
-                .transition(.blurReplace)
             }
             VolumeSlider(store: store)
         }
         .fixedSize(horizontal: false, vertical: true)
-        .animation(IslandMotion.page, value: showsAll)
+        .animation(IslandMotion.page, value: isChoosing)
         .animation(IslandMotion.page, value: store.current)
+        .onChange(of: others.isEmpty) { if others.isEmpty { isChoosing = false } }
     }
+}
 
-    private func choose(_ output: AudioOutput) {
-        store.select(output)
-        showsAll = false
+/// Lies on the island itself, without a pane. The others are quieter until the pointer is on them.
+private struct OutputRow: View {
+    var name: String
+    var symbol: String
+    var isCurrent = false
+    var mark: String?
+    var action: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Image(systemName: symbol)
+                    // A symbol of several layers stays black if it is first drawn inside of a blurred transition.
+                    .symbolRenderingMode(.monochrome)
+                    .font(.system(size: isCurrent ? 26 : 20))
+                    .contentTransition(.symbolEffect(.replace))
+                    .frame(width: 40, height: 36)
+                Text(name)
+                    .font(isCurrent ? .islandHeadline : .islandTitle)
+                    .lineLimit(1)
+                    .contentTransition(.opacity)
+                Spacer(minLength: 0)
+                if let mark {
+                    Image(systemName: mark)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(isHovered ? Color.white : Color.islandSecondary)
+                        .contentTransition(.symbolEffect(.replace))
+                        .frame(width: 24)
+                }
+            }
+            .foregroundStyle(isCurrent || isHovered ? Color.white : .white.opacity(0.8))
+            .contentShape(.rect)
+        }
+        .buttonStyle(PressableButtonStyle())
+        .tracksHover($isHovered, animation: .easeOut(duration: 0.15))
+        .keyboardReachable(in: .rect(cornerRadius: 18), action: action)
+        .accessibilityLabel(name)
+        .accessibilityAddTraits(isCurrent ? [.isButton, .isSelected] : .isButton)
     }
 }
 
@@ -63,7 +84,15 @@ private struct VolumeSlider: View {
 
     var body: some View {
         let volume = Binding { store.volume ?? 0 } set: { store.setVolume($0) }
-        LevelSlider(title: "Volume", low: "speaker.fill", high: "speaker.wave.3.fill", value: volume)
+        HStack(spacing: 14) {
+            Image(systemName: store.volume == 0 ? "speaker.slash.fill" : "speaker.wave.3.fill", variableValue: store.volume)
+                .font(.system(size: 17, weight: .medium))
+                .contentTransition(.symbolEffect(.replace))
+                .animation(IslandMotion.control, value: store.volume == 0)
+                .frame(width: 40)
+                .accessibilityHidden(true)
+            LevelSlider(title: "Volume", value: volume)
+        }
             .disabled(store.volume == nil)
             .opacity(store.volume == nil ? 0.4 : 1)
     }

@@ -34,7 +34,7 @@ struct OpenView: View {
         case .calendar: CalendarScreen(store: model.calendar).readableOnGlass()
         case .shelf: ShelfScreen(model: model).readableOnGlass()
         case .clipboard: ClipboardScreen(model: model).readableOnGlass()
-        case .controls: ControlsScreen(model: model).readableOnGlass()
+        case .controls: ControlsScreen(model: model)
         case .edit: deeper(screen) { EditScreen(preferences: model.preferences) }.readableOnGlass()
         case .welcome: WelcomeCard(model: model).readableOnGlass()
         }
