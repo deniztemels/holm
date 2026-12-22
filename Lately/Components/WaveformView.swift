@@ -3,6 +3,7 @@ import SwiftUI
 /// Core Animation runs the bars in the render server, so an idle island costs almost no CPU.
 struct WaveformView: NSViewRepresentable {
     var isPlaying: Bool
+    var color: NSColor?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeNSView(context: Context) -> WaveformLayerView {
@@ -12,6 +13,6 @@ struct WaveformView: NSViewRepresentable {
     }
 
     func updateNSView(_ view: WaveformLayerView, context: Context) {
-        view.update(isPlaying: isPlaying, isAnimated: isPlaying && !reduceMotion && !DebugOptions.reducesMotion)
+        view.update(isPlaying: isPlaying, color: color, isAnimated: isPlaying && !reduceMotion && !DebugOptions.reducesMotion)
     }
 }

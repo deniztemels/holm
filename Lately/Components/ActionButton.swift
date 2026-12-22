@@ -34,14 +34,14 @@ struct ActionButton: View {
                 Label(action.title, systemImage: symbol)
                     .labelStyle(.iconOnly)
                     .font(.islandBody)
-                    .frame(width: 28, height: 28)
+                    .frame(width: 36, height: 36)
                     .background(.controlFill(isHovered ? .hovered : .control), in: .circle)
             } else {
                 Text(action.title)
                     .font(.islandTitle)
                     .foregroundStyle(.white)
-                    .padding(.horizontal, 14)
-                    .frame(height: 28)
+                    .padding(.horizontal, 16)
+                    .frame(height: 34)
                     .background(.tint.opacity(isHovered ? 0.85 : 1), in: .capsule)
             }
         }

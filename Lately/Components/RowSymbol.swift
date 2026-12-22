@@ -6,9 +6,9 @@ struct RowSymbol: View {
 
     var body: some View {
         Image(systemName: symbol)
-            .font(.system(size: 14, weight: .medium))
+            .font(.system(size: 17, weight: .medium))
             .foregroundStyle(tint)
-            .frame(width: 28, height: 28)
+            .frame(width: 40, height: 40)
             .background(.controlFill(.control), in: .circle)
             .accessibilityHidden(true)
     }

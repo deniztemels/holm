@@ -9,7 +9,7 @@ struct PlayerStateTests {
 
     @Test func readsAMessage() {
         let state = PlayerState(player: .spotify, userInfo: info("Playing"))
-        #expect(state == PlayerState(player: .spotify, title: "Song", artist: "Band", isPlaying: true))
+        #expect(state == PlayerState(player: .spotify, title: "Song", artist: "Band", isPlaying: true, duration: 1))
         #expect(state?.activities.first?.kind == .music)
         #expect(PlayerState(player: .music, userInfo: info("Paused"))?.activities.isEmpty == true)
     }

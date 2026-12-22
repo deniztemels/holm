@@ -13,9 +13,9 @@ struct TextButton: View {
                 .font(.islandTitle)
                 .monospacedDigit()
                 .foregroundStyle(isMain ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-                .padding(.horizontal, 14)
+                .padding(.horizontal, 16)
                 .frame(minWidth: 44)
-                .frame(height: 30)
+                .frame(height: 34)
                 .background {
                     if isMain {
                         Capsule().fill(.tint.opacity(isHovered ? 0.85 : 1))

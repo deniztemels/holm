@@ -4,7 +4,7 @@ struct SoundScreen: View {
     var store: AudioStore
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 14) {
             VolumeSlider(store: store)
             VStack(spacing: 2) {
                 ForEach(store.outputs) { output in
@@ -13,7 +13,7 @@ struct SoundScreen: View {
                         DetailRow(title: output.name, symbol: output.symbol, isSelected: isSelected)
                     }
                     .buttonStyle(PressableButtonStyle())
-                    .keyboardReachable(in: .rect(cornerRadius: 13)) { store.select(output) }
+                    .keyboardReachable(in: .rect(cornerRadius: 26)) { store.select(output) }
                     .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
             }

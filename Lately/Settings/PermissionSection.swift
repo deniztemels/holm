@@ -48,7 +48,7 @@ struct PermissionSection: View {
     }
 }
 
-private extension MusicPlayer {
+extension MusicPlayer {
     var name: String {
         switch self {
         case .spotify: "Spotify"

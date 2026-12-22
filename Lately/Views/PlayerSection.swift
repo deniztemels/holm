@@ -1,62 +1,60 @@
 import SwiftUI
 
-/// Track, controls and volume. Only on screen while a player has something to play.
+/// The whole Home screen while a player has something to play.
 struct PlayerSection: View {
-    var music: MusicStore
-    var audio: AudioStore
+    var model: IslandModel
 
     var body: some View {
+        let music = model.music
         if let state = music.state {
             VStack(spacing: 10) {
-                HStack(spacing: 10) {
-                    Artwork(image: music.artwork)
-                    VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 16) {
+                    Button {
+                        music.openPlayer()
+                        model.close()
+                    } label: {
+                        Color.clear
+                            .frame(width: model.layout.cover.size, height: model.layout.cover.size)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Show \(state.player.name)")
+                    .keyboardReachable(in: .rect(cornerRadius: 20), action: music.openPlayer)
+                    .accessibilityLabel("Show \(state.player.name)")
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(state.title)
-                            .font(.islandTitle)
+                            .font(.islandHeadline)
                         Text(state.artist)
-                            .font(.islandDetail)
+                            .font(.system(size: 16, weight: .medium))
                             .foregroundStyle(.secondary)
                     }
                     .lineLimit(1)
-                    .contentTransition(.opacity)
+                    .id(state.title + state.artist)
+                    .transition(.blurReplace)
                     .accessibilityElement(children: .combine)
                     Spacer(minLength: 0)
-                    CircleButton(title: "Previous", symbol: "backward.fill", size: 30) { music.send(.previous) }
-                    CircleButton(title: state.isPlaying ? "Pause" : "Play", symbol: state.isPlaying ? "pause.fill" : "play.fill") {
-                        music.send(.toggle)
-                    }
-                    CircleButton(title: "Next", symbol: "forward.fill", size: 30) { music.send(.next) }
+                    WaveformView(isPlaying: state.isPlaying, color: music.tint)
+                        .frame(width: 28, height: 18)
                 }
                 if music.isBlocked {
                     Text("To control music, allow Lately in System Settings › Privacy & Security › Automation.")
                         .font(.islandDetail)
                         .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                if audio.volume != nil { VolumeSlider(store: audio) }
+                if let progress = music.progress {
+                    TrackBar(progress: progress, tint: music.tint.map { Color(nsColor: $0) } ?? .primary, seek: music.seek)
+                }
+                HStack(spacing: 34) {
+                    GlyphButton(title: "Previous", symbol: "backward.fill", glyph: 25, size: 48) { music.send(.previous) }
+                    GlyphButton(title: state.isPlaying ? "Pause" : "Play", symbol: state.isPlaying ? "pause.fill" : "play.fill", glyph: 34, size: 56) {
+                        music.send(.toggle)
+                    }
+                    GlyphButton(title: "Next", symbol: "forward.fill", glyph: 25, size: 48) { music.send(.next) }
+                }
             }
+            .animation(IslandMotion.contentIn, value: state.title + state.artist)
         }
-    }
-}
-
-private struct Artwork: View {
-    var image: NSImage?
-
-    var body: some View {
-        Group {
-            if let image {
-                Image(nsImage: image)
-                    .resizable()
-                    .scaledToFill()
-            } else {
-                Image(systemName: "music.note")
-                    .font(.system(size: 17, weight: .medium))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(.controlFill(.control))
-            }
-        }
-        .frame(width: 44, height: 44)
-        .clipShape(.rect(cornerRadius: 11))
-        .accessibilityHidden(true)
     }
 }

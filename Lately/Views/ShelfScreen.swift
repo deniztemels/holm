@@ -1,8 +1,8 @@
 import SwiftUI
 
 struct ShelfScreen: View {
-    private static let rowHeight = 44.0
-    private static let visibleRows = 5
+    private static let rowHeight = 54.0
+    private static let visibleRows = 4
 
     var store: ShelfStore
 
@@ -15,7 +15,7 @@ struct ShelfScreen: View {
                     .font(.islandDetail)
                     .foregroundStyle(.secondary)
             }
-            .frame(maxWidth: .infinity, minHeight: 64)
+            .frame(maxWidth: .infinity, minHeight: 72)
         } else {
             VStack(spacing: 12) {
                 ScrollView {
@@ -60,7 +60,7 @@ private struct ShelfRow: View {
             HStack(spacing: 10) {
                 Image(nsImage: NSWorkspace.shared.icon(forFile: url.path(percentEncoded: false)))
                     .resizable()
-                    .frame(width: 28, height: 28)
+                    .frame(width: 36, height: 36)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(url.lastPathComponent)
@@ -78,9 +78,9 @@ private struct ShelfRow: View {
             .overlay { if !isMissing { FileDragSource(url: url) } }
             .accessibilityElement(children: .combine)
             if !isMissing {
-                CircleButton(title: "Show in Finder", symbol: "magnifyingglass", size: 28) { store.showInFinder(url) }
+                CircleButton(title: "Show in Finder", symbol: "magnifyingglass", size: 32) { store.showInFinder(url) }
             }
-            CircleButton(title: "Remove from Shelf", symbol: "minus", size: 28) { store.remove(url) }
+            CircleButton(title: "Remove from Shelf", symbol: "minus", size: 32) { store.remove(url) }
         }
     }
 }

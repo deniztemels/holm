@@ -1,64 +1,70 @@
 import SwiftUI
 
-/// Outline that grows out of the top edge. A top wider than the body reads as a flare,
-/// a narrower one as the neck of a hanging drop.
+/// Outline of the island. Closed, it grows out of the top edge of the screen with two small flares.
+/// Open, it floats below the edge with four round corners.
 nonisolated struct FluidIslandShape: Shape {
     var width: Double
-    var topWidth: Double
     var height: Double
+    /// Distance from the top edge of the screen.
+    var gap: Double
+    /// Radius of the upper corners. Below zero they turn outward and become flares.
+    var topRadius: Double
     var cornerRadius: Double
-    /// Extra curve on the bottom edge while the island is moving.
-    var sag: Double
 
     func path(in rect: CGRect) -> Path {
-        let center = rect.midX
-        let top = rect.minY
+        let half = width / 2
+        let left = rect.midX - half
+        let right = rect.midX + half
+        let top = rect.minY + gap
         let bottom = top + height
-        let halfBody = width / 2
-        let halfTop = topWidth / 2
-        let radius = min(cornerRadius, halfBody, height * 0.5)
-        let difference = halfBody - halfTop
-        let isNeck = difference > 0
-        let depth = min(isNeck ? difference * 1.1 : -difference * 1.15, max(height - radius, 0))
-        let curve = radius * 0.4
-
-        func point(_ side: Double, _ x: Double, _ y: Double) -> CGPoint {
-            CGPoint(x: center + side * x, y: y)
-        }
-        // Control points for the edge between the screen and the body.
-        let upper = isNeck ? (halfTop, top + depth * 0.62) : (halfBody + 0.1 * -difference, top)
-        let lower = isNeck ? (halfBody, top + depth * 0.3) : (halfBody, top + depth * 0.1)
+        let limit = min(half, height / 2)
+        let lower = Corner(radius: cornerRadius, limit: limit)
 
         var path = Path()
-        path.move(to: point(-1, halfTop, top))
+        if topRadius >= 0 {
+            let upper = Corner(radius: topRadius, limit: limit)
+            path.move(to: CGPoint(x: left, y: top + upper.extent))
+            path.addCurve(
+                to: CGPoint(x: left + upper.extent, y: top),
+                control1: CGPoint(x: left, y: top + upper.control), control2: CGPoint(x: left + upper.control, y: top)
+            )
+            path.addLine(to: CGPoint(x: right - upper.extent, y: top))
+            path.addCurve(
+                to: CGPoint(x: right, y: top + upper.extent),
+                control1: CGPoint(x: right - upper.control, y: top), control2: CGPoint(x: right, y: top + upper.control)
+            )
+        } else {
+            let flare = min(-topRadius, limit)
+            path.move(to: CGPoint(x: left, y: top + flare))
+            path.addQuadCurve(to: CGPoint(x: left - flare, y: top), control: CGPoint(x: left, y: top))
+            path.addLine(to: CGPoint(x: right + flare, y: top))
+            path.addQuadCurve(to: CGPoint(x: right, y: top + flare), control: CGPoint(x: right, y: top))
+        }
+        path.addLine(to: CGPoint(x: right, y: bottom - lower.extent))
         path.addCurve(
-            to: point(-1, halfBody, top + depth),
-            control1: point(-1, upper.0, upper.1),
-            control2: point(-1, lower.0, lower.1)
+            to: CGPoint(x: right - lower.extent, y: bottom),
+            control1: CGPoint(x: right, y: bottom - lower.control), control2: CGPoint(x: right - lower.control, y: bottom)
         )
-        path.addLine(to: point(-1, halfBody, bottom - radius))
+        path.addLine(to: CGPoint(x: left + lower.extent, y: bottom))
         path.addCurve(
-            to: point(-1, halfBody - radius, bottom),
-            control1: point(-1, halfBody, bottom - curve),
-            control2: point(-1, halfBody - curve, bottom)
-        )
-        path.addCurve(
-            to: point(1, halfBody - radius, bottom),
-            control1: point(-1, (halfBody - radius) * 0.45, bottom + sag * 1.33),
-            control2: point(1, (halfBody - radius) * 0.45, bottom + sag * 1.33)
-        )
-        path.addCurve(
-            to: point(1, halfBody, bottom - radius),
-            control1: point(1, halfBody - curve, bottom),
-            control2: point(1, halfBody, bottom - curve)
-        )
-        path.addLine(to: point(1, halfBody, top + depth))
-        path.addCurve(
-            to: point(1, halfTop, top),
-            control1: point(1, lower.0, lower.1),
-            control2: point(1, upper.0, upper.1)
+            to: CGPoint(x: left, y: bottom - lower.extent),
+            control1: CGPoint(x: left + lower.control, y: bottom), control2: CGPoint(x: left, y: bottom - lower.control)
         )
         path.closeSubpath()
         return path
+    }
+
+    /// Eases into the straight edge earlier than a circle does, like the corners of Apple's own devices.
+    /// Without room for that it becomes a plain circle, so a low island ends as a capsule.
+    private struct Corner {
+        var extent: Double
+        var control: Double
+
+        init(radius: Double, limit: Double) {
+            let radius = min(radius, limit)
+            extent = min(radius * 1.28, limit)
+            // Puts the middle of the curve where the circle has it.
+            control = max((radius * 2.343 - extent) / 3, 0)
+        }
     }
 }

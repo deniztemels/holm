@@ -29,7 +29,7 @@ private struct MetricTile: View {
     var body: some View {
         VStack(spacing: 2) {
             Text(value, format: .percent.precision(.fractionLength(0)))
-                .font(.system(size: 17, weight: .semibold))
+                .font(.system(size: 20, weight: .semibold))
                 .monospacedDigit()
                 .foregroundStyle(isHigh ? AnyShapeStyle(.orange) : AnyShapeStyle(.primary))
             Text(name)
@@ -39,8 +39,8 @@ private struct MetricTile: View {
         .lineLimit(1)
         .minimumScaleFactor(0.9)
         .frame(maxWidth: .infinity)
-        .frame(height: 56)
-        .background(.controlFill(.control), in: .rect(cornerRadius: 14))
+        .frame(height: 72)
+        .background(.controlFill(.control), in: .rect(cornerRadius: 22))
         .accessibilityElement(children: .combine)
     }
 }

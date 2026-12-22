@@ -7,7 +7,7 @@ struct LiquidTransition: Transition {
             .opacity(phase.isIdentity ? 1 : 0)
             .blur(radius: phase.isIdentity ? 0 : 10)
             .scaleEffect(phase == .willAppear ? 0.8 : phase == .didDisappear ? 0.9 : 1, anchor: .top)
-            .animation(phase == .didDisappear ? IslandMotion.contentOut : IslandMotion.contentIn, value: phase)
+            .animation(phase == .didDisappear ? IslandMotion.contentOut : IslandMotion.contentIn.delay(phase.isIdentity ? 0.04 : 0), value: phase)
     }
 }
 

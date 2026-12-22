@@ -1,5 +1,5 @@
 #if DEBUG
-import Foundation
+import AppKit
 import IslandCore
 
 /// Made-up activities for pictures and the demo menu. Never part of a release build.
@@ -27,7 +27,9 @@ enum MockData {
     static let agent = AgentRecord(session: "mock", state: .waiting, folder: "lately", updated: .now).activity
     static let working = AgentRecord(session: "mock", state: .running, folder: "lately", updated: .now).activity
     static let done = AgentRecord(session: "mock", state: .finished, folder: "lately", updated: .now).activity
-    static let song = PlayerState(player: .spotify, title: "Slow Horizon", artist: "Neon Harbor", isPlaying: true)
+    static let song = PlayerState(player: .spotify, title: "Slow Horizon", artist: "Neon Harbor", isPlaying: true, duration: 251, position: 26)
+    static let nextSong = PlayerState(player: .spotify, title: "Paper Lanterns", artist: "Mira Vale", isPlaying: true, duration: 214, position: 0)
+    static let covers = [cover([.systemOrange, .systemPurple], "sun.horizon.fill"), cover([.systemTeal, .systemIndigo], "moon.stars.fill")]
     static let music = song.activities[0]
     /// Real files of this app, plus one that does not exist.
     static let files = [
@@ -35,6 +37,21 @@ enum MockData {
         Bundle.main.bundleURL.appending(path: "Contents/Info.plist"),
         URL(filePath: "/tmp/Lecture Notes Week 12 Final Version.pdf")
     ]
-    static let film = SnapshotScene(name: "film", activities: [timer, music])
+    private static func cover(_ colors: [NSColor], _ symbol: String) -> NSImage {
+        NSImage(size: CGSize(width: 300, height: 300), flipped: false) { rect in
+            NSGradient(colors: colors)?.draw(in: rect, angle: -60)
+            let style = NSImage.SymbolConfiguration(pointSize: 120, weight: .bold).applying(.init(paletteColors: [.white]))
+            NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?.withSymbolConfiguration(style)?
+                .draw(in: rect.insetBy(dx: 70, dy: 80))
+            return true
+        }
+    }
+
+    static func play(on model: IslandModel) {
+        model.audio.show(outputs, volume: 0.62)
+        model.music.show(song, image: covers[0])
+    }
+
+    static let film = SnapshotScene(name: "film")
 }
 #endif

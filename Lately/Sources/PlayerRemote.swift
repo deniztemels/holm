@@ -4,8 +4,10 @@ import IslandCore
 /// Sends Apple events to a running player. Addressing the process instead of the app means
 /// that a player which just quit is never started again.
 nonisolated enum PlayerRemote {
-    enum Command {
+    enum Command: Equatable {
         case toggle, next, previous
+        /// In seconds from the start of the track.
+        case seek(Double)
     }
 
     enum Permission {
@@ -20,13 +22,18 @@ nonisolated enum PlayerRemote {
     /// Waits for the player away from the main thread.
     @concurrent static func send(_ command: Command, to player: MusicPlayer) async -> Failure? {
         let suite = player == .spotify ? "spfy" : "hook"
-        let id = switch command {
-        case .toggle: "PlPs"
-        case .next: "Next"
-        case .previous: "Prev"
-        }
         do {
-            _ = try reply(to: event(suite, id, for: player), timeout: 60)
+            let event = switch command {
+            case .toggle: try event(suite, "PlPs", for: player)
+            case .next: try event(suite, "Next", for: player)
+            case .previous: try event(suite, "Prev", for: player)
+            case .seek: try event("core", "setd", for: player)
+            }
+            if case .seek(let position) = command {
+                event.setParam(property("pPos", of: .null()), forKeyword: keyDirectObject)
+                event.setParam(NSAppleEventDescriptor(double: position), forKeyword: code("data"))
+            }
+            _ = try reply(to: event, timeout: 60)
             return nil
         } catch {
             return error as? Failure ?? .other
@@ -49,6 +56,12 @@ nonisolated enum PlayerRemote {
             let first = specifier(want: "cArt", form: "indx", select: NSAppleEventDescriptor(int32: 1), of: track)
             return try? get(property("pRaw", of: first), from: player)?.data
         }
+    }
+
+    /// Never asks for permission.
+    @concurrent static func position(of player: MusicPlayer) async -> Double? {
+        guard currentPermission(for: player) == .allowed else { return nil }
+        return try? get(property("pPos", of: .null()), from: player)?.doubleValue
     }
 
     /// Never asks either. macOS only knows the answer while the player runs.

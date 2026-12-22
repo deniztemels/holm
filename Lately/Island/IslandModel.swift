@@ -2,10 +2,17 @@ import IslandCore
 import SwiftUI
 
 /// Joins the activities, the hover state and the outline.
+///
+/// Nothing here uses `withAnimation`; the views animate the values they show. Two animated changes in one turn
+/// make SwiftUI draw the first one while the second is being written, and then the second never reaches the screen.
 @Observable
 final class IslandModel {
     private(set) var phase = HoverMachine.Phase.closed
     private(set) var screen = IslandScreen.home
+    /// The page that deeper screens lead back to.
+    private(set) var page = IslandScreen.home
+    /// Which way the content slides when the screen changes.
+    private(set) var movesForward = true
     /// Everything worth showing right now, most important first.
     private(set) var activities: [Activity] = []
     private(set) var announced: Activity?
@@ -76,6 +83,23 @@ final class IslandModel {
         phase == .announcement ? announced ?? activities.first : activities.first
     }
 
+    /// The player fills the first page, so everything else is only announced by a dot.
+    var hasNews: Bool { activities.contains { $0.kind != .music } }
+
+    var showsPages: Bool { isOpen && screen.isPage }
+
+    var showsPlayer: Bool { music.state != nil && preferences.shows(.music) }
+
+    /// The cover is one view that travels between all sizes of the island.
+    var showsCover: Bool {
+        switch phase {
+        case .closed: activities.first?.kind == .music
+        case .announcement, .peek: focus?.kind == .music
+        case .receiving: false
+        case .open: screen == .home && showsPlayer
+        }
+    }
+
     var layout: IslandLayout {
         switch phase {
         case .closed: .closed(isQuiet: activities.isEmpty, notch: notch)
@@ -106,10 +130,10 @@ final class IslandModel {
         let now = Date.now
         let ranked = board.ranked(at: now, hiding: ActivityGroup.kinds(in: preferences.hiddenGroups))
         if ranked != activities {
-            withAnimation(IslandMotion.contentIn) { activities = ranked }
+            activities = ranked
         }
         if let activity = limiter.next(in: ranked, at: now), !isOpen, phase != .peek {
-            withAnimation(IslandMotion.contentIn) { announced = activity }
+            announced = activity
             updateHover { $0.announce(at: $1) }
         }
         moveOutline()
@@ -155,8 +179,16 @@ final class IslandModel {
     }
 
     func open(_ screen: IslandScreen = .home) {
-        withAnimation(IslandMotion.contentIn) { self.screen = screen }
+        movesForward = screen.rawValue > self.screen.rawValue
+        self.screen = screen
+        if screen.isPage { page = screen }
         updateHover { machine, _ in machine.open() }
+    }
+
+    func turnPage(_ turn: SwipeTracker.Turn) {
+        let index = (IslandScreen.pages.firstIndex(of: page) ?? 0) + (turn == .next ? 1 : -1)
+        guard showsPages, IslandScreen.pages.indices.contains(index) else { return }
+        open(IslandScreen.pages[index])
     }
 
     func close() {
@@ -183,7 +215,7 @@ final class IslandModel {
     }
 
     func drop(_ urls: [URL]) {
-        withAnimation(IslandMotion.contentIn) { shelf.add(urls) }
+        shelf.add(urls)
         if isOpen {
             open(.shelf)
         } else {
@@ -205,7 +237,9 @@ final class IslandModel {
         if isOpen, screen == .welcome { preferences.hasSeenWelcome = true }
         // Resting on the island always starts at the top level.
         if hover.phase == .open, hover.closesOnExit { screen = .home }
-        withAnimation(IslandMotion.contentIn) { phase = hover.phase }
+        if hover.phase != .open || hover.closesOnExit { page = .home }
+        if hover.phase == .open { music.readPosition() }
+        phase = hover.phase
         moveOutline()
         onPhaseChange?()
     }

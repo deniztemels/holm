@@ -6,15 +6,18 @@ struct ClosedSymbol: View {
 
     var body: some View {
         if activity.kind == .music {
-            WaveformView(isPlaying: true)
-                .frame(width: 14, height: 10)
+            // The cover itself travels above all states.
+            Color.clear
+                .frame(width: 20, height: 20)
         } else if activity.kind == .timerRunning, let start = activity.start, let deadline = activity.deadline {
             TimerRing(start: start, deadline: deadline)
-                .frame(width: 11, height: 11)
+                .frame(width: 13, height: 13)
+                .frame(width: 20, height: 20)
         } else {
             Image(systemName: activity.action == .resumeTimer ? "pause.fill" : activity.kind.symbol)
-                .font(.islandDetail)
+                .font(.islandBody)
                 .foregroundStyle(activity.kind.tint)
+                .frame(width: 20, height: 20)
         }
     }
 }

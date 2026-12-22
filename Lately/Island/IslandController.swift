@@ -39,6 +39,7 @@ final class IslandController {
         container.onDrop = { [weak model] in model?.drop($0) }
         panel.contentView = container
         panel.onCancel = { [weak model] in model?.close() }
+        panel.onSwipe = { [weak model] in model?.turnPage($0) }
         model.onPhaseChange = { [weak self] in self?.phaseDidChange() }
         installMonitors()
     }
@@ -127,7 +128,7 @@ final class IslandController {
         guard model.phase != .receiving else { return }
         let layout = model.layout
         let width = max(layout.width, IslandLayout.minimumTarget.width)
-        let height = max(layout.height, IslandLayout.minimumTarget.height)
+        let height = max(layout.bottom, IslandLayout.minimumTarget.height)
         let shape = CGRect(
             x: panel.frame.midX - width / 2,
             y: panel.frame.maxY - height,

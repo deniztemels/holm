@@ -3,7 +3,7 @@ import ScreenCaptureKit
 import SwiftUI
 
 /// Films the real panel over test backdrops when launched with `-snapshots <folder>`.
-/// Every scene becomes one sheet with all backdrops. `-only idle,peek` limits the scenes, `-film YES` adds motion.
+/// Every scene becomes one sheet with all backdrops. `-only idle,peek` limits the scenes, `-backdrops light` the backdrops, `-film YES` adds motion.
 /// Only windows of this process are captured, which needs no screen recording permission.
 enum SnapshotRenderer {
     static var outputFolder: URL? {
@@ -35,10 +35,10 @@ enum SnapshotRenderer {
             var sheets: [String: [CGImage]] = [:]
             let only = UserDefaults.standard.string(forKey: "only")?.split(separator: ",").map(String.init)
             let scenes = SnapshotScene.all.filter { only?.contains($0.name) ?? true }
-            for backdrop in SnapshotBackdrop.allCases {
+            let backdrops = UserDefaults.standard.string(forKey: "backdrops")?.split(separator: ",").map(String.init)
+            for backdrop in SnapshotBackdrop.allCases where backdrops?.contains(backdrop.rawValue) ?? true {
                 window.contentView = NSHostingView(rootView: SnapshotBackdropView(backdrop: backdrop))
                 window.appearance = backdrop.appearance
-                controller.window.appearance = backdrop.appearance
                 // Glass takes a moment to follow a new appearance.
                 try await Task.sleep(for: .seconds(2))
                 for scene in scenes {
@@ -46,6 +46,11 @@ enum SnapshotRenderer {
                     model.music.show(nil)
                     model.calendar.show([], access: .notAsked)
                     model.shortcut.show(nil)
+                    if model.isOpen {
+                        // Nobody closes and opens the island in the same moment.
+                        model.close()
+                        try await Task.sleep(for: .seconds(0.2))
+                    }
                     scene.prepare(model)
                     if case .peek = scene.state {
                         // The real path: the pointer rests on the closed island.
@@ -69,15 +74,24 @@ enum SnapshotRenderer {
             if UserDefaults.standard.bool(forKey: "settings") { try await photographSettings(model, folder) }
             if UserDefaults.standard.bool(forKey: "film") {
                 MockData.film.prepare(model)
+                MockData.play(on: model)
                 try await Task.sleep(for: .seconds(1))
                 let frame = controller.window.frame
                 controller.simulatedPointer = CGPoint(x: frame.midX, y: frame.maxY - 4)
                 try await film("1-peek", camera, folder)
                 model.open()
                 try await film("2-open", camera, folder)
+                model.music.show(MockData.nextSong, image: MockData.covers[1])
+                try await film("3-next", camera, folder)
+                swipe(by: -12, in: controller.window)
+                try await film("5-page", camera, folder)
+                print("swiped to \(model.page)")
+                swipe(by: 12, in: controller.window)
+                try await film("6-page-back", camera, folder)
+                print("swiped back to \(model.page)")
                 controller.simulatedPointer = SnapshotScene.away
                 model.close()
-                try await film("3-close", camera, folder)
+                try await film("4-close", camera, folder)
             }
         } catch {
             print("Snapshot failed: \(error)")
@@ -129,6 +143,18 @@ enum SnapshotRenderer {
         }
     }
 
+    /// Five steps of two fingers on the trackpad.
+    private static func swipe(by step: Double, in window: NSWindow) {
+        let phases: [NSEvent.Phase] = [.began, .changed, .changed, .changed, .changed, .ended]
+        for phase in phases {
+            guard let event = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: 0, wheel2: 0, wheel3: 0) else { return }
+            event.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
+            event.setIntegerValueField(.scrollWheelEventScrollPhase, value: Int64(phase == .began ? 1 : phase == .changed ? 2 : 4))
+            event.setDoubleValueField(.scrollWheelEventPointDeltaAxis2, value: phase == .ended ? 0 : step)
+            if let event = NSEvent(cgEvent: event) { window.sendEvent(event) }
+        }
+    }
+
     private typealias Camera = (filter: SCContentFilter, configuration: SCStreamConfiguration)
 
     private static func makeCamera() async throws -> Camera {
@@ -153,10 +179,13 @@ enum SnapshotRenderer {
         let start = ContinuousClock.now
         var frames: [(CGImage, Int)] = []
         while start.duration(to: .now) < .seconds(0.9) {
-            frames.append((try await capture(camera), Int(start.duration(to: .now) / .milliseconds(1))))
+            let picture = try await capture(camera)
+            // Nothing happens in the lower half.
+            let top = picture.cropping(to: CGRect(x: 0, y: 0, width: picture.width, height: 560)) ?? picture
+            frames.append((top, Int(start.duration(to: .now) / .milliseconds(1))))
         }
         // Every fifth frame is enough to judge a movement.
-        try write(sheet(of: frames.enumerated().filter { $0.offset % 5 == 0 }.map(\.element.0)), "film-\(name)", folder)
+        try write(sheet(of: frames.enumerated().filter { $0.offset % 3 == 0 }.map(\.element.0)), "film-\(name)", folder)
     }
 
     /// Two columns, in the order of `SnapshotBackdrop.allCases`.
@@ -181,7 +210,7 @@ enum SnapshotRenderer {
     }
 
     private static func makeBackdropWindow() -> NSWindow {
-        let size = CGSize(width: 760, height: 520)
+        let size = CGSize(width: 800, height: 580)
         let screen = NSScreen.screens.first?.frame ?? .zero
         let frame = CGRect(x: screen.midX - size.width / 2, y: screen.maxY - size.height, width: size.width, height: size.height)
         let window = NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)

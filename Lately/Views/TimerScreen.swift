@@ -6,7 +6,7 @@ struct TimerScreen: View {
 
     var body: some View {
         if let timer = store.timer {
-            VStack(spacing: 14) {
+            VStack(spacing: 16) {
                 TimerClock(timer: timer)
                 HStack(spacing: 8) {
                     TimelineView(CountdownSchedule(deadline: timer.end ?? .distantPast, step: 60)) { context in
@@ -22,19 +22,19 @@ struct TimerScreen: View {
             }
             .frame(maxWidth: .infinity)
         } else {
-            VStack(spacing: 14) {
+            VStack(spacing: 16) {
                 HStack(spacing: 8) {
                     ForEach(TimerStore.presets, id: \.self) { minutes in
                         TimerPreset(minutes: minutes) { store.start(minutes: minutes) }
                     }
                 }
                 HStack(spacing: 8) {
-                    CircleButton(title: "Less", symbol: "minus", size: 30) { store.customMinutes -= 5 }
+                    CircleButton(title: "Less", symbol: "minus", size: 34) { store.customMinutes -= 5 }
                     Text("\(store.customMinutes) min")
                         .font(.islandTitle)
                         .monospacedDigit()
                         .frame(minWidth: 56)
-                    CircleButton(title: "More", symbol: "plus", size: 30) { store.customMinutes += 5 }
+                    CircleButton(title: "More", symbol: "plus", size: 34) { store.customMinutes += 5 }
                     Spacer()
                     TextButton(title: "Start", isMain: true) { store.start(minutes: store.customMinutes) }
                 }
@@ -58,19 +58,19 @@ private struct TimerPreset: View {
         Button(action: action) {
             VStack(spacing: 0) {
                 Text("\(minutes)")
-                    .font(.system(size: 22, weight: .semibold))
+                    .font(.system(size: 24, weight: .semibold))
                     .monospacedDigit()
                 Text("min")
                     .font(.islandDetail)
                     .foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 56)
-            .background(.controlFill(isHovered ? .hovered : .control), in: .rect(cornerRadius: 16))
+            .frame(height: 72)
+            .background(.controlFill(isHovered ? .hovered : .control), in: .rect(cornerRadius: 22))
         }
         .buttonStyle(PressableButtonStyle())
         .onHover { hovering in withAnimation(.easeOut(duration: 0.12)) { isHovered = hovering } }
-        .keyboardReachable(in: .rect(cornerRadius: 18), action: action)
+        .keyboardReachable(in: .rect(cornerRadius: 24), action: action)
         .accessibilityLabel("Start \(minutes) minutes")
     }
 }
@@ -93,7 +93,7 @@ private struct TimerClock: View {
     private func label(for remaining: TimeInterval) -> some View {
         VStack(spacing: 8) {
             Text(remaining > 0 ? RemainingTime.clock(remaining) : "Time is up")
-                .font(.system(size: 36, weight: .medium))
+                .font(.system(size: 44, weight: .medium))
                 .monospacedDigit()
             Capsule()
                 .fill(.controlFill(.control))

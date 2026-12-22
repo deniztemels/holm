@@ -6,7 +6,7 @@ struct ScreenHeader: View {
 
     var body: some View {
         HStack {
-            CircleButton(title: "Back", symbol: "chevron.left", size: 28, action: back)
+            CircleButton(title: "Back", symbol: "chevron.left", size: 32, action: back)
             Spacer()
         }
         .overlay {

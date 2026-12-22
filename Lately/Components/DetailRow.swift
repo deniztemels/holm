@@ -7,7 +7,7 @@ struct DetailRow: View {
     @State private var isHovered = false
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 12) {
             RowSymbol(symbol: symbol)
             Text(title)
                 .font(.islandTitle)
@@ -19,9 +19,9 @@ struct DetailRow: View {
                     .transition(.blurReplace)
             }
         }
-        .padding(.horizontal, 8)
-        .frame(height: 40)
-        .background(.controlFill(isSelected ? .control : isHovered ? .row : .clear), in: .rect(cornerRadius: 13))
+        .padding(.horizontal, 6)
+        .frame(height: 52)
+        .background(.controlFill(isSelected ? .control : isHovered ? .row : .clear), in: .rect(cornerRadius: 26))
         .contentShape(.rect)
         .onHover { isHovered = $0 }
     }

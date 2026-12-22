@@ -5,13 +5,13 @@ struct WelcomeCard: View {
     var model: IslandModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 18) {
             Text("Welcome to Lately")
-                .font(.islandTitle)
+                .font(.islandHeadline)
                 .accessibilityAddTraits(.isHeader)
                 .frame(maxWidth: .infinity)
                 .reveal(0)
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 12) {
                 row("cursorarrow.rays", "Rest the pointer here", "A quick look at what matters now")
                 row("cursorarrow.click", "Click", "Opens the whole panel")
                 if model.shortcut.isActive, let shortcut = model.shortcut.shortcut {
@@ -28,11 +28,10 @@ struct WelcomeCard: View {
             }
             .reveal(2)
         }
-        .padding(16)
     }
 
     private func row(_ symbol: String, _ title: String, _ detail: String) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 12) {
             RowSymbol(symbol: symbol)
             VStack(alignment: .leading, spacing: 0) {
                 Text(title)

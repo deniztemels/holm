@@ -8,18 +8,18 @@ struct CalendarRows: View {
     var body: some View {
         switch store.access {
         case .notAsked:
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 RowSymbol(symbol: "calendar")
                 Text("Show your next event")
-                    .font(.islandBody)
+                    .font(.islandTitle)
                 Spacer(minLength: 0)
                 TextButton(title: "Allow", action: store.requestAccess)
             }
         case .allowed:
             if let event = CalendarEvent.upcoming(in: store.events, at: .now) {
-                HStack(spacing: 10) {
+                HStack(spacing: 12) {
                     RowSymbol(symbol: "calendar")
-                    VStack(alignment: .leading, spacing: 0) {
+                    VStack(alignment: .leading, spacing: 1) {
                         Text(event.title)
                             .font(.islandTitle)
                         Text(detail(for: event))

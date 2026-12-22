@@ -2,7 +2,7 @@ import IslandCore
 import SwiftUI
 
 struct LevelSlider: View {
-    static let height = 32.0
+    static let height = 40.0
 
     var title: String
     var symbol: String
