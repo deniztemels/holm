@@ -64,6 +64,29 @@ struct PlayerSourcesTests {
         #expect(sources.current?.position == 105)
     }
 
+    @Test func musicThatAlreadyPlaysAtLaunchShows() {
+        var sources = PlayerSources()
+        var named = song()
+        named.canSkip = false
+        sources.reportSystem(named, progress: nil, at: now)
+        // What macOS says about the buttons does not count for a player with controls of its own.
+        #expect(sources.current == song())
+        sources.reportSystem(song(plays: false), progress: nil, at: now + 1)
+        #expect(sources.current?.isPlaying == false)
+    }
+
+    @Test func aLateWordFromMacOSRevivesNothing() {
+        var stopped = playing()
+        stopped.report(from: spotify, nil, progress: nil, at: now + 1)
+        stopped.reportSystem(song(), progress: nil, at: now + 2)
+        #expect(stopped.current == nil)
+        var gone = PlayerSources()
+        gone.reportSystem(song(), progress: nil, at: now)
+        gone.quit(spotify, progress: nil, at: now + 1)
+        gone.reportSystem(song(), progress: nil, at: now + 2)
+        #expect(gone.current == nil)
+    }
+
     @Test func aHiddenPlayerThatQuitsDoesNotReturn() {
         var sources = playing()
         sources.reportSystem(video(), progress: nil, at: now)

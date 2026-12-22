@@ -52,7 +52,7 @@ final class MusicStore {
         self.isLive = isLive
     }
 
-    /// Players only speak when something changes. Music that already plays shows up with the next change.
+    /// Players only speak when something changes. What already plays is known from macOS.
     func start() {
         guard isLive else { return }
         for player in MusicPlayer.allCases {
@@ -89,7 +89,7 @@ final class MusicStore {
             state = sources.current
         case .artwork(let title, let data):
             systemArtwork = (title, data)
-            if let state, state.player == nil, state.title == title { loadCover() }
+            if let state, state.title == title, state.player == nil || cover?.image == nil || cover?.track != trackName(state) { loadCover() }
         }
     }
 
@@ -158,14 +158,20 @@ final class MusicStore {
             return
         }
         artworkTask = Task { [weak self] in
-            let data = await PlayerRemote.artwork(of: player)
+            var data = await PlayerRemote.artwork(of: player)
             guard !Task.isCancelled, let self else { return }
+            // Without the permission macOS still has the picture, a moment after the title.
+            if data == nil, systemArtwork?.title != state.title { try? await Task.sleep(for: .seconds(2.5)) }
+            guard !Task.isCancelled else { return }
+            if data == nil, let systemArtwork, systemArtwork.title == state.title { data = systemArtwork.data }
             show(data, for: state)
         }
     }
 
+    private func trackName(_ state: PlayerState) -> String { "\(state.title)\n\(state.artist)" }
+
     private func show(_ artwork: Data?, for state: PlayerState) {
-        cover = Cover(track: "\(state.title)\n\(state.artist)", image: artwork.flatMap { NSImage(data: $0) }, isBackward: isGoingBack)
+        cover = Cover(track: trackName(state), image: artwork.flatMap { NSImage(data: $0) }, isBackward: isGoingBack)
         isGoingBack = false
     }
 
