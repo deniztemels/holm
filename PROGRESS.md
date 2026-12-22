@@ -132,3 +132,7 @@ Lately was in use while this was written, so the app itself was never started. V
 - full-screen apps and a second screen
 - skipping in Spotify through macOS without the Automation permission
 - the introduction inside the island. Its drawing had a thin line at both ends of the small capsule, perhaps only from drawing without a window
+
+### Found on the first real start
+
+- A relaunch lost the rounds of a pomodoro and kept only its timer. Setting the stored timer saved both before the rounds were read. The rounds are read first now, and this was tried with a store of its own.
