@@ -96,7 +96,7 @@ final class IslandModel {
         music.onNewCover = { [weak self] color in
             // Barely there, and never on top of a light that means something.
             guard let self, preferences.shows(.music), showsCover, glow == nil else { return }
-            shine(Glow(color: Color(nsColor: color), strength: 0.35))
+            shine(Glow(color: Color(nsColor: color), strength: 0.12))
         }
         music.start()
         refreshAfterClockChanges()
@@ -215,12 +215,12 @@ final class IslandModel {
         guard phase == .closed || (phase == .announcement && announced?.kind.isNotice == true) else { return }
         announced = notice
         updateHover { $0.announce(at: $1, for: HoverMachine.noticeDuration) }
-        shine(Glow(color: notice.kind.tint, strength: 0.6))
+        shine(Glow(color: notice.kind.tint, strength: 0.3))
     }
 
     /// The color says what comes next: green for a break, orange for focus.
     private func celebrateEnd(of activity: Activity) {
-        shine(Glow(color: activity.action == .startBreak ? .islandBreak : .islandTimer, strength: 1, beats: 3))
+        shine(Glow(color: activity.action == .startBreak ? .islandBreak : .islandTimer, strength: 0.42))
         if preferences.playsSound { playEndSound() }
     }
 
@@ -230,7 +230,7 @@ final class IslandModel {
         self.glow = glow
         glowTask?.cancel()
         glowTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(glow.duration + 0.2))
+            try? await Task.sleep(for: .seconds(Glow.duration + 0.2))
             guard !Task.isCancelled else { return }
             self?.glow = nil
         }
