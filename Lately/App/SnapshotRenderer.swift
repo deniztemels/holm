@@ -20,7 +20,7 @@ enum SnapshotRenderer {
     private static func capture(_ name: String, in folder: URL, prepare: (IslandModel) -> Void) async {
         let model = IslandModel()
         let backdrop = LinearGradient(colors: [.teal, .indigo], startPoint: .top, endPoint: .bottom)
-        let view = NSHostingView(rootView: IslandView(model: model).background(backdrop))
+        let view = NSHostingView(rootView: IslandView(model: model).background(backdrop).environment(\.usesFlatGlass, true))
         let frame = CGRect(origin: .zero, size: IslandLayout.panelSize)
         let window = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false

@@ -3,12 +3,14 @@ import SwiftUI
 /// One continuous shape: solid black on top that melts into Liquid Glass below.
 struct IslandBackground: View {
     var layout: IslandLayout
+    @Environment(\.usesFlatGlass) private var usesFlatGlass
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: layout.cornerRadius)
 
         Color.clear
-            .glassEffect(.regular.tint(.black.opacity(0.4)), in: shape)
+            .background(.black.opacity(usesFlatGlass ? 0.55 : 0), in: shape)
+            .glassEffect(usesFlatGlass ? .identity : .regular.tint(.black.opacity(0.4)), in: shape)
             .overlay(alignment: .top) {
                 VStack(spacing: 0) {
                     Color.black

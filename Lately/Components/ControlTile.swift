@@ -13,7 +13,6 @@ struct ControlTile: View {
             HStack(spacing: 10) {
                 Image(systemName: symbol)
                     .font(.title3)
-                    .symbolRenderingMode(isOn ? .multicolor : .monochrome)
                     .contentTransition(.symbolEffect(.replace))
                     .frame(width: 34, height: 34)
                     .background(isOn ? AnyShapeStyle(tint) : AnyShapeStyle(.white.opacity(0.16)), in: .circle)
