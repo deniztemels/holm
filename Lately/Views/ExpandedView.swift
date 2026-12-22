@@ -5,9 +5,16 @@ struct ExpandedView: View {
     var namespace: Namespace.ID
 
     var body: some View {
-        ArtworkView(track: model.track, cornerRadius: 14)
-            .matchedGeometryEffect(id: "artwork", in: namespace)
-            .frame(width: 64, height: 64)
-            .padding(20)
+        VStack(spacing: 0) {
+            PlayerView(model: model, namespace: namespace)
+                .frame(height: 176, alignment: .top)
+            VStack(spacing: 14) {
+                ControlGrid(model: model)
+                LevelControls(model: model)
+                SystemStrip()
+                RecentFilesStrip()
+            }
+        }
+        .padding(.horizontal, 20)
     }
 }

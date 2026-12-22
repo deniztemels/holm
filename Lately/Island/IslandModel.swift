@@ -56,6 +56,24 @@ final class IslandModel {
         withAnimation(IslandMotion.control) { isPlaying.toggle() }
     }
 
+    func toggleWiFi() {
+        withAnimation(IslandMotion.control) { isWiFiOn.toggle() }
+    }
+
+    func toggleFocus() {
+        withAnimation(IslandMotion.control) { isFocusOn.toggle() }
+    }
+
+    /// Moves the mock playhead while the player is on screen.
+    func advancePlayback() async {
+        while isPlaying {
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            if elapsed + 1 >= track.duration { skipTrack(by: 1) }
+            withAnimation(.linear(duration: 1)) { elapsed += 1 }
+        }
+    }
+
     func playDemo() {
         collapse()
         demoTask = Task {
