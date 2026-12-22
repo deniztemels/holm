@@ -1,0 +1,66 @@
+import IslandCore
+import SwiftUI
+
+/// Black at the top like the bezel above it. Closed it stays black, open its lower half is clear glass.
+struct IslandGlass: View {
+    var motion: FluidMotion
+    /// Next to the camera housing the closed island is plain black.
+    var isSolid: Bool
+    /// Covered by the camera housing, so it does not count for the fade.
+    var topInset: Double
+
+    /// A breath of black over all of the glass. It takes the glare out of a white window and is hardly there over a dark one.
+    private static let tone = 0.26
+
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        // Drawn again with every step of a movement, so everything is worked out once.
+        let shape = motion.shape
+        let visibleHeight = max(motion.height.value - topInset, 1)
+        let fade = GlassFade(height: visibleHeight)
+        let isHighContrast = contrast == .increased
+
+        Group {
+            if reduceTransparency || DebugOptions.isOpaque {
+                shape.fill(.black)
+            } else {
+                Color.clear
+                    .glassEffect(.clear, in: shape)
+                    .overlay { shape.fill(black(fade, over: visibleHeight)) }
+                    .overlay { shape.fill(.black).opacity(isSolid ? 1 : 0) }
+            }
+        }
+        .overlay {
+            // Clear glass bends the colors behind it into its edge. On the black island that looked like a colored line.
+            shape.stroke(.black.opacity(isSolid || isHighContrast ? 0 : 0.45 * fade.closedness), lineWidth: 3).clipShape(shape)
+            shape.stroke(isHighContrast ? AnyShapeStyle(.white.opacity(0.7)) : AnyShapeStyle(rim(fade)), lineWidth: isHighContrast ? 1 : 0.75)
+        }
+        // The tabs behind it have to get their clicks.
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    /// Fades out toward the top. A line along the screen edge would cut the island off from the bezel.
+    private func rim(_ fade: GlassFade) -> LinearGradient {
+        let panel = IslandLayout.panelSize.height
+        return LinearGradient(
+            colors: [.white.opacity(isSolid ? 0 : 0.03), .white.opacity(isSolid ? 0 : 0.35 - 0.07 * fade.closedness)],
+            startPoint: UnitPoint(x: 0.5, y: motion.gap.value / panel), endPoint: UnitPoint(x: 0.5, y: motion.bottom / panel)
+        )
+    }
+
+    /// The shape is drawn in a much taller panel, so the stops are measured there.
+    private func black(_ fade: GlassFade, over visible: Double) -> LinearGradient {
+        let panel = IslandLayout.panelSize.height
+        let steps = 20
+        let tone = Self.tone * (1 - fade.closedness)
+        let stops = (0...steps).map { step in
+            let position = 0.34 + 0.66 * Double(step) / Double(steps)
+            let black = fade.black(at: position)
+            return Gradient.Stop(color: .black.opacity(black + (1 - black) * tone), location: (motion.bottom - visible * (1 - position)) / panel)
+        }
+        return LinearGradient(stops: stops, startPoint: .top, endPoint: .bottom)
+    }
+}

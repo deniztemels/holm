@@ -1,0 +1,49 @@
+import SwiftUI
+
+struct OpenView: View {
+    /// Positions on a page, whatever the page itself is doing.
+    nonisolated static let space = "page"
+
+    var model: IslandModel
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            ForEach(model.mounted, id: \.self) { screen in
+                page(screen)
+                    .padding(IslandLayout.openPadding)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .coordinateSpace(.named(Self.space))
+                    // Measured on the page itself, so the outline does not wait for the page that leaves.
+                    .onGeometryChange(for: Double.self) { $0.size.height } action: { height in
+                        // Moving the outline while SwiftUI is still updating loses the change and freezes the shape.
+                        Task { model.contentHeightChanged(to: height, on: screen) }
+                    }
+                    .modifier(OnPagePath(page: screen, model: model))
+                    // Only looks until the fingers let go.
+                    .allowsHitTesting(screen == model.screen)
+                    .accessibilityHidden(screen != model.screen)
+                    .transition(PageTransition(model: model))
+            }
+        }
+    }
+
+    @ViewBuilder private func page(_ screen: IslandScreen) -> some View {
+        switch screen {
+        case .home: HomeView(model: model)
+        case .timer: TimerScreen(store: model.timer).readableOnGlass()
+        case .calendar: CalendarScreen(store: model.calendar).readableOnGlass()
+        case .shelf: ShelfScreen(model: model).readableOnGlass()
+        case .clipboard: ClipboardScreen(model: model).readableOnGlass()
+        case .controls: ControlsScreen(model: model).readableOnGlass()
+        case .edit: deeper(screen) { EditScreen(preferences: model.preferences) }.readableOnGlass()
+        case .welcome: WelcomeCard(model: model).readableOnGlass()
+        }
+    }
+
+    private func deeper(_ screen: IslandScreen, @ViewBuilder content: () -> some View) -> some View {
+        VStack(spacing: 18) {
+            ScreenHeader(title: screen.title) { model.open(model.page) }
+            content()
+        }
+    }
+}
