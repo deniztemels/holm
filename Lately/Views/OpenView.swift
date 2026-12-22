@@ -9,6 +9,8 @@ struct OpenView: View {
             case .home:
                 HomeView(model: model)
                     .transition(.liquid)
+            case .timer:
+                detail { TimerScreen(store: model.timer) }
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -16,5 +18,16 @@ struct OpenView: View {
             // Moving the outline while SwiftUI is still updating loses the change and freezes the shape.
             Task { model.contentHeightChanged(to: height) }
         }
+    }
+
+    private func detail(@ViewBuilder content: () -> some View) -> some View {
+        VStack(spacing: 14) {
+            ScreenHeader(title: model.screen.title) { model.open(.home) }
+            content()
+                .reveal(1)
+        }
+        .padding(16)
+        .id(model.screen)
+        .transition(.liquid)
     }
 }

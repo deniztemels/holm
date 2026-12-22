@@ -24,6 +24,10 @@ struct HomeView: View {
                 }
                 .reveal(1)
             }
+            HStack(spacing: 8) {
+                QuickButton(title: "Timer", symbol: "timer") { model.open(.timer) }
+            }
+            .reveal(2)
         }
         .padding(16)
     }

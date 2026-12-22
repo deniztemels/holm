@@ -10,8 +10,8 @@ Read this file and `git log` first when resuming.
 | 1 Glass and controls | done |
 | 2 Hover peek and notch | done |
 | 3 Priority | done |
-| 4 Timer | in progress |
-| 5 Next event | |
+| 4 Timer | done |
+| 5 Next event | in progress |
 | 6 Shelf | |
 | 7 Claude Code status | |
 | 8 Sound, battery, system | |

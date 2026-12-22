@@ -13,6 +13,8 @@ final class IslandModel {
         didSet { if notch != oldValue { moveOutline() } }
     }
 
+    let timer: TimerStore
+
     @ObservationIgnored let motion = FluidMotion(layout: .closed(isQuiet: true, notch: nil))
     @ObservationIgnored var onPhaseChange: (() -> Void)?
     @ObservationIgnored private var hover = HoverMachine()
@@ -20,7 +22,15 @@ final class IslandModel {
     @ObservationIgnored private var limiter = AnnouncementLimiter()
     @ObservationIgnored private var contentHeight = 120.0
     @ObservationIgnored private var hoverTask: Task<Void, Never>?
+    @ObservationIgnored private var clockTasks: [Task<Void, Never>] = []
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
+
+    init(timer: TimerStore = TimerStore()) {
+        self.timer = timer
+        timer.onChange = { [weak self] in self?.publish($0, from: "timer") }
+        publish(timer.timer?.activities() ?? [], from: "timer")
+        refreshAfterClockChanges()
+    }
 
     var isOpen: Bool { phase == .open }
 
@@ -47,7 +57,10 @@ final class IslandModel {
     func perform(_ action: Activity.Action) {
         switch action {
         case .join(let url): NSWorkspace.shared.open(url)
-        case .stopTimer, .pauseTimer, .resumeTimer, .togglePlayback: break
+        case .stopTimer: timer.stop()
+        case .pauseTimer: timer.pause()
+        case .resumeTimer: timer.resume()
+        case .togglePlayback: break
         }
     }
 
@@ -69,6 +82,19 @@ final class IslandModel {
             try? await Task.sleep(for: .seconds(max(next.timeIntervalSinceNow, 0) + 0.05), clock: .continuous)
             guard !Task.isCancelled else { return }
             self?.refresh()
+        }
+    }
+
+    /// Waking up and setting the clock both move the wall time under a sleeping task.
+    private func refreshAfterClockChanges() {
+        let sources: [(NotificationCenter, Notification.Name)] = [
+            (NSWorkspace.shared.notificationCenter, NSWorkspace.didWakeNotification),
+            (.default, .NSSystemClockDidChange)
+        ]
+        for (center, name) in sources {
+            clockTasks.append(Task { [weak self] in
+                for await _ in center.notifications(named: name).map({ _ in () }) { self?.refresh() }
+            })
         }
     }
 

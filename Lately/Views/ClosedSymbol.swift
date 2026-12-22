@@ -12,7 +12,7 @@ struct ClosedSymbol: View {
             TimerRing(start: start, deadline: deadline)
                 .frame(width: 11, height: 11)
         } else {
-            Image(systemName: activity.kind.symbol)
+            Image(systemName: activity.action == .resumeTimer ? "pause.fill" : activity.kind.symbol)
                 .font(.islandDetail)
                 .foregroundStyle(activity.kind.tint)
         }

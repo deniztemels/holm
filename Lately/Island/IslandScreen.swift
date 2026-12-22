@@ -1,10 +1,12 @@
 /// What the open panel shows.
-enum IslandScreen: Equatable {
+enum IslandScreen: Hashable {
     case home
+    case timer
 
     var title: String {
         switch self {
         case .home: "Lately"
+        case .timer: "Timer"
         }
     }
 }

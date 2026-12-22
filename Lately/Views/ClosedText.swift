@@ -11,6 +11,10 @@ struct ClosedText: View {
                     .monospacedDigit()
             }
             .font(.islandBody)
+        } else if let badge = activity.badge {
+            Text(badge)
+                .monospacedDigit()
+                .font(.islandBody)
         }
     }
 }

@@ -5,6 +5,7 @@ struct CircleButton: View {
     var title: String
     var symbol: String
     var isOn = false
+    var size = 36.0
     var action: () -> Void
     @State private var isHovered = false
 
@@ -12,10 +13,10 @@ struct CircleButton: View {
         Button(action: action) {
             Label(title, systemImage: symbol)
                 .labelStyle(.iconOnly)
-                .font(.system(size: 14, weight: .medium))
+                .font(.system(size: size < 32 ? 12 : 14, weight: .medium))
                 .foregroundStyle(isOn ? AnyShapeStyle(.background) : AnyShapeStyle(.primary))
                 .contentTransition(.symbolEffect(.replace))
-                .frame(width: 36, height: 36)
+                .frame(width: size, height: size)
                 .background(.controlFill(isOn ? .strong : isHovered ? .hovered : .control), in: .circle)
         }
         .buttonStyle(PressableButtonStyle())

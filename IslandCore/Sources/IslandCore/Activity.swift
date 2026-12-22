@@ -40,6 +40,8 @@ public struct Activity: Identifiable, Equatable, Sendable {
     public var kind: Kind
     public var title: String
     public var detail: String
+    /// A few characters for the closed island. A deadline provides its own text.
+    public var badge: String?
     /// Visible from `start` until `end`. A missing date leaves that side open.
     public var start: Date?
     public var end: Date?
@@ -48,13 +50,14 @@ public struct Activity: Identifiable, Equatable, Sendable {
     public var action: Action?
 
     public init(
-        id: String, kind: Kind, title: String, detail: String = "",
+        id: String, kind: Kind, title: String, detail: String = "", badge: String? = nil,
         start: Date? = nil, end: Date? = nil, deadline: Date? = nil, action: Action? = nil
     ) {
         self.id = id
         self.kind = kind
         self.title = title
         self.detail = detail
+        self.badge = badge
         self.start = start
         self.end = end
         self.deadline = deadline

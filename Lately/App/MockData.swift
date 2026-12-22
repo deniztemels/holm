@@ -8,6 +8,9 @@ enum MockData {
         id: "mock-timer", kind: .timerRunning, title: "Focus",
         start: .now - 600, end: .now + 900, deadline: .now + 900, action: .pauseTimer
     )
+    static let finished = Activity(
+        id: "mock-finished", kind: .timerFinished, title: "Time is up", detail: "25 min timer", action: .stopTimer
+    )
     static let event = Activity(
         id: "mock-event", kind: .eventSoon, title: "CS 300", detail: "FENS G077",
         start: .now - 60, end: .now + 1000, deadline: .now + 700, action: .join(URL(string: "https://zoom.us/j/1")!)

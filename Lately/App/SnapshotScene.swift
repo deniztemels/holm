@@ -27,6 +27,7 @@ struct SnapshotScene {
     static let away = CGPoint(x: -10_000, y: -10_000)
 
     var name: String
+    var setUp: @MainActor (IslandModel) -> Void = { _ in }
     var activities: [Activity] = []
     var state = State.closed
     /// Typed into the panel once it is open.
@@ -36,6 +37,7 @@ struct SnapshotScene {
         model.close()
         model.publish([], from: "mock")
         model.publish(activities, from: "mock")
+        setUp(model)
         switch state {
         case .closed, .peek: model.close()
         case .announcement: break
@@ -54,6 +56,11 @@ struct SnapshotScene {
         SnapshotScene(name: "agent-announcement", activities: [MockData.agent], state: .announcement),
         SnapshotScene(name: "home", activities: [MockData.event, MockData.timer, MockData.music], state: .open(.home)),
         SnapshotScene(name: "home-empty", state: .open(.home)),
+        SnapshotScene(name: "timer-new", setUp: { $0.timer.stop() }, state: .open(.timer)),
+        SnapshotScene(name: "timer-running", setUp: { $0.timer.start(minutes: 25) }, state: .open(.timer)),
+        SnapshotScene(name: "timer-paused", setUp: { $0.timer.pause() }, state: .open(.timer)),
+        SnapshotScene(name: "timer-paused-closed"),
+        SnapshotScene(name: "timer-done", setUp: { $0.timer.stop() }, activities: [MockData.finished], state: .announcement),
         SnapshotScene(name: "key-tab", activities: [MockData.event, MockData.timer, MockData.music], state: .open(.home), keys: [.tab]),
         SnapshotScene(name: "key-down", activities: [MockData.event, MockData.timer, MockData.music], state: .open(.home), keys: [.tab, .down, .down]),
         SnapshotScene(name: "key-up", activities: [MockData.event, MockData.timer, MockData.music], state: .open(.home), keys: [.tab, .down, .down, .up]),
