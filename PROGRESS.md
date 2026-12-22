@@ -218,3 +218,11 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - A holm is a small island. The app, the project, the target, the source folder and the hook for Claude Code carry the new name.
 - The bundle identifier is still `com.deniztemel.Lately`. Settings, permissions and the login item hang on it, and nobody sees it. The log and the settings of the snapshots use the same one.
 - The hook writes to `~/Library/Application Support/Holm/agents`. Nobody had it installed, so nothing is moved there.
+
+## The cover grows out of an island without music
+
+- Opened from an island that shows no cover, the player had its cover at full size and in its final place from the first frame, and the growing edge only uncovered it. It now starts as small as the page does and grows on the spring of the outline. It leaves the same way when the island closes. Only compiled, not seen.
+
+## The first swipe after a click on a tab
+
+- The page stood still and its neighbor slid across it, so their texts lay on top of each other. The view that places a page left early while a click was turning it, before it had read how far the fingers are, so it was not drawn again when they moved. It now reads that first. The cover had the same mistake. Only compiled, not seen.

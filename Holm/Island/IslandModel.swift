@@ -495,7 +495,7 @@ final class IslandModel {
         let layout = layout
         guard showsCover else {
             lastCover = nil
-            motion.move(to: layout, cover: .stays)
+            motion.move(to: layout, cover: .leaves)
             return
         }
         let isInBubble = phase == .closed && second?.kind == .music

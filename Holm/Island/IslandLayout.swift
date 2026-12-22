@@ -88,6 +88,16 @@ nonisolated struct IslandLayout: Equatable {
         return layout
     }
 
+    /// Where the cover lies while the island is only this wide. The content scales with the width, and the cover goes along.
+    func coverPlace(atWidth current: Double) -> CoverPlace {
+        let scale = (current / width).clamped(to: 0...1)
+        var place = cover
+        place.size *= scale
+        place.center *= scale
+        place.top = topInset + (cover.top - topInset) * scale
+        return place
+    }
+
     static func peek(notch: NotchGeometry?) -> IslandLayout {
         floating(width: 300, height: 60, cornerRadius: 30, coverSize: 40, coverInset: 10, notch: notch)
     }
