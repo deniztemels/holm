@@ -11,6 +11,7 @@ final class WaveformLayerView: NSView {
     ]
     private let bars = patterns.map { _ in CALayer() }
     private var isPlaying = false
+    private var tint: NSColor?
     private var isAnimated = false
 
     override init(frame: NSRect) {
@@ -27,8 +28,9 @@ final class WaveformLayerView: NSView {
         needsLayout = true
     }
 
-    func update(isPlaying: Bool, isAnimated: Bool) {
-        guard isPlaying != self.isPlaying || isAnimated != self.isAnimated else { return }
+    func update(isPlaying: Bool, color: NSColor?, isAnimated: Bool) {
+        guard isPlaying != self.isPlaying || isAnimated != self.isAnimated || color != tint else { return }
+        tint = color
         self.isPlaying = isPlaying
         self.isAnimated = isAnimated
         needsLayout = true
@@ -40,7 +42,7 @@ final class WaveformLayerView: NSView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         var color: CGColor?
-        effectiveAppearance.performAsCurrentDrawingAppearance { color = NSColor.labelColor.cgColor }
+        effectiveAppearance.performAsCurrentDrawingAppearance { color = (tint ?? .labelColor).cgColor }
         for (index, bar) in bars.enumerated() {
             let pattern = Self.patterns[index]
             bar.backgroundColor = color

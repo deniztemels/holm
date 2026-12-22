@@ -1,57 +1,77 @@
 import AppKit
 import SwiftUI
 
-/// Drives the outline with separate springs. The top edge trails the body, so the island
-/// hangs from a thin neck while opening and is pulled back up through it while closing.
+/// Drives the outline with springs that keep their speed when the target changes on the way.
 @Observable
 final class FluidMotion: NSObject {
     private(set) var width: SpringChannel
-    private(set) var topWidth: SpringChannel
     private(set) var height: SpringChannel
+    private(set) var gap: SpringChannel
+    private(set) var topRadius: SpringChannel
     private(set) var cornerRadius: SpringChannel
+    private(set) var coverSize: SpringChannel
+    private(set) var coverInset: SpringChannel
+    private(set) var coverTop: SpringChannel
+    /// In hundredths, because a channel settles at a twentieth of a point.
+    private(set) var split: SpringChannel
 
     @ObservationIgnored private var destination: IslandLayout
+    @ObservationIgnored private var closedWidth: Double
     @ObservationIgnored private var displayLink: CADisplayLink?
     @ObservationIgnored private var lastTimestamp: Double?
 
+    private static let channels: [ReferenceWritableKeyPath<FluidMotion, SpringChannel>] = [
+        \.width, \.height, \.gap, \.topRadius, \.cornerRadius, \.coverSize, \.coverInset, \.coverTop, \.split
+    ]
+
     init(layout: IslandLayout) {
         destination = layout
+        closedWidth = layout.width
         width = SpringChannel(layout.width)
-        topWidth = SpringChannel(layout.topWidth)
         height = SpringChannel(layout.height)
+        gap = SpringChannel(layout.gap)
+        topRadius = SpringChannel(layout.topRadius)
         cornerRadius = SpringChannel(layout.cornerRadius)
+        coverSize = SpringChannel(layout.cover.size)
+        coverInset = SpringChannel(layout.cover.inset)
+        coverTop = SpringChannel(layout.cover.top)
+        split = SpringChannel(layout.split * 100)
         super.init()
     }
 
     var shape: FluidIslandShape {
         FluidIslandShape(
-            width: width.value,
-            topWidth: topWidth.value,
-            height: height.value,
-            cornerRadius: roundedRadius,
-            sag: min(max(height.velocity * 0.009, -7), 12)
+            width: width.value, height: height.value, gap: max(gap.value, 0),
+            topRadius: topRadius.value, cornerRadius: cornerRadius.value, split: split.value / 100, bubbleCenter: bubbleCenter
         )
     }
 
-    /// Speed pulls the corners toward a full droplet; they relax as the island comes to rest.
-    private var roundedRadius: Double {
-        let resting = cornerRadius.value
-        let droplet = min(width.value, height.value) / 2
-        let speed = min((abs(height.velocity) + abs(width.velocity) * 0.5) / 1500, 1)
-        return resting + max(droplet - resting, 0) * speed
-    }
+    /// Measured from the closed island. Tied to the moving edge, the bubble would stick out of a growing island like an ear.
+    var bubbleCenter: Double { IslandLayout.bubbleCenter(width: closedWidth, split: split.value / 100) }
 
-    func move(to layout: IslandLayout) {
+    /// Lower edge of the island, measured from the top of the screen.
+    var bottom: Double { max(gap.value, 0) + height.value }
+
+    /// A cover that fades out stays where it is instead of crossing the text that replaces it.
+    func move(to layout: IslandLayout, movesCover: Bool) {
+        var layout = layout
+        if !movesCover { layout.cover = destination.cover }
         // A repeated request must not swap the springs of a movement in progress.
         guard layout != destination else { return }
         let isGrowing = layout.height > destination.height
+        if layout.split > 0 { closedWidth = layout.width }
         destination = layout
-        height.move(to: layout.height, spring: isGrowing ? Spring(duration: 0.46, bounce: 0.26) : Spring(duration: 0.44, bounce: 0.12))
-        width.move(to: layout.width, spring: isGrowing ? Spring(duration: 0.56, bounce: 0.2) : Spring(duration: 0.4, bounce: 0.08))
-        // The neck belongs to the big drop. On a short way it would only look like a dent.
-        let neck = layout.height > 80 ? 0.95 : 0.5
-        topWidth.move(to: layout.topWidth, spring: isGrowing ? Spring(duration: neck, bounce: 0) : Spring(duration: 0.24, bounce: 0))
-        cornerRadius.move(to: layout.cornerRadius, spring: Spring(duration: 0.45, bounce: 0))
+        let spring = IslandMotion.outline(isGrowing: isGrowing)
+        height.move(to: layout.height, spring: spring)
+        width.move(to: layout.width, spring: spring)
+        gap.move(to: layout.gap, spring: spring)
+        // On the same spring as the outline, so the cover can never run into the edge.
+        coverSize.move(to: layout.cover.size, spring: spring)
+        coverInset.move(to: layout.cover.inset, spring: spring)
+        coverTop.move(to: layout.cover.top, spring: spring)
+        split.move(to: layout.split * 100, spring: layout.split > 0 ? Spring(duration: 0.55, bounce: 0.32) : Spring(duration: 0.3, bounce: 0))
+        topRadius.move(to: layout.topRadius, spring: Spring(duration: isGrowing ? 0.3 : 0.42, bounce: 0))
+        cornerRadius.move(to: layout.cornerRadius, spring: Spring(duration: 0.42, bounce: 0))
         if IslandMotion.reduceMotion {
             finish()
         } else {
@@ -71,18 +91,12 @@ final class FluidMotion: NSObject {
         // A long stall must not make the outline jump.
         let elapsed = min(link.targetTimestamp - (lastTimestamp ?? link.timestamp), 1 / 20)
         lastTimestamp = link.targetTimestamp
-        width.advance(by: elapsed)
-        topWidth.advance(by: elapsed)
-        height.advance(by: elapsed)
-        cornerRadius.advance(by: elapsed)
-        if width.isSettled, topWidth.isSettled, height.isSettled, cornerRadius.isSettled { finish() }
+        for channel in Self.channels { self[keyPath: channel].advance(by: elapsed) }
+        if Self.channels.allSatisfy({ self[keyPath: $0].isSettled }) { finish() }
     }
 
     private func finish() {
-        width.finish()
-        topWidth.finish()
-        height.finish()
-        cornerRadius.finish()
+        for channel in Self.channels { self[keyPath: channel].finish() }
         displayLink?.invalidate()
         displayLink = nil
     }

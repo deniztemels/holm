@@ -13,7 +13,7 @@ struct CircleButton: View {
         Button(action: action) {
             Label(title, systemImage: symbol)
                 .labelStyle(.iconOnly)
-                .font(.system(size: size < 32 ? 12 : 14, weight: .medium))
+                .font(.system(size: size * 0.4, weight: .medium))
                 .foregroundStyle(isOn ? AnyShapeStyle(.background) : AnyShapeStyle(.primary))
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: size, height: size)

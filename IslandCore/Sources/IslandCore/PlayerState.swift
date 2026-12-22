@@ -20,19 +20,35 @@ public struct PlayerState: Equatable, Sendable {
     public var title: String
     public var artist: String
     public var isPlaying: Bool
+    /// In seconds. Music leaves the position out.
+    public var duration: Double?
+    public var position: Double?
 
-    public init(player: MusicPlayer, title: String, artist: String, isPlaying: Bool) {
+    public init(
+        player: MusicPlayer, title: String, artist: String, isPlaying: Bool, duration: Double? = nil, position: Double? = nil
+    ) {
         self.player = player
         self.title = title
         self.artist = artist
         self.isPlaying = isPlaying
+        self.duration = duration
+        self.position = position
     }
 
     /// Returns nothing when playback stopped or the message has no title.
     public init?(player: MusicPlayer, userInfo: [AnyHashable: Any]) {
         guard let state = userInfo["Player State"] as? String, state == "Playing" || state == "Paused",
               let title = userInfo["Name"] as? String, !title.isEmpty else { return nil }
-        self.init(player: player, title: title, artist: userInfo["Artist"] as? String ?? "", isPlaying: state == "Playing")
+        // Both players count the length in milliseconds and the position in seconds.
+        let length = (userInfo[player == .spotify ? "Duration" : "Total Time"] as? NSNumber)?.doubleValue
+        self.init(
+            player: player, title: title, artist: userInfo["Artist"] as? String ?? "", isPlaying: state == "Playing",
+            duration: length.map { $0 / 1000 }, position: (userInfo["Playback Position"] as? NSNumber)?.doubleValue
+        )
+    }
+
+    public func isSameTrack(as other: PlayerState) -> Bool {
+        player == other.player && title == other.title && artist == other.artist
     }
 
     /// Paused music needs no attention, so it is not an activity.

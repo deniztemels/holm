@@ -51,12 +51,31 @@ struct CalendarEventTests {
     @Test func allDayAndDeclinedEventsDoNotCount() {
         let events = [event("day", in: 5, isAllDay: true), event("declined", in: 5, isOff: true)]
         #expect(CalendarEvent.activities(for: events).isEmpty)
-        #expect(CalendarEvent.upcoming(in: events, at: now) == nil)
     }
 
-    @Test func upcomingIsTheNextOneThatIsNotSoon() {
-        let events = [event("later", in: 90), event("soon", in: 5), event("next", in: 40)]
-        #expect(CalendarEvent.upcoming(in: events, at: now)?.id == "next")
+    @Test func theAgendaShowsWhatIsStillAheadOnThatDay() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "Europe/Istanbul"))
+        let days = CalendarEvent.days(from: now, calendar: calendar)
+        #expect(days.count == 7)
+        #expect(days[0] <= now && now < days[1])
+        let noon = days[0] + 12 * 3600
+        func event(_ id: String, _ start: Date, hours: Double, isAllDay: Bool = false, isOff: Bool = false) -> CalendarEvent {
+            CalendarEvent(id: id, title: id, start: start, end: start + hours * 3600, isAllDay: isAllDay, isOff: isOff)
+        }
+        let events = [
+            event("late", days[0] + 23 * 3600, hours: 2),
+            event("lunch", noon, hours: 1),
+            event("over", noon - 7200, hours: 1),
+            event("declined", noon, hours: 1, isOff: true),
+            event("holiday", days[0], hours: 24, isAllDay: true)
+        ]
+        func ids(_ day: Date) -> [String] {
+            CalendarEvent.agenda(on: day, in: events, now: noon, calendar: calendar).map(\.id)
+        }
+        #expect(ids(days[0]) == ["holiday", "lunch", "late"])
+        #expect(ids(days[1]) == ["late"])
+        #expect(ids(days[2]).isEmpty)
     }
 
     @Test func placeIsOneReadableLine() {

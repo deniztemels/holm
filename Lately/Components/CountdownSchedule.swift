@@ -12,8 +12,11 @@ struct CountdownSchedule: TimelineSchedule {
         return AnyIterator {
             guard let current = next else { return nil }
             let remaining = deadline.timeIntervalSince(current)
-            if remaining <= 0 {
+            if remaining <= -1 {
                 next = nil
+            } else if remaining <= 0 {
+                // TimelineView never draws the last date of a schedule, so the end needs one more behind it.
+                next = max(current, deadline).addingTimeInterval(1)
             } else {
                 let steps = (remaining / step).rounded(.up) - 1
                 next = deadline.addingTimeInterval(-steps * step + 0.02)

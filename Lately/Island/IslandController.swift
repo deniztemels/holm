@@ -10,6 +10,8 @@ final class IslandController {
     private let panel = IslandPanel(size: IslandLayout.panelSize)
     private var monitors: [Any] = []
     private var dragWatcher = DragWatcher()
+    /// Where the bubble last was. Resting there keeps the quick look open even where that does not reach as far.
+    private var bubble = CGRect.null
     var closesOnOutsideClick = true
 
     #if DEBUG
@@ -39,6 +41,7 @@ final class IslandController {
         container.onDrop = { [weak model] in model?.drop($0) }
         panel.contentView = container
         panel.onCancel = { [weak model] in model?.close() }
+        panel.onSwipe = { [weak model] in model?.turnPage($0) }
         model.onPhaseChange = { [weak self] in self?.phaseDidChange() }
         installMonitors()
     }
@@ -127,7 +130,7 @@ final class IslandController {
         guard model.phase != .receiving else { return }
         let layout = model.layout
         let width = max(layout.width, IslandLayout.minimumTarget.width)
-        let height = max(layout.height, IslandLayout.minimumTarget.height)
+        let height = max(layout.bottom, IslandLayout.minimumTarget.height)
         let shape = CGRect(
             x: panel.frame.midX - width / 2,
             y: panel.frame.maxY - height,
@@ -135,9 +138,17 @@ final class IslandController {
             // The pointer can rest on the very top row of the screen.
             height: height + 1
         )
-        let position: HoverMachine.Pointer = if NSMouseInRect(pointer, shape, false) {
+        if model.phase == .closed || !model.pointsAtSecond { bubble = .null }
+        if layout.split > 0 {
+            let center = panel.frame.midX + IslandLayout.bubbleCenter(width: layout.width, split: layout.split)
+            let reach = IslandLayout.bubbleWidth / 2 + 4
+            bubble = CGRect(x: center - reach, y: shape.minY, width: reach * 2, height: shape.height)
+        }
+        if model.phase == .closed { model.pointsAtSecond = NSMouseInRect(pointer, bubble, false) }
+        let position: HoverMachine.Pointer = if NSMouseInRect(pointer, shape, false) || (model.phase == .closed && NSMouseInRect(pointer, bubble, false)) {
             .over
-        } else if NSMouseInRect(pointer, shape.insetBy(dx: -Self.exitMargin, dy: -Self.exitMargin), false) {
+        } else if NSMouseInRect(pointer, shape.insetBy(dx: -Self.exitMargin, dy: -Self.exitMargin), false)
+            || (model.phase == .peek && NSMouseInRect(pointer, bubble, false)) {
             .near
         } else {
             .outside

@@ -1,8 +1,11 @@
 import AppKit
+import IslandCore
 
 /// Floats above the menu bar and accepts input without activating the app.
 final class IslandPanel: NSPanel {
     var onCancel: (() -> Void)?
+    var onSwipe: ((SwipeTracker.Turn) -> Void)?
+    private var swipe = SwipeTracker()
 
     init(size: CGSize) {
         super.init(
@@ -15,6 +18,8 @@ final class IslandPanel: NSPanel {
         isOpaque = false
         backgroundColor = .clear
         hasShadow = false
+        // The island is black like the bezel in every appearance.
+        appearance = NSAppearance(named: .darkAqua)
         hidesOnDeactivate = false
         isMovable = false
         ignoresMouseEvents = true
@@ -22,6 +27,15 @@ final class IslandPanel: NSPanel {
         animationBehavior = .none
         // Leaving out .fullScreenAuxiliary keeps the island away from full-screen apps.
         collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+    }
+
+    /// Two fingers sideways turn the page wherever the pointer rests. The views still get the event for scrolling.
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .scrollWheel, event.momentumPhase.isEmpty {
+            if event.phase == .began { swipe.begin() }
+            if !event.phase.isEmpty, let turn = swipe.move(x: event.scrollingDeltaX, y: event.scrollingDeltaY) { onSwipe?(turn) }
+        }
+        super.sendEvent(event)
     }
 
     /// Command-W closes the island like any window.

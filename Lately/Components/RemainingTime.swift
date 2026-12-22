@@ -6,6 +6,11 @@ enum RemainingTime {
         max(Int((deadline.timeIntervalSince(now) / 60).rounded(.up)), 0)
     }
 
+    /// Seconds only fit beside the closed island during the last hour.
+    static func ticking(_ seconds: TimeInterval) -> String {
+        seconds > 3600 ? "\(Int((seconds / 60).rounded(.up)))m" : clock(seconds)
+    }
+
     static func compact(until deadline: Date, from now: Date) -> String {
         "\(minutes(until: deadline, from: now))m"
     }

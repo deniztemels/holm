@@ -1,0 +1,51 @@
+import Foundation
+import Testing
+@testable import IslandCore
+
+struct TrackProgressTests {
+    private let now = Date(timeIntervalSince1970: 1000)
+
+    private func song(_ title: String = "A", player: MusicPlayer = .music, plays: Bool = true, position: Double? = nil) -> PlayerState {
+        PlayerState(player: player, title: title, artist: "Band", isPlaying: plays, duration: 200, position: position)
+    }
+
+    @Test func readsLengthAndPosition() {
+        let spotify = PlayerState(player: .spotify, userInfo: [
+            "Player State": "Playing", "Name": "Song", "Duration": 251_000, "Playback Position": 26.5
+        ])
+        #expect(spotify?.duration == 251)
+        #expect(spotify?.position == 26.5)
+        let music = PlayerState(player: .music, userInfo: ["Player State": "Playing", "Name": "Song", "Total Time": 90_000])
+        #expect(music?.duration == 90)
+        #expect(music?.position == nil)
+    }
+
+    @Test func countsOnlyWhilePlayingAndStopsAtTheEnd() {
+        let playing = TrackProgress(position: 10, duration: 200, isPlaying: true, at: now)
+        #expect(playing.position(at: now + 5) == 15)
+        #expect(playing.position(at: now + 500) == 200)
+        #expect(playing.position(at: now - 5) == 10)
+        let paused = TrackProgress(position: 10, duration: 200, isPlaying: false, at: now)
+        #expect(paused.position(at: now + 5) == 10)
+    }
+
+    @Test func anUnknownPositionStaysUnknown() {
+        #expect(TrackProgress.next(after: nil, from: nil, to: song(), at: now) == nil)
+        #expect(TrackProgress.next(after: nil, from: song(player: .spotify), to: song("B"), at: now) == nil)
+        #expect(TrackProgress.next(after: nil, from: song(), to: nil, at: now) == nil)
+    }
+
+    @Test func theNextTrackStartsAtZeroAndAPauseKeepsThePosition() {
+        let first = TrackProgress.next(after: nil, from: song(), to: song("B"), at: now)
+        #expect(first?.position(at: now + 3) == 3)
+        let paused = TrackProgress.next(after: first, from: song("B"), to: song("B", plays: false), at: now + 3)
+        #expect(paused?.position(at: now + 60) == 3)
+        let reported = TrackProgress.next(after: paused, from: song("B", plays: false), to: song("B", position: 42), at: now + 60)
+        #expect(reported?.position(at: now + 61) == 43)
+    }
+
+    @Test func writesTimes() {
+        #expect(TrackProgress.clock(26.9) == "0:26")
+        #expect(TrackProgress.clock(3727) == "1:02:07")
+    }
+}

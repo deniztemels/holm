@@ -5,9 +5,24 @@ struct IslandView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            IslandGlass(motion: model.motion, isSolid: model.notch != nil && model.phase == .closed)
-            IslandContent(model: model)
-                .modifier(FluidClip(motion: model.motion))
+            IslandGlass(
+                motion: model.motion, isSolid: model.notch != nil && model.phase == .closed,
+                topInset: model.layout.topInset, tint: model.showsCover ? model.music.tint : nil
+            )
+            ZStack(alignment: .top) {
+                IslandContent(model: model)
+                    .focusSection()
+                ZStack {
+                    if model.showsPages {
+                        PageDots(model: model)
+                            .focusSection()
+                            .transition(.liquid)
+                    }
+                }
+                .animation(IslandMotion.contentIn, value: model.showsPages)
+                .modifier(AtLowerEdge(motion: model.motion))
+            }
+            .modifier(FluidClip(motion: model.motion))
             if let notch = DebugOptions.simulatedNotch {
                 // Hides what the camera housing would hide.
                 UnevenRoundedRectangle(bottomLeadingRadius: 10, bottomTrailingRadius: 10)

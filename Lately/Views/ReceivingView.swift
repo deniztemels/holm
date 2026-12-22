@@ -5,18 +5,19 @@ struct ReceivingView: View {
     var shelf: ShelfStore
 
     var body: some View {
-        HStack(spacing: 10) {
-            RowSymbol(symbol: shelf.receipt == nil ? "tray.and.arrow.down.fill" : "checkmark")
+        HStack(spacing: 12) {
+            RowSymbol(symbol: shelf.receipt == nil ? "tray.and.arrow.down.fill" : "checkmark", tint: shelf.receipt == nil ? .islandShelf : .islandBreak)
                 .contentTransition(.symbolEffect(.replace))
             Text(shelf.receipt ?? "Drop to keep on the shelf")
                 .font(.islandTitle)
                 .contentTransition(.opacity)
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 14)
+        .animation(IslandMotion.contentIn, value: shelf.receipt)
+        .padding(.horizontal, 18)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
-            RoundedRectangle(cornerRadius: 16)
+            RoundedRectangle(cornerRadius: 28)
                 .strokeBorder(.controlFill(.hovered), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
                 .padding(6)
         }

@@ -2,10 +2,17 @@ import IslandCore
 import SwiftUI
 
 /// Joins the activities, the hover state and the outline.
+///
+/// Nothing here uses `withAnimation`; the views animate the values they show. Two animated changes in one turn
+/// make SwiftUI draw the first one while the second is being written, and then the second never reaches the screen.
 @Observable
 final class IslandModel {
     private(set) var phase = HoverMachine.Phase.closed
     private(set) var screen = IslandScreen.home
+    /// The page that deeper screens lead back to.
+    private(set) var page = IslandScreen.home
+    /// Which way the content slides when the screen changes.
+    private(set) var movesForward = true
     /// Everything worth showing right now, most important first.
     private(set) var activities: [Activity] = []
     private(set) var announced: Activity?
@@ -53,7 +60,7 @@ final class IslandModel {
         shortcut.onPress = { [weak self] in self?.toggle() }
         shortcut.start()
         timer.onChange = { [weak self] in self?.publish($0, from: "timer") }
-        publish(timer.timer?.activities() ?? [], from: "timer")
+        publish(timer.activities, from: "timer")
         calendar.onChange = { [weak self] in self?.publish($0, from: "calendar") }
         calendar.start()
         agents.onChange = { [weak self] in self?.publish($0, from: "agents") }
@@ -73,15 +80,58 @@ final class IslandModel {
 
     /// The one thing the island talks about while it is not open.
     var focus: Activity? {
-        phase == .announcement ? announced ?? activities.first : activities.first
+        switch phase {
+        case .announcement: announced ?? activities.first
+        case .closed where pointsAtSecond, .peek where pointsAtSecond: second ?? activities.first
+        default: activities.first
+        }
     }
+
+    /// Sits in the bubble beside the closed island.
+    var second: Activity? { activities.count > 1 ? activities[1] : nil }
+
+    /// Resting on the bubble shows what is in it. Decided while the island is closed, because then the bubble is there.
+    @ObservationIgnored var pointsAtSecond = false
+
+    /// The most important thing without a page of its own. The player leaves it one line.
+    var homeless: Activity? {
+        activities.first { $0.kind.screen.map { !$0.isPage } ?? true }
+    }
+
+    var pages: [IslandScreen] {
+        IslandScreen.pages.filter { $0 != .calendar || preferences.shows(.calendar) }
+    }
+
+    /// What goes on behind the dot of a page.
+    func news(on page: IslandScreen) -> Activity? {
+        activities.first { $0.kind != .music && $0.kind.screen == page }
+    }
+
+    var showsPages: Bool { isOpen && screen.isPage }
+
+    var showsPlayer: Bool { music.state != nil && preferences.shows(.music) }
+
+    /// The cover is one view that travels between all sizes of the island.
+    var showsCover: Bool {
+        switch phase {
+        case .closed: activities.prefix(2).contains { $0.kind == .music }
+        case .announcement, .peek: focus?.kind == .music
+        case .receiving: false
+        case .open: screen == .home && showsPlayer
+        }
+    }
+
+    /// Another page covers the player.
+    var isCoverParked: Bool { isOpen && showsPlayer && !showsCover }
 
     var layout: IslandLayout {
         switch phase {
-        case .closed: .closed(isQuiet: activities.isEmpty, notch: notch)
-        case .announcement, .peek: .peek(notch: notch)
-        case .receiving: .receiving(notch: notch)
-        case .open: .open(contentHeight: contentHeight, notch: notch)
+        case .closed:
+            let closed = IslandLayout.closed(isQuiet: activities.isEmpty, hasSecond: second != nil, notch: notch)
+            return second?.kind == .music ? closed.withCoverInBubble : closed
+        case .announcement, .peek: return .peek(notch: notch)
+        case .receiving: return .receiving(notch: notch)
+        case .open: return .open(contentHeight: contentHeight, notch: notch)
         }
     }
 
@@ -98,6 +148,7 @@ final class IslandModel {
         case .stopTimer: timer.stop()
         case .pauseTimer: timer.pause()
         case .resumeTimer: timer.resume()
+        case .startBreak, .startFocus: timer.startNextPhase()
         case .togglePlayback: music.send(.toggle)
         }
     }
@@ -106,10 +157,10 @@ final class IslandModel {
         let now = Date.now
         let ranked = board.ranked(at: now, hiding: ActivityGroup.kinds(in: preferences.hiddenGroups))
         if ranked != activities {
-            withAnimation(IslandMotion.contentIn) { activities = ranked }
+            activities = ranked
         }
         if let activity = limiter.next(in: ranked, at: now), !isOpen, phase != .peek {
-            withAnimation(IslandMotion.contentIn) { announced = activity }
+            announced = activity
             updateHover { $0.announce(at: $1) }
         }
         moveOutline()
@@ -154,9 +205,27 @@ final class IslandModel {
         onOpenSettings?()
     }
 
-    func open(_ screen: IslandScreen = .home) {
-        withAnimation(IslandMotion.contentIn) { self.screen = screen }
+    /// Opens the page of whatever the island shows right now.
+    func open() { open(page(for: focus)) }
+
+    func openSecond() { open(page(for: second)) }
+
+    private func page(for activity: Activity?) -> IslandScreen {
+        guard let screen = activity?.kind.screen, pages.contains(screen) else { return .home }
+        return screen
+    }
+
+    func open(_ screen: IslandScreen) {
+        movesForward = screen.rawValue > self.screen.rawValue
+        self.screen = screen
+        if screen.isPage { page = screen }
         updateHover { machine, _ in machine.open() }
+    }
+
+    func turnPage(_ turn: SwipeTracker.Turn) {
+        let index = (pages.firstIndex(of: page) ?? 0) + (turn == .next ? 1 : -1)
+        guard showsPages, pages.indices.contains(index) else { return }
+        open(pages[index])
     }
 
     func close() {
@@ -183,7 +252,7 @@ final class IslandModel {
     }
 
     func drop(_ urls: [URL]) {
-        withAnimation(IslandMotion.contentIn) { shelf.add(urls) }
+        shelf.add(urls)
         if isOpen {
             open(.shelf)
         } else {
@@ -203,9 +272,12 @@ final class IslandModel {
         scheduleTick()
         guard hover.phase != phase else { return }
         if isOpen, screen == .welcome { preferences.hasSeenWelcome = true }
-        // Resting on the island always starts at the top level.
-        if hover.phase == .open, hover.closesOnExit { screen = .home }
-        withAnimation(IslandMotion.contentIn) { phase = hover.phase }
+        if hover.phase == .open, hover.closesOnExit {
+            screen = page(for: focus)
+            page = screen
+        }
+        if hover.phase == .open { music.readPosition() }
+        phase = hover.phase
         moveOutline()
         onPhaseChange?()
     }
@@ -222,6 +294,6 @@ final class IslandModel {
     }
 
     private func moveOutline() {
-        motion.move(to: layout)
+        motion.move(to: layout, movesCover: showsCover || isCoverParked)
     }
 }

@@ -1,28 +1,29 @@
 # Lately
 
-A live island at the top of your Mac. It shows the one thing that matters now and lets you act on it: join the next call, pause the timer, see that Claude Code needs you, drop a file for later.
+A live island at the top of your Mac, black like the bezel above it and glass at its lower edge. It shows the one thing that matters now and lets you act on it: join the next call, pause the timer, see that Claude Code needs you, drop a file for later.
 
 ![The closed island, a quick look and an announcement](docs/island.png)
-![The open panel over two backdrops](docs/panel.png)
-![Timer, shelf, sound and the first launch](docs/screens.png)
+![The player and a pomodoro](docs/panel.png)
+![Timer, calendar, system and shelf](docs/screens.png)
 
 The images show the real panel with sample data over a test backdrop.
 
 ## What it does
 
-- **Timer** with presets. It survives sleep and a relaunch.
-- **Next event** from Calendar, with a Join button for Zoom, Meet and Teams links.
+- **Timer** with presets, and **Pomodoro** with four rounds of focus and break. Nothing starts by itself: the island calls when a phase is over. Both survive sleep and a relaunch.
+- **Calendar**: the next seven days, and the next event ten minutes ahead with a Join button for Zoom, Meet and Teams links.
 - **Shelf** for files. Drop them on the island and drag them out later or send them with AirDrop. It keeps references, never copies, and is empty after a relaunch.
 - **Claude Code** status: working, needs you, done. It needs a small hook, see [Integrations](Integrations/README.md).
-- **Music** from Spotify and Music, with controls. Music that already plays when Lately starts shows up with the next change.
+- **Music** from Spotify and Music, with controls and a bar to jump inside the track. The cover turns over when the song changes. Music that already plays when Lately starts shows up with the next change.
 - **Sound**: volume and output device.
 - **Warnings** only when there is a problem: battery at 10% or less, processor above 90% for two minutes, disk above 95%.
 
-When several things happen at once, the most urgent one wins.
+When several things happen at once, the most urgent one gets the island and the second one splits off into a small bubble beside it.
 
 ## Use it
 
-- Rest the pointer on the island for a quick look. Click it, or press ⌥Space, to open it.
+- Rest the pointer on the island for a quick look. Click it, or press ⌥Space, to open the page of what it shows.
+- The open island has five pages: Now, Timer, Calendar, Shelf and Tools. Swipe sideways with two fingers or click a dot. The dot of the current page shows its name.
 - Tab and the arrow keys move between controls, Return presses them, Escape closes the island.
 - Settings has the shortcut, the hover behavior, opening at login and what the island may show.
 
@@ -34,7 +35,7 @@ Lately asks for nothing at launch.
 
 | Permission | Used for | Asked when |
 |---|---|---|
-| Calendar | the next event | you press Allow |
+| Calendar | your events | you press Allow |
 | Automation | music controls and album covers | you press a music button |
 
 Without them, the rest keeps working. Lately has no account and no analytics. Its only network request loads a Spotify album cover, once music control is allowed.
@@ -49,4 +50,4 @@ The logic lives in the `IslandCore` package:
 cd IslandCore && swift test
 ```
 
-A debug build with `-snapshots <folder>` takes the pictures again. `-only home,timer` limits the scenes, `-settings YES` adds the settings window.
+A debug build with `-snapshots <folder>` takes the pictures again. `-only home,timer` limits the scenes, `-backdrops light` the backdrops, `-film YES` adds the movements, `-settings YES` adds the settings window.
