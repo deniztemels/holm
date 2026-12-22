@@ -118,9 +118,7 @@ private struct ShelfModule: View {
                 Spacer(minLength: 0)
                 HStack(spacing: -10) {
                     ForEach(store.files.prefix(4), id: \.self) { url in
-                        Image(nsImage: NSWorkspace.shared.icon(forFile: url.path(percentEncoded: false)))
-                            .resizable()
-                            .frame(width: 34, height: 34)
+                        FilePicture(url: url, size: 34)
                     }
                 }
                 .accessibilityHidden(true)

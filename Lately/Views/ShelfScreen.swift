@@ -62,30 +62,6 @@ struct ShelfScreen: View {
     }
 }
 
-/// A picture of what is inside, or the icon of the file.
-struct FilePicture: View {
-    var url: URL
-    var preview: NSImage?
-    var size: Double
-
-    var body: some View {
-        Group {
-            if let preview {
-                Image(nsImage: preview)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: size, height: size)
-                    .clipShape(.rect(cornerRadius: size * 0.25, style: .continuous))
-            } else {
-                Image(nsImage: NSWorkspace.shared.icon(forFile: url.path(percentEncoded: false)))
-                    .resizable()
-                    .frame(width: size, height: size)
-            }
-        }
-        .accessibilityHidden(true)
-    }
-}
-
 /// Asks once, where it belongs. macOS follows with its own question about the folder.
 private struct ScreenshotOffer: View {
     var model: IslandModel

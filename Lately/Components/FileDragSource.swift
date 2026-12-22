@@ -30,7 +30,7 @@ final class FileDragView: NSView, NSDraggingSource {
         guard let url else { return }
         let item = NSDraggingItem(pasteboardWriter: url as NSURL)
         let point = convert(event.locationInWindow, from: nil)
-        let picture = preview ?? NSWorkspace.shared.icon(forFile: url.path(percentEncoded: false))
+        let picture = preview ?? FileIcon.image(for: url)
         let size = preview.map { image in
             let scale = 72 / max(image.size.width, image.size.height, 1)
             return CGSize(width: image.size.width * scale, height: image.size.height * scale)
