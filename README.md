@@ -16,6 +16,7 @@ The images show the real panel with sample data over a test backdrop.
 - **Shelf** for files and folders. Drop them on the island and drag them out later or send them with AirDrop. It keeps references, never copies, and is empty after a relaunch.
 - **Claude Code** status: working, needs you, done. It needs a small hook, see [Integrations](Integrations/README.md).
 - **Music** from Spotify and Music, with controls and a bar to jump inside the track. The cover turns over when the song changes. Music that already plays when Lately starts shows up with the next change.
+- **Everything else that plays**, such as YouTube in a browser: whatever macOS itself shows as Now Playing, with the same picture, bar and buttons. This needs no permission.
 - **Controls**: volume, output device, processor, memory, disk and battery on one page.
 - **Warnings** only when there is a problem: battery at 10% or less, processor above 90% for two minutes, disk above 95%.
 
@@ -38,9 +39,11 @@ Lately asks for nothing at launch.
 | Permission | Used for | Asked when |
 |---|---|---|
 | Calendar | your events | you press Allow |
-| Automation | music controls and album covers | you press a music button |
+| Automation | controls and album covers of Spotify and Music | you press a music button |
 
 Without them, the rest keeps working. Lately has no account and no analytics. Its only network request loads a Spotify album cover, once music control is allowed.
+
+Reading Now Playing from other apps relies on MediaRemote, an undocumented part of macOS. A macOS update may break it. Spotify and Music take another path and would keep working.
 
 ## Build
 
