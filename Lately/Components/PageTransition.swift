@@ -19,6 +19,8 @@ struct PageTransition: Transition {
 
     /// Where a page lies while two fingers move the pages. Zero for the current one at rest.
     static func position(of page: IslandScreen, in model: IslandModel) -> Double {
+        // A click has its own movement. The page that leaves would otherwise also run off to its place in the row.
+        guard !model.isTurningPage else { return 0 }
         guard let index = model.pages.firstIndex(of: page), let current = model.pages.firstIndex(of: model.screen) else { return 0 }
         return Double(index - current) * IslandLayout.openWidth + model.motion.page.value
     }
