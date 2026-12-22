@@ -14,6 +14,9 @@ The images show the real panel with sample data over a test backdrop.
 - **Timer** with presets, and **Pomodoro** with four rounds of focus and break. Nothing starts by itself: the island lights up when a phase is over, with a soft sound if you turn it on. Both survive sleep and a relaunch.
 - **Calendar**: the next seven days, and the next event ten minutes ahead with a Join button for Zoom, Meet and Teams links.
 - **Shelf** for files and folders. Drop them on the island and drag them out later or send them with AirDrop. It keeps references, never copies, and is empty after a relaunch.
+- **Clipboard**: the last 20 copies, a click away. Off until you turn it on, kept in memory only, and it never reads what a password manager marks as secret.
+- **Screenshots** land on the shelf and show up in the island for a moment, ready to be dragged. Off until you turn it on.
+- **Volume** in the island whenever it changes. If you like, Lately also hides the display of macOS.
 - **Claude Code** status: working, needs you, done. It needs a small hook, see [Integrations](Integrations/README.md).
 - **Music** from Spotify and Music, with controls and a bar to jump inside the track. The cover turns over when the song changes, and a small icon on it says which app plays.
 - **Everything else that plays**, such as YouTube in a browser: whatever macOS itself shows as Now Playing, with the same picture, bar and buttons. This needs no permission.
@@ -28,7 +31,7 @@ When several things happen at once, the most urgent one gets the island and the 
 - Rest the pointer on the island for a quick look. Click it, or press ⌥Space, to open the page of what it shows.
 - Swipe on the closed island with two fingers: sideways changes the track, up and down the volume.
 - Right-click the island to start or stop a timer, or to hide it for an hour. A finished timer or another urgent thing brings it back.
-- The open island has five pages: Now, Timer, Calendar, Shelf and Controls. Swipe sideways with two fingers or click a dot. The dot of the current page shows its name.
+- The open island has six pages: Now, Timer, Calendar, Shelf, Clipboard and Controls. Swipe sideways with two fingers or click a dot. The dot of the current page shows its name.
 - The slider button in the corner of Now edits that page: plus and minus add and remove, the handle on the right moves a row.
 - Tab and the arrow keys move between controls, Return presses them, Escape closes the island.
 - Settings has the shortcut, the hover behavior, opening at login, the screen, full-screen apps, the sound and what the island may show.
@@ -43,6 +46,9 @@ Lately asks for nothing at launch.
 |---|---|---|
 | Calendar | your events | you press Allow |
 | Automation | the buttons of Spotify and Music | you press a music button |
+| Accessibility | taking the volume keys, so macOS does not show its own display | you turn on "Hide the volume display of macOS" |
+| The folder of your screenshots | noticing new ones | you turn on screenshots |
+| Paste from other apps | keeping what you copy, if your macOS asks about it | you turn on the clipboard |
 
 Without them, the rest keeps working. Lately has no account and no analytics. Its only network request loads a Spotify album cover, once music control is allowed. Before that, the cover comes from macOS.
 
