@@ -1,19 +1,19 @@
 # Lately
 
-Your latest downloads and screenshots, one click away in the macOS menu bar.
+A Dynamic Island for the Mac. It keeps music, controls and system status in one place at the top of the screen.
 
-> Early development. Right now the app only shows a menu bar icon.
+> Design prototype. Everything in the island is mock data; no control changes the Mac yet.
 
-## Planned for the first release
+![Idle state and announcements](docs/events.png)
+![Expanded panel and detail views](docs/panels.png)
 
-- Panel with the 10 latest downloads and recent screenshots
-- Drag files straight into other apps; the original stays in place
-- Open, copy, reveal in Finder, or move to Trash
-- Search by file name
-- Global keyboard shortcut and arrow key navigation
-- Quick Look with Space
-- Multiple selection
-- Pinned files
+These images use a flat stand-in for Liquid Glass, which cannot be rendered offscreen.
+
+## Try it
+
+- Click the island to open it. Click outside or press Escape to close it.
+- Click a tile, the gauges or the files to see details.
+- Use the menu bar icon to play the demo or trigger a single announcement.
 
 ## Requirements
 
