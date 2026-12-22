@@ -7,6 +7,26 @@ final class IslandController {
     private var monitors: [Any] = []
     var closesOnOutsideClick = true
 
+    #if DEBUG
+    /// Replaces the real pointer, so pictures do not depend on where the mouse rests.
+    var simulatedPointer: CGPoint? {
+        didSet { updateHitTesting() }
+    }
+    var isKey: Bool { panel.isKeyWindow }
+    var appearance: NSAppearance? {
+        get { panel.appearance }
+        set { panel.appearance = newValue }
+    }
+    #endif
+
+    private var pointer: CGPoint {
+        #if DEBUG
+        simulatedPointer ?? NSEvent.mouseLocation
+        #else
+        NSEvent.mouseLocation
+        #endif
+    }
+
     init(model: IslandModel) {
         self.model = model
         let hostingView = IslandHostingView(rootView: IslandView(model: model))
@@ -64,7 +84,7 @@ final class IslandController {
             // The pointer can rest on the very top row of the screen.
             height: layout.height + 1
         )
-        let isInside = NSMouseInRect(NSEvent.mouseLocation, frame, false)
+        let isInside = NSMouseInRect(pointer, frame, false)
         if panel.ignoresMouseEvents == isInside { panel.ignoresMouseEvents = !isInside }
         if model.isHovering != isInside { model.isHovering = isInside }
     }
