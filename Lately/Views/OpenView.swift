@@ -13,7 +13,8 @@ struct OpenView: View {
                 case .home: HomeView(model: model)
                 case .timer: TimerScreen(store: model.timer)
                 case .calendar: CalendarScreen(store: model.calendar)
-                case .shelf: ShelfScreen(store: model.shelf)
+                case .shelf: ShelfScreen(model: model)
+                case .clipboard: ClipboardScreen(model: model)
                 case .controls: ControlsScreen(model: model)
                 case .edit: deeper { EditScreen(preferences: model.preferences) }
                 case .welcome: WelcomeCard(model: model)

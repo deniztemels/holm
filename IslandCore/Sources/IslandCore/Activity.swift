@@ -17,6 +17,7 @@ public struct Activity: Identifiable, Equatable, Sendable {
         // Short notices. They are shown once and never take a place among the others.
         case powerConnected
         case outputConnected
+        case screenshotTaken
 
         public var priority: Int { rawValue }
 
@@ -27,7 +28,7 @@ public struct Activity: Identifiable, Equatable, Sendable {
         public var isAnnounced: Bool {
             switch self {
             case .agentWaiting, .timerFinished, .eventSoon, .batteryCritical, .systemStrained, .agentFinished: true
-            case .timerRunning, .breakRunning, .agentRunning, .music, .powerConnected, .outputConnected: false
+            case .timerRunning, .breakRunning, .agentRunning, .music, .powerConnected, .outputConnected, .screenshotTaken: false
             }
         }
 
@@ -39,7 +40,7 @@ public struct Activity: Identifiable, Equatable, Sendable {
             }
         }
 
-        public var isNotice: Bool { self == .powerConnected || self == .outputConnected }
+        public var isNotice: Bool { self == .powerConnected || self == .outputConnected || self == .screenshotTaken }
 
         /// These wait for an answer, so they are announced every time.
         public var ignoresRepeatLimit: Bool { self == .agentWaiting || self == .timerFinished }

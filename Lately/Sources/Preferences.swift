@@ -48,6 +48,14 @@ final class Preferences {
             onChange?()
         }
     }
+    /// What was copied is kept for a while.
+    var keepsClipboard: Bool {
+        didSet { defaults.set(keepsClipboard, forKey: Key.keepsClipboard) }
+    }
+    /// New screenshots turn up on the shelf.
+    var collectsScreenshots: Bool {
+        didSet { defaults.set(collectsScreenshots, forKey: Key.collectsScreenshots) }
+    }
     /// A soft sound when a timer or a phase is over.
     var playsSound: Bool {
         didSet { defaults.set(playsSound, forKey: Key.playsSound) }
@@ -70,6 +78,8 @@ final class Preferences {
         static let usesGestures = "usesGestures"
         static let playsSound = "playsSound"
         static let showsVolume = "showsVolume"
+        static let keepsClipboard = "keepsClipboard"
+        static let collectsScreenshots = "collectsScreenshots"
         static let hidesSystemVolume = "hidesSystemVolume"
         static let home = "nowPage"
         static let hasSeenWelcome = "hasSeenWelcome"
@@ -86,6 +96,8 @@ final class Preferences {
         playsSound = defaults.bool(forKey: Key.playsSound)
         showsVolume = defaults.object(forKey: Key.showsVolume) as? Bool ?? true
         hidesSystemVolume = defaults.bool(forKey: Key.hidesSystemVolume)
+        keepsClipboard = defaults.bool(forKey: Key.keepsClipboard)
+        collectsScreenshots = defaults.bool(forKey: Key.collectsScreenshots)
         hasSeenWelcome = defaults.bool(forKey: Key.hasSeenWelcome)
     }
 

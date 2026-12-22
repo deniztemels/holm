@@ -30,6 +30,8 @@ final class IslandModel {
     let timer: TimerStore
     let calendar: CalendarStore
     let shelf = ShelfStore()
+    let clipboard: ClipboardStore
+    let screenshots: ScreenshotStore
     let audio: AudioStore
     let system: SystemStore
     let music: MusicStore
@@ -70,7 +72,8 @@ final class IslandModel {
     init(
         timer: TimerStore = TimerStore(), calendar: CalendarStore = CalendarStore(), agents: AgentStore = AgentStore(),
         audio: AudioStore = AudioStore(), system: SystemStore = SystemStore(),
-        music: MusicStore = MusicStore(), preferences: Preferences = Preferences(), shortcut: ShortcutStore = ShortcutStore()
+        music: MusicStore = MusicStore(), preferences: Preferences = Preferences(), shortcut: ShortcutStore = ShortcutStore(),
+        clipboard: ClipboardStore = ClipboardStore(), screenshots: ScreenshotStore = ScreenshotStore()
     ) {
         self.timer = timer
         self.calendar = calendar
@@ -80,6 +83,8 @@ final class IslandModel {
         self.music = music
         self.preferences = preferences
         self.shortcut = shortcut
+        self.clipboard = clipboard
+        self.screenshots = screenshots
         hover.hoverAction = preferences.hoverAction
         preferences.onChange = { [weak self] in self?.applyPreferences() }
         shortcut.onPress = { [weak self] in self?.toggle() }
@@ -108,7 +113,30 @@ final class IslandModel {
             shine(Glow(color: Color(nsColor: color), strength: 0.12))
         }
         music.start()
+        if preferences.keepsClipboard { clipboard.resume() }
+        screenshots.onNew = { [weak self] url in Task { await self?.collect(url) } }
+        if preferences.collectsScreenshots { screenshots.start() }
         refreshAfterClockChanges()
+    }
+
+    // MARK: What the user turns on
+
+    func keepClipboard(_ isOn: Bool) {
+        preferences.keepsClipboard = isOn
+        isOn ? clipboard.turnOn() : clipboard.turnOff()
+    }
+
+    func collectScreenshots(_ isOn: Bool) {
+        preferences.collectsScreenshots = isOn
+        isOn ? screenshots.start() : screenshots.stop()
+    }
+
+    private func collect(_ url: URL) async {
+        guard await shelf.addScreenshot(url) else { return }
+        notify(
+            Activity(id: "screenshot-\(url.lastPathComponent)", kind: .screenshotTaken, title: "Screenshot", detail: "Drag it from here"),
+            for: HoverMachine.screenshotDuration
+        )
     }
 
     var isOpen: Bool { phase == .open }
@@ -220,11 +248,13 @@ final class IslandModel {
     }
 
     /// Shows what was connected, unless the island already has something to say.
-    func notify(_ notice: Activity) {
+    func notify(_ notice: Activity, for duration: Double = HoverMachine.noticeDuration) {
         guard !isHidden, preferences.shows(ActivityGroup(notice.kind)) else { return }
         guard phase == .closed || (phase == .announcement && announced?.kind.isNotice == true) else { return }
         announced = notice
-        updateHover { $0.announce(at: $1, for: HoverMachine.noticeDuration) }
+        updateHover { $0.announce(at: $1, for: duration) }
+        // A screenshot has its own flash.
+        guard notice.kind != .screenshotTaken else { return }
         shine(Glow(color: notice.kind.tint, strength: 0.3))
     }
 

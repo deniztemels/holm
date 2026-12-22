@@ -21,6 +21,7 @@ extension Activity.Kind {
         case .music: "music.note"
         case .powerConnected: "bolt.fill"
         case .outputConnected: "headphones"
+        case .screenshotTaken: "photo"
         }
     }
 
@@ -35,6 +36,7 @@ extension Activity.Kind {
         case .music: .primary
         case .powerConnected: .islandBreak
         case .outputConnected: .islandSound
+        case .screenshotTaken: .islandShelf
         }
     }
 
@@ -55,6 +57,7 @@ extension Activity.Kind {
         case .music: "Music"
         case .powerConnected: "Charger"
         case .outputConnected: "Sound output"
+        case .screenshotTaken: "Screenshots"
         }
     }
 }

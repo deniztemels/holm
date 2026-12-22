@@ -10,6 +10,7 @@ extension Color {
     static let islandSecondary = Color.white.opacity(0.7)
     static let islandAgent = Color(red: 0.73, green: 0.61, blue: 1)
     static let islandShelf = Color(red: 0.4, green: 0.74, blue: 1)
+    static let islandClipboard = Color(red: 0.42, green: 0.86, blue: 0.86)
     static let islandSound = Color(red: 1, green: 0.45, blue: 0.66)
     static let islandWarning = Color(red: 1, green: 0.85, blue: 0.3)
 

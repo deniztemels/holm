@@ -28,6 +28,8 @@ public struct HoverMachine: Equatable, Sendable {
     public static let exitDelay = 0.25
     public static let announcementDuration = 4.0
     public static let noticeDuration = 2.4
+    /// Long enough to reach for a new screenshot and drag it away.
+    public static let screenshotDuration = 5.0
     /// How long the result of a drop stays visible.
     public static let receiptDuration = 1.6
 
