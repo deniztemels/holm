@@ -54,7 +54,7 @@ final class IslandModel {
     @ObservationIgnored private var limiter = AnnouncementLimiter()
     /// Remembered for every screen, so the outline sets off for the right size at once.
     @ObservationIgnored private var contentHeights: [IslandScreen: Double] = [:]
-    @ObservationIgnored private var coverTop = IslandLayout.openPadding
+    @ObservationIgnored private var coverTop = IslandLayout.coverInset
     @ObservationIgnored private var lastCover: (phase: HoverMachine.Phase, place: IslandLayout.CoverPlace)?
     /// Only a change between pages slides. Opening and closing fade.
     @ObservationIgnored private(set) var isTurningPage = false

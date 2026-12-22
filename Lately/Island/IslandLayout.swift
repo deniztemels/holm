@@ -45,14 +45,17 @@ nonisolated struct IslandLayout: Equatable {
     /// Width and corners of an expanded Live Activity on the largest iPhone.
     static let openWidth = 408.0
     static let openRadius = 44.0
-    static let openPadding = 22.0
+    static let openPadding = 16.0
+    /// The cover stands a little deeper in the corner than the cards.
+    static let coverInset = 22.0
+    static let cardSpacing = 10.0
     static let openCover = 72.0
     static let floatingGap = 8.0
     /// The closed island can always be found here, even while it is empty.
     static let minimumTarget = CGSize(width: 104, height: 30)
 
     /// Room for the page dots below the content.
-    static let pagePadding = 52.0
+    static let pagePadding = 48.0
 
     var topRadius: Double { gap > 0 ? cornerRadius : -flare }
     var bottom: Double { gap + height }
@@ -92,7 +95,7 @@ nonisolated struct IslandLayout: Equatable {
         let room = panelSize.height - floatingGap - 20
         return floating(
             width: openWidth, height: min(contentHeight, room - (notch?.height ?? 0)), cornerRadius: openRadius,
-            coverSize: openCover, coverInset: openPadding, coverTop: coverTop, notch: notch
+            coverSize: openCover, coverInset: coverInset, coverTop: coverTop, notch: notch
         )
     }
 

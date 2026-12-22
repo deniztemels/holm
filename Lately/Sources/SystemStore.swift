@@ -7,6 +7,10 @@ import IslandCore
 final class SystemStore {
     private(set) var battery: BatteryState?
     private(set) var reading = SystemReading(processor: 0, memory: 0, disk: 0)
+    /// Oldest first.
+    private(set) var processorHistory: [Double] = []
+    /// In bytes.
+    private(set) var diskFree: Int64?
 
     /// Pages overlap while they slide, so everyone who looks is counted.
     private var watchers = 0 {
@@ -40,6 +44,8 @@ final class SystemStore {
     func show(_ reading: SystemReading, battery: BatteryState?) {
         self.reading = reading
         self.battery = battery
+        processorHistory = [0.12, 0.2, 0.16, 0.42, 0.3, 0.55, 0.38, 0.22, reading.processor]
+        diskFree = 52_000_000_000
     }
     #endif
 
@@ -59,11 +65,17 @@ final class SystemStore {
         var next = reading
         if let ticks = Self.processorTicks() {
             // Two readings right after each other say nothing about the load.
-            if let lastTicks, ticks.total > lastTicks.total { next.processor = ticks.load(since: lastTicks) }
+            if let lastTicks, ticks.total > lastTicks.total {
+                next.processor = ticks.load(since: lastTicks)
+                processorHistory = Array((processorHistory + [next.processor]).suffix(20))
+            }
             lastTicks = ticks
         }
         next.memory = Self.memoryUse() ?? next.memory
-        next.disk = Self.diskUse() ?? next.disk
+        if let disk = Self.disk() {
+            next.disk = 1 - Double(disk.free) / Double(disk.total)
+            if diskFree != disk.free { diskFree = disk.free }
+        }
         if next != reading { reading = next }
         publish(processorIsStrained: watch.isStrained(by: next.processor, at: .now))
     }
@@ -139,11 +151,11 @@ final class SystemStore {
         return Double(pages) * Double(getpagesize()) / Double(ProcessInfo.processInfo.physicalMemory)
     }
 
-    private static func diskUse() -> Double? {
+    private static func disk() -> (free: Int64, total: Int)? {
         let keys: Set<URLResourceKey> = [.volumeTotalCapacityKey, .volumeAvailableCapacityForImportantUsageKey]
         guard let values = try? URL(filePath: "/").resourceValues(forKeys: keys),
               let total = values.volumeTotalCapacity, total > 0,
               let available = values.volumeAvailableCapacityForImportantUsage else { return nil }
-        return 1 - Double(available) / Double(total)
+        return (available, total)
     }
 }
