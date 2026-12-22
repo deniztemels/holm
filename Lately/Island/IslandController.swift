@@ -52,6 +52,15 @@ final class IslandController {
         panel.onCancel = { [weak model] in model?.close() }
         panel.onSwipe = { [weak model] in model?.turnPage($0) }
         panel.turnsPages = { [weak model] in model?.isOpen ?? true }
+        panel.pagesFollow = { [weak model] in model?.showsPages == true && !IslandMotion.reduceMotion }
+        panel.onPageDrag = { [weak model] step in
+            switch step {
+            case .begin: model?.beginSwipe()
+            case .move(let translation): model?.moveSwipe(by: translation)
+            case .end(let turn, let velocity): model?.endSwipe(turn, velocity: velocity)
+            }
+        }
+        panel.onClosedPull = { [weak model] in model?.pullClosed(by: $0) }
         panel.onClosedGesture = { [weak model] in model?.perform($0) }
         // Here and not in a button, because the island opens for a quick look before most clicks arrive.
         panel.onPress = { [weak model] isPressed in

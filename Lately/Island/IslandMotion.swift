@@ -6,6 +6,9 @@ enum IslandMotion {
         isGrowing ? Spring(duration: 0.48, bounce: 0.24) : Spring(duration: 0.42, bounce: 0.12)
     }
 
+    /// A page that was let go. Continues with the speed of the fingers.
+    static let paging = Spring(duration: 0.4, bounce: 0.1)
+
     static func morph(isGrowing: Bool) -> Animation {
         reduceMotion ? .easeInOut(duration: 0.15) : .spring(outline(isGrowing: isGrowing))
     }

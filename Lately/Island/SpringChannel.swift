@@ -7,8 +7,9 @@ struct SpringChannel {
     private(set) var target: Double
     private var spring = Spring()
 
-    init(_ value: Double) {
+    init(_ value: Double, velocity: Double = 0) {
         self.value = value
+        self.velocity = velocity
         target = value
     }
 

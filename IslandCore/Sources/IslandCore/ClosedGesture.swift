@@ -16,6 +16,9 @@ public struct ClosedGesture: Sendable {
     private var vertical = 0.0
     private var isDone = false
 
+    /// How far the island is pulled sideways. Lets go as soon as the track changes.
+    public var pull: Double { axis == .horizontal && !isDone ? horizontal : 0 }
+
     public init() {}
 
     public mutating func begin() { self = ClosedGesture() }

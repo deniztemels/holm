@@ -31,7 +31,7 @@ When several things happen at once, the most urgent one gets the island and the 
 - Rest the pointer on the island for a quick look. Click it, or press ⌥Space, to open the page of what it shows.
 - Swipe on the closed island with two fingers: sideways changes the track, up and down the volume.
 - Right-click the island to start or stop a timer, or to hide it for an hour. A finished timer or another urgent thing brings it back.
-- The open island has six pages: Now, Timer, Calendar, Shelf, Clipboard and Controls. Swipe sideways with two fingers or click a dot. The dot of the current page shows its name.
+- The open island has six pages: Now, Timer, Calendar, Shelf, Clipboard and Controls. Two fingers sideways move them, or click a dot. The dot of the current page shows its name.
 - The slider button in the corner of Now edits that page: plus and minus add and remove, the handle on the right moves a row.
 - Tab and the arrow keys move between controls, Return presses them, Escape closes the island.
 - Settings has the shortcut, the hover behavior, opening at login, the screen, full-screen apps, the sound and what the island may show.

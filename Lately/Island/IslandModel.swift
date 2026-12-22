@@ -87,6 +87,7 @@ final class IslandModel {
         self.screenshots = screenshots
         hover.hoverAction = preferences.hoverAction
         preferences.onChange = { [weak self] in self?.applyPreferences() }
+        motion.onSettle = { [weak self] in self?.swipeDidSettle() }
         shortcut.onPress = { [weak self] in self?.toggle() }
         shortcut.start()
         timer.onChange = { [weak self] in self?.publish($0, from: "timer") }
@@ -186,7 +187,7 @@ final class IslandModel {
         case .closed: activities.prefix(2).contains { $0.kind == .music }
         case .announcement, .peek: focus?.kind == .music && !showsLevel
         case .receiving: false
-        case .open: screen == .home && showsPlayer
+        case .open: mounted.contains(.home) && showsPlayer
         }
     }
 
@@ -341,6 +342,10 @@ final class IslandModel {
 
     func open(_ screen: IslandScreen) {
         unhide()
+        if isSwiping {
+            motion.dropPage()
+            abandonSwipe()
+        }
         // Going on from the introduction ends it as much as closing it does.
         if isOpen, self.screen == .welcome, screen != .welcome { preferences.hasSeenWelcome = true }
         isTurningPage = isOpen
@@ -352,11 +357,94 @@ final class IslandModel {
         moveOutline()
     }
 
-    func turnPage(_ turn: SwipeTracker.Turn) {
+    // MARK: Two fingers on the open island
+
+    /// Pages that are beside the current one while fingers move them, until everything rests again.
+    private var neighbors: Set<IslandScreen> = []
+    private(set) var isSwiping = false
+    @ObservationIgnored private var swipeStart = 0.0
+
+    var mounted: [IslandScreen] {
+        neighbors.isEmpty ? [screen] : neighbors.union([screen]).sorted { $0.rawValue < $1.rawValue }
+    }
+
+    private func page(_ turn: SwipeTracker.Turn) -> IslandScreen? {
         let index = (pages.firstIndex(of: page) ?? 0) + (turn == .next ? 1 : -1)
-        guard showsPages, pages.indices.contains(index) else { return }
+        return pages.indices.contains(index) ? pages[index] : nil
+    }
+
+    func beginSwipe() {
+        guard showsPages else { return }
+        isSwiping = true
+        isTurningPage = false
+        // A page that is still on its way is caught where it is.
+        swipeStart = motion.page.value
+        moveSwipe(by: 0)
+    }
+
+    func moveSwipe(by translation: Double) {
+        guard isSwiping, isOpen else { return }
+        let width = IslandLayout.openWidth
+        var offset = swipeStart + translation
+        let neighbor = offset == 0 ? nil : page(offset < 0 ? .next : .previous)
+        offset = neighbor == nil ? PageDrag.resisted(offset, limit: 56) : min(max(offset, -width), width)
+        if let neighbor, !neighbors.contains(neighbor) {
+            neighbors.insert(neighbor)
+            // The cover may have come with it.
+            moveOutline()
+        }
+        let own = openHeight(of: screen) ?? motion.height.value
+        let other = neighbor.flatMap(openHeight) ?? own
+        motion.drag(page: offset, height: own + (other - own) * abs(offset) / width)
+    }
+
+    func endSwipe(_ turn: SwipeTracker.Turn?, velocity: Double) {
+        guard isSwiping, isOpen else { return }
+        guard let turn, let next = page(turn) else {
+            motion.release(shift: 0, velocity: page(velocity < 0 ? .next : .previous) == nil ? 0 : velocity)
+            return
+        }
         Haptics.turn()
-        open(pages[index])
+        neighbors.insert(screen)
+        neighbors.remove(next)
+        movesForward = turn == .next
+        screen = next
+        page = next
+        moveOutline()
+        motion.release(shift: turn == .next ? IslandLayout.openWidth : -IslandLayout.openWidth, velocity: velocity)
+    }
+
+    private func swipeDidSettle() {
+        guard isSwiping else { return }
+        isSwiping = false
+        neighbors = []
+        moveOutline()
+    }
+
+    private func openHeight(of screen: IslandScreen) -> Double? {
+        contentHeights[screen].map { IslandLayout.open(contentHeight: $0, coverTop: coverTop, notch: notch).height }
+    }
+
+    /// Something else decides from here, such as a click on a dot.
+    private func abandonSwipe() {
+        guard isSwiping else { return }
+        // The cover of a page that was only beside this one must not fly across it.
+        if screen != .home { lastCover = nil }
+        isSwiping = false
+        neighbors = []
+    }
+
+    func pullClosed(by distance: Double) {
+        // Letting go always counts, even if the island opened in the meantime.
+        guard distance != 0 else { return motion.letGoOfPull() }
+        guard preferences.usesGestures, !isOpen, phase != .receiving, preferences.shows(.music), music.canSkip, !IslandMotion.reduceMotion else { return }
+        motion.pull(to: PageDrag.resisted(distance, limit: 24))
+    }
+
+    func turnPage(_ turn: SwipeTracker.Turn) {
+        guard showsPages, let next = page(turn) else { return }
+        Haptics.turn()
+        open(next)
     }
 
     // MARK: Two fingers on the closed island
@@ -459,6 +547,7 @@ final class IslandModel {
         }
         if hover.phase == .open { music.readPosition() }
         isTurningPage = false
+        abandonSwipe()
         phase = hover.phase
         moveOutline()
         onPhaseChange?()

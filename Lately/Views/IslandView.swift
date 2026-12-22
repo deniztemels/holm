@@ -34,6 +34,7 @@ struct IslandView: View {
                     .allowsHitTesting(false)
             }
         }
+        .modifier(Pulled(motion: model.motion))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .ignoresSafeArea()
         // The interface is English only, so numbers follow the same convention.
@@ -41,5 +42,14 @@ struct IslandView: View {
         #if DEBUG
         .transformEnvironment(\._colorSchemeContrast) { if DebugOptions.hasHighContrast { $0 = .increased } }
         #endif
+    }
+}
+
+/// The outline grows by the pull, so half of it to the side leaves the other end where it was.
+private struct Pulled: ViewModifier {
+    var motion: FluidMotion
+
+    func body(content: Content) -> some View {
+        content.offset(x: motion.pull.value / 2)
     }
 }

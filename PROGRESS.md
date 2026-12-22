@@ -170,3 +170,14 @@ Lately was in use while this was written, so the app itself was never started. V
 - the Accessibility question, the question about the folder, and whether macOS asks about the clipboard
 - a real screenshot, and dragging one out of the island. The folder and the clipboard were tried with a folder and a pasteboard of their own.
 - the link to the clipboard setting in System Settings
+
+## Pages that follow the fingers
+
+- The page moves with two fingers and its neighbor comes along. A quarter of a page or a quick flick turns it, and everything less goes back. Beyond the last page it gives way less and less.
+- The height of the island follows as well: at every point it lies between the two pages.
+- Letting go never moves anything. The new page takes over the offset, one page further, and the spring starts with the speed of the fingers.
+- Only the pages on their way are in the view tree. At rest it is one, as before.
+- Sideways movements over the open island belong to the pages, so they no longer change a slider below the pointer. Up and down still does.
+- With Reduce Motion a swipe turns the page at the end, as before.
+- The closed island stretches a little toward the side to which a track is skipped.
+- Drags were played offscreen and measured: a turn, a return, the last page, two flicks in a row, a click on a dot and closing in the middle. Letting go moved nothing. Not seen: real fingers on a real trackpad, and scrolling inside of a page.
