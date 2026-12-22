@@ -92,7 +92,7 @@ final class IslandController {
 
     private func phaseDidChange() {
         updateHitTesting()
-        if model.isOpen, !DebugOptions.staysInactive {
+        if model.wantsKeyboard, !DebugOptions.staysInactive {
             panel.makeKey()
         } else if !model.isOpen {
             panel.returnKeyboard()

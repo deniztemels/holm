@@ -49,6 +49,14 @@ struct SnapshotScene {
     }
 
     static let all: [SnapshotScene] = [
+        SnapshotScene(name: "welcome", state: .open(.welcome)),
+        SnapshotScene(name: "welcome-no-shortcut", setUp: { $0.shortcut.show(.usedByMacOS) }, state: .open(.welcome)),
+        SnapshotScene(name: "hover-open", setUp: { $0.preferences.hoverAction = .open }, activities: [MockData.timer], state: .peek),
+        SnapshotScene(name: "hidden-timer", setUp: { model in
+            model.preferences.hoverAction = .peek
+            model.preferences.setShows(false, .timer)
+        }, activities: [MockData.timer], state: .open(.home)),
+        SnapshotScene(name: "shown-timer", setUp: { $0.preferences.setShows(true, .timer) }, activities: [MockData.timer], state: .open(.home)),
         SnapshotScene(name: "quiet"),
         SnapshotScene(name: "quiet-peek", state: .peek),
         SnapshotScene(name: "timer", activities: [MockData.timer, MockData.music]),

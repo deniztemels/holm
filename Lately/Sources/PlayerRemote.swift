@@ -8,6 +8,10 @@ nonisolated enum PlayerRemote {
         case toggle, next, previous
     }
 
+    enum Permission {
+        case allowed, denied, notAsked, notRunning
+    }
+
     enum Failure: Error {
         case notRunning, notAllowed, other
     }
@@ -31,7 +35,7 @@ nonisolated enum PlayerRemote {
 
     /// Never asks for permission.
     @concurrent static func artwork(of player: MusicPlayer) async -> Data? {
-        guard isAllowed(player) else { return nil }
+        guard currentPermission(for: player) == .allowed else { return nil }
         let track = property("pTrk", of: .null())
         switch player {
         case .spotify:
@@ -47,9 +51,19 @@ nonisolated enum PlayerRemote {
         }
     }
 
-    private static func isAllowed(_ player: MusicPlayer) -> Bool {
-        guard let target = target(for: player), let descriptor = target.aeDesc else { return false }
-        return AEDeterminePermissionToAutomateTarget(descriptor, typeWildCard, typeWildCard, false) == noErr
+    /// Never asks either. macOS only knows the answer while the player runs.
+    @concurrent static func permission(for player: MusicPlayer) async -> Permission {
+        currentPermission(for: player)
+    }
+
+    private static func currentPermission(for player: MusicPlayer) -> Permission {
+        guard let target = target(for: player), let descriptor = target.aeDesc else { return .notRunning }
+        return switch Int(AEDeterminePermissionToAutomateTarget(descriptor, typeWildCard, typeWildCard, false)) {
+        case Int(noErr): .allowed
+        case Int(errAEEventNotPermitted): .denied
+        case Int(procNotFound): .notRunning
+        default: .notAsked
+        }
     }
 
     // MARK: Apple events

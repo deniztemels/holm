@@ -19,11 +19,14 @@ final class IslandModel {
     let audio: AudioStore
     let system: SystemStore
     let music: MusicStore
+    let preferences: Preferences
+    let shortcut: ShortcutStore
 
     @ObservationIgnored private let agents: AgentStore
 
     @ObservationIgnored let motion = FluidMotion(layout: .closed(isQuiet: true, notch: nil))
     @ObservationIgnored var onPhaseChange: (() -> Void)?
+    @ObservationIgnored var onOpenSettings: (() -> Void)?
     @ObservationIgnored private var hover = HoverMachine()
     @ObservationIgnored private var board = ActivityBoard()
     @ObservationIgnored private var limiter = AnnouncementLimiter()
@@ -35,7 +38,7 @@ final class IslandModel {
     init(
         timer: TimerStore = TimerStore(), calendar: CalendarStore = CalendarStore(), agents: AgentStore = AgentStore(),
         audio: AudioStore = AudioStore(), system: SystemStore = SystemStore(),
-        music: MusicStore = MusicStore()
+        music: MusicStore = MusicStore(), preferences: Preferences = Preferences(), shortcut: ShortcutStore = ShortcutStore()
     ) {
         self.timer = timer
         self.calendar = calendar
@@ -43,6 +46,12 @@ final class IslandModel {
         self.audio = audio
         self.system = system
         self.music = music
+        self.preferences = preferences
+        self.shortcut = shortcut
+        hover.hoverAction = preferences.hoverAction
+        preferences.onChange = { [weak self] in self?.applyPreferences() }
+        shortcut.onPress = { [weak self] in self?.toggle() }
+        shortcut.start()
         timer.onChange = { [weak self] in self?.publish($0, from: "timer") }
         publish(timer.timer?.activities() ?? [], from: "timer")
         calendar.onChange = { [weak self] in self?.publish($0, from: "calendar") }
@@ -58,6 +67,9 @@ final class IslandModel {
     }
 
     var isOpen: Bool { phase == .open }
+
+    /// Typing stays with the other app while the panel is only open because of the pointer.
+    var wantsKeyboard: Bool { isOpen && !hover.closesOnExit }
 
     /// The one thing the island talks about while it is not open.
     var focus: Activity? {
@@ -92,7 +104,7 @@ final class IslandModel {
 
     private func refresh() {
         let now = Date.now
-        let ranked = board.ranked(at: now)
+        let ranked = board.ranked(at: now, hiding: ActivityGroup.kinds(in: preferences.hiddenGroups))
         if ranked != activities {
             withAnimation(IslandMotion.contentIn) { activities = ranked }
         }
@@ -124,7 +136,23 @@ final class IslandModel {
         }
     }
 
+    private func applyPreferences() {
+        hover.hoverAction = preferences.hoverAction
+        refresh()
+    }
+
     // MARK: Opening and closing
+
+    /// The first launch explains itself once.
+    func welcome() {
+        guard !preferences.hasSeenWelcome else { return }
+        open(.welcome)
+    }
+
+    func openSettings() {
+        close()
+        onOpenSettings?()
+    }
 
     func open(_ screen: IslandScreen = .home) {
         withAnimation(IslandMotion.contentIn) { self.screen = screen }
@@ -174,6 +202,9 @@ final class IslandModel {
         change(&hover, ProcessInfo.processInfo.systemUptime)
         scheduleTick()
         guard hover.phase != phase else { return }
+        if isOpen, screen == .welcome { preferences.hasSeenWelcome = true }
+        // Resting on the island always starts at the top level.
+        if hover.phase == .open, hover.closesOnExit { screen = .home }
         withAnimation(IslandMotion.contentIn) { phase = hover.phase }
         moveOutline()
         onPhaseChange?()

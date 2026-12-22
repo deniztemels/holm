@@ -19,7 +19,8 @@ enum SnapshotRenderer {
         let model = IslandModel(
             timer: TimerStore(defaults: defaults), calendar: CalendarStore(isLive: false), agents: AgentStore(folder: folder.appending(path: "agents")),
             audio: AudioStore(isLive: isLive), system: SystemStore(isLive: isLive),
-            music: MusicStore(isLive: isLive)
+            music: MusicStore(isLive: isLive), preferences: Preferences(defaults: defaults),
+            shortcut: ShortcutStore(defaults: defaults, isLive: isLive)
         )
         let controller = IslandController(model: model)
         controller.closesOnOutsideClick = false
@@ -62,6 +63,7 @@ enum SnapshotRenderer {
                 }
             }
             for (name, images) in sheets { try write(sheet(of: images), name, folder) }
+            if UserDefaults.standard.bool(forKey: "settings") { try await photographSettings(model, folder) }
             if UserDefaults.standard.bool(forKey: "film") {
                 MockData.film.prepare(model)
                 try await Task.sleep(for: .seconds(1))
@@ -78,6 +80,30 @@ enum SnapshotRenderer {
             print("Snapshot failed: \(error)")
         }
         NSApp.terminate(nil)
+    }
+
+    private static func photographSettings(_ model: IslandModel, _ folder: URL) async throws {
+        let settings = SettingsWindow(model: model)
+        settings.show()
+        guard let window = settings.window else { return }
+        for name in [NSAppearance.Name.darkAqua, .aqua] {
+            window.appearance = NSAppearance(named: name)
+            try await Task.sleep(for: .seconds(1.5))
+            let content = try await SCShareableContent.currentProcess
+            guard let target = content.windows.first(where: { $0.windowID == CGWindowID(window.windowNumber) }) else { return }
+            let configuration = SCStreamConfiguration()
+            configuration.width = Int(target.frame.width) * 2
+            configuration.height = Int(target.frame.height) * 2
+            let image = try await SCScreenshotManager.captureImage(
+                contentFilter: SCContentFilter(desktopIndependentWindow: target), configuration: configuration
+            )
+            try write(image, "settings-\(name == .aqua ? "light" : "dark")", folder)
+        }
+        for item in NSApp.mainMenu?.items ?? [] {
+            print("menu:", item.submenu?.items.map { "\($0.title) \($0.keyEquivalent)" } ?? [])
+        }
+        print("settings key=\(window.isKeyWindow) shortcut=\(model.shortcut.isActive)")
+        window.close()
     }
 
     private static func drop(_ urls: [URL], on window: NSWindow) -> Bool {

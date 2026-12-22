@@ -19,6 +19,11 @@ public struct HoverMachine: Equatable, Sendable {
         case over
     }
 
+    /// What resting on the closed island does.
+    public enum Action: String, CaseIterable, Sendable {
+        case peek, open, nothing
+    }
+
     public static let enterDelay = 0.12
     public static let exitDelay = 0.25
     public static let announcementDuration = 4.0
@@ -27,8 +32,10 @@ public struct HoverMachine: Equatable, Sendable {
 
     public private(set) var phase = Phase.closed
     public private(set) var nextDeadline: Double?
-    /// Off when the user turns hovering off in Settings. Announcements still wait for the pointer.
-    public var peeksOnHover = true
+    /// The user's choice. Announcements wait for the pointer in every case.
+    public var hoverAction = Action.peek
+    /// True while the panel is only open because the pointer rests on it.
+    public private(set) var closesOnExit = false
 
     private var pointer = Pointer.outside
     /// What is left of an announcement while the pointer rests on it.
@@ -43,12 +50,14 @@ public struct HoverMachine: Equatable, Sendable {
         if pointer == .outside { needsExit = false }
         switch phase {
         case .closed:
-            if pointer == .over, peeksOnHover, !needsExit {
+            if pointer == .over, hoverAction != .nothing, !needsExit {
                 nextDeadline = nextDeadline ?? now + Self.enterDelay
             } else {
                 nextDeadline = nil
             }
-        case .peek:
+        case .open where !closesOnExit:
+            break
+        case .peek, .open:
             if pointer == .outside {
                 nextDeadline = nextDeadline ?? now + Self.exitDelay
             } else {
@@ -64,7 +73,7 @@ public struct HoverMachine: Equatable, Sendable {
                 remainingAnnouncement = deadline - now
                 nextDeadline = nil
             }
-        case .receiving, .open:
+        case .receiving:
             break
         }
     }
@@ -73,9 +82,12 @@ public struct HoverMachine: Equatable, Sendable {
         guard let deadline = nextDeadline, now >= deadline else { return }
         nextDeadline = nil
         switch phase {
-        case .closed: phase = .peek
-        case .peek, .announcement, .receiving: phase = .closed
-        case .open: break
+        case .closed:
+            closesOnExit = hoverAction == .open
+            phase = closesOnExit ? .open : .peek
+        case .peek, .announcement, .receiving, .open:
+            closesOnExit = false
+            phase = .closed
         }
     }
 
@@ -107,14 +119,17 @@ public struct HoverMachine: Equatable, Sendable {
         nextDeadline = now + (accepted ? Self.receiptDuration : Self.exitDelay)
     }
 
+    /// Asked for by the user, so it stays open without the pointer.
     public mutating func open() {
         phase = .open
+        closesOnExit = false
         nextDeadline = nil
         remainingAnnouncement = nil
     }
 
     public mutating func close() {
         phase = .closed
+        closesOnExit = false
         nextDeadline = nil
         remainingAnnouncement = nil
         needsExit = pointer != .outside

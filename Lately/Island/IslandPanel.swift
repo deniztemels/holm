@@ -24,6 +24,9 @@ final class IslandPanel: NSPanel {
         collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
     }
 
+    /// Command-W closes the island like any window.
+    override func performClose(_ sender: Any?) { onCancel?() }
+
     override var canBecomeKey: Bool { true }
 
     // AppKit would otherwise push the panel below the menu bar.

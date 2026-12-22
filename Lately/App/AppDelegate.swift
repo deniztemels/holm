@@ -1,9 +1,11 @@
 import AppKit
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private let model = IslandModel()
+    /// Created at launch, so a snapshot run never touches the real sources.
+    private lazy var model = IslandModel()
     private var island: IslandController?
     private var statusMenu: StatusMenuController?
+    private lazy var settings = SettingsWindow(model: model)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         #if DEBUG
@@ -14,6 +16,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
         island = IslandController(model: model)
         statusMenu = StatusMenuController(model: model)
+        model.onOpenSettings = { [weak self] in self?.settings.show() }
         island?.show()
+        model.welcome()
     }
+
+    func openSettings() { model.openSettings() }
 }

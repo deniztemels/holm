@@ -17,6 +17,9 @@ struct OpenView: View {
                 detail { SoundScreen(store: model.audio) }
             case .system:
                 detail { SystemScreen(store: model.system) }
+            case .welcome:
+                WelcomeCard(model: model)
+                    .transition(.liquid)
             }
         }
         .fixedSize(horizontal: false, vertical: true)

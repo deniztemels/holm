@@ -113,7 +113,7 @@ struct HoverMachineTests {
 
     @Test func hoverCanBeTurnedOff() {
         var machine = HoverMachine()
-        machine.peeksOnHover = false
+        machine.hoverAction = .nothing
         machine.movePointer(to: .over, at: 0)
         machine.tick(at: 1)
         #expect(machine.phase == .closed)
@@ -138,6 +138,33 @@ struct HoverMachineTests {
         machine.beginDrop()
         machine.endDrop(accepted: true, at: 1)
         machine.tick(at: 60)
+        #expect(machine.phase == .open)
+    }
+
+    @Test func openingOnHoverClosesWithThePointer() {
+        var machine = HoverMachine()
+        machine.hoverAction = .open
+        machine.movePointer(to: .over, at: 0)
+        machine.tick(at: HoverMachine.enterDelay)
+        #expect(machine.phase == .open)
+        #expect(machine.closesOnExit)
+        machine.movePointer(to: .outside, at: 1)
+        machine.movePointer(to: .over, at: 1.1)
+        #expect(machine.nextDeadline == nil)
+        machine.movePointer(to: .outside, at: 2)
+        machine.tick(at: 2 + HoverMachine.exitDelay)
+        #expect(machine.phase == .closed)
+        #expect(!machine.closesOnExit)
+    }
+
+    @Test func usingAHoveredPanelKeepsItOpen() {
+        var machine = HoverMachine()
+        machine.hoverAction = .open
+        machine.movePointer(to: .over, at: 0)
+        machine.tick(at: HoverMachine.enterDelay)
+        machine.open()
+        machine.movePointer(to: .outside, at: 1)
+        #expect(machine.nextDeadline == nil)
         #expect(machine.phase == .open)
     }
 }

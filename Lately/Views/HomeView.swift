@@ -9,13 +9,14 @@ struct HomeView: View {
         // Music has a section of its own.
         let activities = model.activities.filter { $0.kind != .music }
         let next = activities.dropFirst().prefix(2)
-        let showsCalendar = next.count < 2 && !CalendarRows.isEmpty(model.calendar)
+        let showsMusic = model.music.state != nil && model.preferences.shows(.music)
+        let showsCalendar = next.count < 2 && model.preferences.shows(.calendar) && !CalendarRows.isEmpty(model.calendar)
 
         VStack(spacing: 12) {
             if let activity = activities.first {
                 ActivityRow(activity: activity, perform: model.perform) { model.open($0) }
                     .reveal(0)
-            } else if model.music.state == nil {
+            } else if !showsMusic {
                 Text("All clear")
                     .font(.islandTitle)
                     .frame(maxWidth: .infinity, minHeight: 28)
@@ -30,7 +31,7 @@ struct HomeView: View {
                 }
                 .reveal(1)
             }
-            if model.music.state != nil {
+            if showsMusic {
                 PlayerSection(music: model.music, audio: model.audio)
                     .reveal(2)
             }
@@ -40,6 +41,7 @@ struct HomeView: View {
                     model.open(.shelf)
                 }
                 QuickButton(title: "Sound", symbol: "speaker.wave.2") { model.open(.sound) }
+                QuickButton(title: "Settings", symbol: "gearshape", action: model.openSettings)
             }
             .reveal(3)
         }

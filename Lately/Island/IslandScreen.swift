@@ -7,6 +7,7 @@ enum IslandScreen: Hashable {
     case shelf
     case sound
     case system
+    case welcome
 
     var title: String {
         switch self {
@@ -15,6 +16,7 @@ enum IslandScreen: Hashable {
         case .shelf: "Shelf"
         case .sound: "Sound"
         case .system: "System"
+        case .welcome: "Welcome to Lately"
         }
     }
 }

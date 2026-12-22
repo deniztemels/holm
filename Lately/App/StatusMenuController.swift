@@ -26,6 +26,8 @@ final class StatusMenuController: NSObject {
         menu.addItem(withTitle: "Demo", action: nil, keyEquivalent: "").submenu = demo
         #endif
         menu.addItem(.separator())
+        add("Settings…", #selector(openSettings), key: ",", to: menu).allowsAutomaticKeyEquivalentLocalization = false
+        menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Lately", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         return menu
     }
@@ -38,6 +40,8 @@ final class StatusMenuController: NSObject {
     }
 
     @objc private func openIsland() { model.open() }
+
+    @objc private func openSettings() { model.openSettings() }
 
     @objc private func openSystem() { model.open(.system) }
 
