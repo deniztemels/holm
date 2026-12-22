@@ -52,6 +52,15 @@ final class IslandController {
         panel.onCancel = { [weak model] in model?.close() }
         panel.onSwipe = { [weak model] in model?.turnPage($0) }
         panel.turnsPages = { [weak model] in model?.isOpen ?? true }
+        panel.pagesFollow = { [weak model] in model?.showsPages == true && !IslandMotion.reduceMotion }
+        panel.onPageDrag = { [weak model] step in
+            switch step {
+            case .begin: model?.beginSwipe()
+            case .move(let translation): model?.moveSwipe(by: translation)
+            case .end(let turn, let velocity): model?.endSwipe(turn, velocity: velocity)
+            }
+        }
+        panel.onClosedPull = { [weak model] in model?.pullClosed(by: $0) }
         panel.onClosedGesture = { [weak model] in model?.perform($0) }
         // Here and not in a button, because the island opens for a quick look before most clicks arrive.
         panel.onPress = { [weak model] isPressed in
@@ -72,6 +81,7 @@ final class IslandController {
             self?.reposition()
             self?.updateFullScreen()
         }
+        model.isOnScreen = { [weak self] in self?.panel.occlusionState.contains(.visible) ?? false }
         installMonitors()
     }
 
@@ -193,8 +203,8 @@ final class IslandController {
     /// The island as it will rest, without its bubble.
     private var outline: CGRect {
         let layout = model.layout
-        let width = max(layout.width, IslandLayout.minimumTarget.width)
-        let height = max(layout.bottom, IslandLayout.minimumTarget.height)
+        let width = layout.target.width
+        let height = layout.gap + layout.target.height
         // The pointer can rest on the very top row of the screen.
         return CGRect(x: panel.frame.midX - width / 2, y: panel.frame.maxY - height, width: width, height: height + 1)
     }

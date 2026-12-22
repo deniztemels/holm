@@ -9,7 +9,7 @@ public enum ActivityGroup: String, CaseIterable, Codable, Sendable {
         case .eventSoon: .calendar
         case .batteryCritical, .systemStrained: .system
         case .music: .music
-        case .powerConnected, .outputConnected: .devices
+        case .powerConnected, .outputConnected, .screenshotTaken: .devices
         }
     }
 

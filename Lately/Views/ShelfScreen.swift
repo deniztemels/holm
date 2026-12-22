@@ -4,18 +4,23 @@ struct ShelfScreen: View {
     private static let rowHeight = 54.0
     private static let visibleRows = 4
 
-    var store: ShelfStore
+    var model: IslandModel
+    private var store: ShelfStore { model.shelf }
 
     var body: some View {
         if store.files.isEmpty {
-            VStack(spacing: 4) {
-                Text("Nothing here yet")
-                    .font(.islandTitle)
-                Text("Drag files or folders here to keep them at hand.")
-                    .font(.islandDetail)
-                    .foregroundStyle(Color.islandSecondary)
+            VStack(spacing: 12) {
+                VStack(spacing: 4) {
+                    Text("Nothing here yet")
+                        .font(.islandTitle)
+                    Text("Drag files or folders here to keep them at hand.")
+                        .font(.islandDetail)
+                        .foregroundStyle(Color.islandSecondary)
+                }
+                .frame(maxWidth: .infinity, minHeight: 72)
+                if model.screenshots.state != .on { ScreenshotOffer(model: model) }
             }
-            .frame(maxWidth: .infinity, minHeight: 72)
+            .task { model.screenshots.checkAgain() }
         } else {
             VStack(spacing: 12) {
                 ScrollView {
@@ -46,11 +51,69 @@ struct ShelfScreen: View {
                 }
             }
             .task {
+                model.screenshots.checkAgain()
                 // Only while the shelf is on screen.
                 while !Task.isCancelled {
                     store.checkFiles()
                     try? await Task.sleep(for: .seconds(2))
                 }
+            }
+        }
+    }
+}
+
+/// A picture of what is inside, or the icon of the file.
+struct FilePicture: View {
+    var url: URL
+    var preview: NSImage?
+    var size: Double
+
+    var body: some View {
+        Group {
+            if let preview {
+                Image(nsImage: preview)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: size, height: size)
+                    .clipShape(.rect(cornerRadius: size * 0.25, style: .continuous))
+            } else {
+                Image(nsImage: NSWorkspace.shared.icon(forFile: url.path(percentEncoded: false)))
+                    .resizable()
+                    .frame(width: size, height: size)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// Asks once, where it belongs. macOS follows with its own question about the folder.
+private struct ScreenshotOffer: View {
+    var model: IslandModel
+
+    var body: some View {
+        if model.screenshots.state == .blocked {
+            BlockedRow(text: "macOS keeps the folder closed", pane: "Privacy_FilesAndFolders")
+        } else {
+            TextButton(title: "Add New Screenshots", isMain: true, color: .islandShelf) { model.collectScreenshots(true) }
+                .frame(maxWidth: .infinity)
+        }
+    }
+}
+
+/// Leads to the place where the user can change the answer.
+struct BlockedRow: View {
+    var text: String
+    var pane: String
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(text)
+                .font(.islandDetail)
+                .foregroundStyle(Color.islandSecondary)
+            Spacer(minLength: 0)
+            TextButton(title: "Open Settings") {
+                guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)") else { return }
+                NSWorkspace.shared.open(url)
             }
         }
     }
@@ -64,10 +127,7 @@ private struct ShelfRow: View {
     var body: some View {
         HStack(spacing: 10) {
             HStack(spacing: 10) {
-                Image(nsImage: NSWorkspace.shared.icon(forFile: url.path(percentEncoded: false)))
-                    .resizable()
-                    .frame(width: 36, height: 36)
-                    .accessibilityHidden(true)
+                FilePicture(url: url, preview: store.previews[url], size: 36)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(url.lastPathComponent)
                         .font(.islandTitle)
@@ -81,7 +141,7 @@ private struct ShelfRow: View {
             }
             .opacity(isMissing ? 0.45 : 1)
             .contentShape(.rect)
-            .overlay { if !isMissing { FileDragSource(url: url) } }
+            .overlay { if !isMissing { FileDragSource(url: url, preview: store.previews[url]) } }
             .accessibilityElement(children: .combine)
             if !isMissing {
                 CircleButton(title: "Show in Finder", symbol: "magnifyingglass", size: 32) { store.showInFinder(url) }

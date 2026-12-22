@@ -154,3 +154,30 @@ Lately was in use while this was written, so the app itself was never started. V
 - The bars of the waveform ease into a pause and into a new color.
 - The helper for Now Playing looks once a second, every two seconds for Spotify and Music, and five times a second only for a moment after a button. Measured over 22 seconds with Spotify playing, it went from 3.5% to 0.6% of a core. A new track of Spotify or Music wakes it, because its cover may come from there. A change made inside of a browser can show up to a second later, and up to two when Spotify or Music was on before.
 - Opening and closing were filmed into files frame by frame, old and new. Not seen: how it feels on the real screen, the cover turning over, the bars, the buttons and the sliders.
+
+## Closed island, volume, clipboard and screenshots
+
+- The closed island was half empty for everything without a clock, such as a finished timer. Every activity now has a word or a number, and the island is only as wide as that needs. The width depends on the kind of text and not on the digits, so a countdown does not move the edge. A paused timer looks like the running one standing still.
+- The volume shows up whenever it changes on the same output. Another output is a notice of its own.
+- macOS has no switch for its volume display. It stays away only if it never gets the key, so Lately can take the volume keys with an event tap. It takes a key only if the change can be seen in the island. Hidden, over a full-screen app or with an output that has no volume, the key goes on to macOS.
+- The clipboard has no message for a new copy. A counter is read about once a second, and not while the screen sleeps. The names of the formats decide before any content is read.
+- At launch the clipboard only starts to look at the counter. If macOS is set to ask about every copy, it stays off and says so.
+- Screenshots are recognized by the mark macOS puts on them, because their name depends on the language. The kernel reports changes of the folder, so waiting costs nothing. At most eight stay, and they make room for files the user put on the shelf.
+
+### Not verified
+
+- the volume keys: the event tap, and whether the display of macOS stays away on 26.4
+- the Accessibility question, the question about the folder, and whether macOS asks about the clipboard
+- a real screenshot, and dragging one out of the island. The folder and the clipboard were tried with a folder and a pasteboard of their own.
+- the link to the clipboard setting in System Settings
+
+## Pages that follow the fingers
+
+- The page moves with two fingers and its neighbor comes along. A quarter of a page or a quick flick turns it, and everything less goes back. Beyond the last page it gives way less and less.
+- The height of the island follows as well: at every point it lies between the two pages.
+- Letting go never moves anything. The new page takes over the offset, one page further, and the spring starts with the speed of the fingers.
+- Only the pages on their way are in the view tree. At rest it is one, as before.
+- Sideways movements over the open island belong to the pages, so they no longer change a slider below the pointer. Up and down still does.
+- With Reduce Motion a swipe turns the page at the end, as before.
+- The closed island stretches a little toward the side to which a track is skipped.
+- Drags were played offscreen and measured: a turn, a return, the last page, two flicks in a row, a click on a dot and closing in the middle. Letting go moved nothing. Not seen: real fingers on a real trackpad, and scrolling inside of a page.

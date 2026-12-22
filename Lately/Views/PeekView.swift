@@ -22,6 +22,8 @@ struct PeekView: View {
                             .padding(.trailing, 10)
                     } else if activity.kind.isCountdown, let timer = model.timer.timer {
                         TimerPeek(store: model.timer, timer: timer, activity: activity)
+                    } else if activity.kind == .screenshotTaken, let url = model.shelf.list.screenshots.last {
+                        ScreenshotPeek(url: url, preview: model.shelf.previews[url]) { model.open(.shelf) }
                     } else if activity.kind.isNotice {
                         NoticePeek(activity: activity)
                     } else {
@@ -55,7 +57,7 @@ struct PeekView: View {
     }
 }
 
-/// The volume while two fingers change it.
+/// The volume while two fingers or the keys change it.
 private struct VolumePeek: View {
     var store: AudioStore
     @State private var width = 1.0
@@ -73,6 +75,8 @@ private struct VolumePeek: View {
                 }
                 .frame(height: 8)
                 .onGeometryChange(for: Double.self) { $0.size.width } action: { width = $0 }
+                // A key moves it by whole steps, which would jump.
+                .animation(IslandMotion.reduceMotion ? nil : .snappy(duration: 0.18), value: volume)
             Text(volume, format: .percent.precision(.fractionLength(0)))
                 .font(.islandTitle)
                 .monospacedDigit()
@@ -82,6 +86,30 @@ private struct VolumePeek: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Volume")
         .accessibilityValue(Text(volume, format: .percent.precision(.fractionLength(0))))
+    }
+}
+
+/// A new screenshot, ready to be dragged into another app.
+private struct ScreenshotPeek: View {
+    var url: URL
+    var preview: NSImage?
+    var open: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            FilePicture(url: url, preview: preview, size: 40)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Screenshot")
+                    .font(.islandTitle)
+                Text("On the shelf, ready to drag")
+                    .font(.islandDetail)
+                    .foregroundStyle(Color.islandSecondary)
+            }
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .overlay { FileDragSource(url: url, preview: preview, onClick: open) }
+        .accessibilityElement(children: .combine)
     }
 }
 

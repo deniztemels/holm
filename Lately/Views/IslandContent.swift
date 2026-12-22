@@ -13,10 +13,7 @@ struct IslandContent: View {
                 case .closed:
                     ClosedView(model: model)
                         .readableOnGlass()
-                        .frame(
-                            width: max(layout.width, IslandLayout.minimumTarget.width),
-                            height: max(layout.height, IslandLayout.minimumTarget.height)
-                        )
+                        .frame(width: layout.target.width, height: layout.target.height)
                         .transition(.liquid)
                 case .announcement, .peek:
                     PeekView(model: model)
@@ -41,7 +38,7 @@ struct IslandContent: View {
                 // One view for all sizes. It grows from the closed island into the player instead of being replaced.
                 FlippingCover(cover: model.music.cover)
                     .overlay(alignment: .bottomTrailing) { SourceBadge(icon: model.music.sourceIcon, isShown: model.phase == .open) }
-                    .modifier(OnCoverPath(cover: model.motion.cover, motion: model.motion))
+                    .modifier(OnCoverPath(cover: model.motion.cover, motion: model.motion, model: model))
                     .allowsHitTesting(false)
                     .id(ObjectIdentifier(model.motion.cover))
                     .transition(CoverTransition(model: model))
@@ -81,15 +78,19 @@ private struct OnBubble: ViewModifier {
 private struct OnCoverPath: ViewModifier {
     var cover: CoverMotion
     var motion: FluidMotion
+    var model: IslandModel
 
     func body(content: Content) -> some View {
         content
             .frame(width: cover.size.value, height: cover.size.value)
             // The edge comes closer under a click. The bubble stays where it is.
-            .offset(x: cover.center.value * (motion.split.value == 0 ? motion.pressScale : 1), y: max(motion.gap.value, 0) + cover.top.value)
+            .offset(x: cover.center.value * (motion.split.value == 0 ? motion.pressScale : 1) + besidePage, y: max(motion.gap.value, 0) + cover.top.value)
             .scaleEffect(motion.pressScale)
-            .opacity(cover.waitsForBubble ? min(max((motion.split.value - 60) / 30, 0), 1) : 1)
+            .opacity(cover.waitsForBubble ? min(max((motion.split.value - 60) / 30, 0), 1) : model.isOpen ? PageTransition.opacity(at: besidePage) : 1)
     }
+
+    /// The cover stands above all pages, but it belongs to the first one.
+    private var besidePage: Double { model.isOpen ? PageTransition.position(of: .home, in: model) : motion.page.value }
 }
 
 /// The app that plays, on the corner of the cover. Stands beside the flipping card, so it does not turn with it.
@@ -116,9 +117,10 @@ private struct CoverTransition: Transition {
     var model: IslandModel
 
     func body(content: Content, phase: TransitionPhase) -> some View {
+        let isInPlace = phase.isIdentity || model.isSwiping
         content
-            .opacity(phase.isIdentity ? 1 : 0)
-            .blur(radius: phase.isIdentity ? 0 : 6)
+            .opacity(isInPlace ? 1 : 0)
+            .blur(radius: isInPlace ? 0 : 6)
             .offset(x: PageTransition.offset(in: phase, model: model))
             .animation(phase == .didDisappear ? IslandMotion.contentOut : IslandMotion.contentIn, value: phase)
     }

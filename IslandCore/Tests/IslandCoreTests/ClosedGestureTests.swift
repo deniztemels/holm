@@ -26,4 +26,15 @@ struct ClosedGestureTests {
         #expect(LevelNotch.isCrossed(from: 0.98, to: 1))
         #expect(!LevelNotch.isCrossed(from: 1, to: 1))
     }
+
+    @Test func pullsOnlySidewaysAndOnlyUntilTheTrackChanges() {
+        var gesture = ClosedGesture()
+        _ = gesture.move(x: 10, y: 0)
+        #expect(gesture.pull == 10)
+        _ = gesture.move(x: 30, y: 0)
+        #expect(gesture.pull == 0)
+        gesture.begin()
+        _ = gesture.move(x: 0, y: 20)
+        #expect(gesture.pull == 0)
+    }
 }

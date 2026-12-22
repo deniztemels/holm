@@ -30,11 +30,16 @@ final class IslandModel {
     let timer: TimerStore
     let calendar: CalendarStore
     let shelf = ShelfStore()
+    let clipboard: ClipboardStore
+    let screenshots: ScreenshotStore
     let audio: AudioStore
     let system: SystemStore
     let music: MusicStore
     let preferences: Preferences
     let shortcut: ShortcutStore
+    let volumeKeys = VolumeKeys()
+    /// Whether the island can be seen right now. It stays away from full-screen apps.
+    @ObservationIgnored var isOnScreen: () -> Bool = { false }
 
     @ObservationIgnored private let agents: AgentStore
 
@@ -55,7 +60,7 @@ final class IslandModel {
     /// Remembered for every screen, so the outline sets off for the right size at once.
     @ObservationIgnored private var contentHeights: [IslandScreen: Double] = [:]
     @ObservationIgnored private var coverTop = IslandLayout.openPadding
-    @ObservationIgnored private var lastCover: (phase: HoverMachine.Phase, place: IslandLayout.CoverPlace)?
+    @ObservationIgnored private var lastCover: (phase: HoverMachine.Phase, isInBubble: Bool)?
     /// Only a change between pages slides. Opening and closing fade.
     @ObservationIgnored private(set) var isTurningPage = false
     @ObservationIgnored private var hoverTask: Task<Void, Never>?
@@ -67,7 +72,8 @@ final class IslandModel {
     init(
         timer: TimerStore = TimerStore(), calendar: CalendarStore = CalendarStore(), agents: AgentStore = AgentStore(),
         audio: AudioStore = AudioStore(), system: SystemStore = SystemStore(),
-        music: MusicStore = MusicStore(), preferences: Preferences = Preferences(), shortcut: ShortcutStore = ShortcutStore()
+        music: MusicStore = MusicStore(), preferences: Preferences = Preferences(), shortcut: ShortcutStore = ShortcutStore(),
+        clipboard: ClipboardStore = ClipboardStore(), screenshots: ScreenshotStore = ScreenshotStore()
     ) {
         self.timer = timer
         self.calendar = calendar
@@ -77,8 +83,11 @@ final class IslandModel {
         self.music = music
         self.preferences = preferences
         self.shortcut = shortcut
+        self.clipboard = clipboard
+        self.screenshots = screenshots
         hover.hoverAction = preferences.hoverAction
         preferences.onChange = { [weak self] in self?.applyPreferences() }
+        motion.onSettle = { [weak self] in self?.swipeDidSettle() }
         shortcut.onPress = { [weak self] in self?.toggle() }
         shortcut.start()
         timer.onChange = { [weak self] in self?.publish($0, from: "timer") }
@@ -91,7 +100,13 @@ final class IslandModel {
         system.onNotice = { [weak self] in self?.notify($0) }
         system.start()
         audio.onNotice = { [weak self] in self?.notify($0) }
+        audio.onVolumeChange = { [weak self] in
+            guard let self, preferences.showsVolume, !isHidden, !isOpen, phase != .receiving else { return }
+            showLevel()
+        }
         audio.start()
+        volumeKeys.onPress = { [weak self] in self?.press($0, isFine: $1) ?? false }
+        volumeKeys.isOn = preferences.showsVolume && preferences.hidesSystemVolume
         music.onChange = { [weak self] in self?.publish($0, from: "music") }
         music.onNewCover = { [weak self] color in
             // Barely there, and never on top of a light that means something.
@@ -99,7 +114,30 @@ final class IslandModel {
             shine(Glow(color: Color(nsColor: color), strength: 0.12))
         }
         music.start()
+        if preferences.keepsClipboard { clipboard.resume() }
+        screenshots.onNew = { [weak self] url in Task { await self?.collect(url) } }
+        if preferences.collectsScreenshots { screenshots.start() }
         refreshAfterClockChanges()
+    }
+
+    // MARK: What the user turns on
+
+    func keepClipboard(_ isOn: Bool) {
+        preferences.keepsClipboard = isOn
+        isOn ? clipboard.turnOn() : clipboard.turnOff()
+    }
+
+    func collectScreenshots(_ isOn: Bool) {
+        preferences.collectsScreenshots = isOn
+        isOn ? screenshots.start() : screenshots.stop()
+    }
+
+    private func collect(_ url: URL) async {
+        guard await shelf.addScreenshot(url) else { return }
+        notify(
+            Activity(id: "screenshot-\(url.lastPathComponent)", kind: .screenshotTaken, title: "Screenshot", detail: "Drag it from here"),
+            for: HoverMachine.screenshotDuration
+        )
     }
 
     var isOpen: Bool { phase == .open }
@@ -149,14 +187,15 @@ final class IslandModel {
         case .closed: activities.prefix(2).contains { $0.kind == .music }
         case .announcement, .peek: focus?.kind == .music && !showsLevel
         case .receiving: false
-        case .open: screen == .home && showsPlayer
+        case .open: mounted.contains(.home) && showsPlayer
         }
     }
 
     var layout: IslandLayout {
         switch phase {
         case .closed:
-            let closed = IslandLayout.closed(isQuiet: activities.isEmpty, hasSecond: second != nil, notch: notch)
+            let width = activities.first.map(ClosedMetrics.width) ?? 0
+            let closed = IslandLayout.closed(isQuiet: activities.isEmpty, width: width, hasSecond: second != nil, notch: notch)
             return second?.kind == .music ? closed.withCoverInBubble : closed
         case .announcement, .peek: return .peek(notch: notch)
         case .receiving: return .receiving(notch: notch)
@@ -210,11 +249,13 @@ final class IslandModel {
     }
 
     /// Shows what was connected, unless the island already has something to say.
-    func notify(_ notice: Activity) {
+    func notify(_ notice: Activity, for duration: Double = HoverMachine.noticeDuration) {
         guard !isHidden, preferences.shows(ActivityGroup(notice.kind)) else { return }
         guard phase == .closed || (phase == .announcement && announced?.kind.isNotice == true) else { return }
         announced = notice
-        updateHover { $0.announce(at: $1, for: HoverMachine.noticeDuration) }
+        updateHover { $0.announce(at: $1, for: duration) }
+        // A screenshot has its own flash.
+        guard notice.kind != .screenshotTaken else { return }
         shine(Glow(color: notice.kind.tint, strength: 0.3))
     }
 
@@ -251,6 +292,7 @@ final class IslandModel {
 
     private func applyPreferences() {
         hover.hoverAction = preferences.hoverAction
+        volumeKeys.isOn = preferences.showsVolume && preferences.hidesSystemVolume
         refresh()
         onPlacementChange?()
     }
@@ -300,6 +342,10 @@ final class IslandModel {
 
     func open(_ screen: IslandScreen) {
         unhide()
+        if isSwiping {
+            motion.dropPage()
+            abandonSwipe()
+        }
         // Going on from the introduction ends it as much as closing it does.
         if isOpen, self.screen == .welcome, screen != .welcome { preferences.hasSeenWelcome = true }
         isTurningPage = isOpen
@@ -311,11 +357,94 @@ final class IslandModel {
         moveOutline()
     }
 
-    func turnPage(_ turn: SwipeTracker.Turn) {
+    // MARK: Two fingers on the open island
+
+    /// Pages that are beside the current one while fingers move them, until everything rests again.
+    private var neighbors: Set<IslandScreen> = []
+    private(set) var isSwiping = false
+    @ObservationIgnored private var swipeStart = 0.0
+
+    var mounted: [IslandScreen] {
+        neighbors.isEmpty ? [screen] : neighbors.union([screen]).sorted { $0.rawValue < $1.rawValue }
+    }
+
+    private func page(_ turn: SwipeTracker.Turn) -> IslandScreen? {
         let index = (pages.firstIndex(of: page) ?? 0) + (turn == .next ? 1 : -1)
-        guard showsPages, pages.indices.contains(index) else { return }
+        return pages.indices.contains(index) ? pages[index] : nil
+    }
+
+    func beginSwipe() {
+        guard showsPages else { return }
+        isSwiping = true
+        isTurningPage = false
+        // A page that is still on its way is caught where it is.
+        swipeStart = motion.page.value
+        moveSwipe(by: 0)
+    }
+
+    func moveSwipe(by translation: Double) {
+        guard isSwiping, isOpen else { return }
+        let width = IslandLayout.openWidth
+        var offset = swipeStart + translation
+        let neighbor = offset == 0 ? nil : page(offset < 0 ? .next : .previous)
+        offset = neighbor == nil ? PageDrag.resisted(offset, limit: 56) : min(max(offset, -width), width)
+        if let neighbor, !neighbors.contains(neighbor) {
+            neighbors.insert(neighbor)
+            // The cover may have come with it.
+            moveOutline()
+        }
+        let own = openHeight(of: screen) ?? motion.height.value
+        let other = neighbor.flatMap(openHeight) ?? own
+        motion.drag(page: offset, height: own + (other - own) * abs(offset) / width)
+    }
+
+    func endSwipe(_ turn: SwipeTracker.Turn?, velocity: Double) {
+        guard isSwiping, isOpen else { return }
+        guard let turn, let next = page(turn) else {
+            motion.release(shift: 0, velocity: page(velocity < 0 ? .next : .previous) == nil ? 0 : velocity)
+            return
+        }
         Haptics.turn()
-        open(pages[index])
+        neighbors.insert(screen)
+        neighbors.remove(next)
+        movesForward = turn == .next
+        screen = next
+        page = next
+        moveOutline()
+        motion.release(shift: turn == .next ? IslandLayout.openWidth : -IslandLayout.openWidth, velocity: velocity)
+    }
+
+    private func swipeDidSettle() {
+        guard isSwiping else { return }
+        isSwiping = false
+        neighbors = []
+        moveOutline()
+    }
+
+    private func openHeight(of screen: IslandScreen) -> Double? {
+        contentHeights[screen].map { IslandLayout.open(contentHeight: $0, coverTop: coverTop, notch: notch).height }
+    }
+
+    /// Something else decides from here, such as a click on a dot.
+    private func abandonSwipe() {
+        guard isSwiping else { return }
+        // The cover of a page that was only beside this one must not fly across it.
+        if screen != .home { lastCover = nil }
+        isSwiping = false
+        neighbors = []
+    }
+
+    func pullClosed(by distance: Double) {
+        // Letting go always counts, even if the island opened in the meantime.
+        guard distance != 0 else { return motion.letGoOfPull() }
+        guard preferences.usesGestures, !isOpen, phase != .receiving, preferences.shows(.music), music.canSkip, !IslandMotion.reduceMotion else { return }
+        motion.pull(to: PageDrag.resisted(distance, limit: 24))
+    }
+
+    func turnPage(_ turn: SwipeTracker.Turn) {
+        guard showsPages, let next = page(turn) else { return }
+        Haptics.turn()
+        open(next)
     }
 
     // MARK: Two fingers on the closed island
@@ -336,11 +465,19 @@ final class IslandModel {
         }
     }
 
+    /// Takes a volume key only if the change can be seen here. Otherwise macOS does it and shows it.
+    private func press(_ key: VolumeKey, isFine: Bool) -> Bool {
+        let showsSlider = screen == .controls || (screen == .home && preferences.home.shown.contains(.sound))
+        guard !isHidden, isOnScreen(), phase != .receiving, !isOpen || showsSlider, audio.press(key, isFine: isFine) else { return false }
+        if !isOpen { showLevel() }
+        return true
+    }
+
     private func showLevel() {
         showsLevel = true
         // Without a quick look there is no room for the volume, so the island makes some.
-        let opensForLevel = phase == .closed
-        if opensForLevel {
+        // A key that is held keeps it.
+        if phase == .closed || (phase == .announcement && announced == nil) {
             announced = nil
             updateHover { $0.announce(at: $1, for: HoverMachine.noticeDuration) }
         }
@@ -410,6 +547,7 @@ final class IslandModel {
         }
         if hover.phase == .open { music.readPosition() }
         isTurningPage = false
+        abandonSwipe()
         phase = hover.phase
         moveOutline()
         onPhaseChange?()
@@ -433,10 +571,11 @@ final class IslandModel {
             motion.move(to: layout, cover: .stays)
             return
         }
+        let isInBubble = phase == .closed && second?.kind == .music
         // Between the closed island and its bubble the cover would cross the text.
-        let changesSides = lastCover?.phase == .closed && phase == .closed && lastCover?.place != layout.cover
+        let changesSides = lastCover?.phase == .closed && phase == .closed && lastCover?.isInBubble != isInBubble
         let isNew = lastCover == nil || changesSides
-        lastCover = (phase, layout.cover)
+        lastCover = (phase, isInBubble)
         motion.move(to: layout, cover: isNew ? .appears : .travels)
     }
 }

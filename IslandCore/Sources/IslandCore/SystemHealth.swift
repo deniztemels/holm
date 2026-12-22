@@ -37,13 +37,13 @@ public struct SystemReading: Equatable, Sendable {
         var list: [Activity] = []
         if processorIsStrained {
             list.append(Activity(
-                id: "processor", kind: .systemStrained, title: "Processor is busy", detail: "Above 90% for two minutes"
+                id: "processor", kind: .systemStrained, title: "Processor is busy", detail: "Above 90% for two minutes", badge: "Busy"
             ))
         }
         if disk > Self.diskLimit {
             list.append(Activity(
                 id: "disk", kind: .systemStrained, title: "Disk is almost full",
-                detail: "\(Int((disk * 100).rounded(.down)))% used"
+                detail: "\(Int((disk * 100).rounded(.down)))% used", badge: "Full"
             ))
         }
         return list

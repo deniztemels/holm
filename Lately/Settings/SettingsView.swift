@@ -36,12 +36,8 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
             PlacementSection(preferences: model.preferences)
-            Section {
-                Toggle("Play a sound when a timer is over", isOn: Binding { model.preferences.playsSound } set: { isOn in
-                    model.preferences.playsSound = isOn
-                    if isOn { model.playEndSound() }
-                })
-            }
+            SoundSection(model: model)
+            CollectSection(model: model)
             PermissionSection(calendar: model.calendar)
         }
         .formStyle(.grouped)
@@ -93,7 +89,7 @@ private extension ActivityGroup {
         case .calendar: "Next event"
         case .system: "Battery and system warnings"
         case .music: "Music"
-        case .devices: "Charger and headphones"
+        case .devices: "Charger, headphones and screenshots"
         }
     }
 

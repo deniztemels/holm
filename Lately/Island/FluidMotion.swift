@@ -15,8 +15,17 @@ final class FluidMotion: NSObject {
     /// How far a finger pushes the closed island in. In hundredths like the split, and never part of the layout, which decides about clicks.
     private(set) var press = SpringChannel(0)
 
+    /// How far two fingers have moved the current page aside.
+    private(set) var page = SpringChannel(0)
+    /// How far they stretch the closed island, positive to the right.
+    private(set) var pull = SpringChannel(0)
+    /// While fingers hold the page, its height follows them and not a spring.
+    @ObservationIgnored private var isDragging = false
+    @ObservationIgnored var onSettle: (() -> Void)?
+
     @ObservationIgnored private var destination: IslandLayout
-    @ObservationIgnored private var closedWidth: Double
+    /// The bubble keeps its distance when the island next to it says something longer.
+    private var closedWidth: SpringChannel
     @ObservationIgnored private var isGrowing = false
     /// A tall island comes down first. The bubble would otherwise tear off its side.
     @ObservationIgnored private var splitsWhenLow = false
@@ -29,12 +38,12 @@ final class FluidMotion: NSObject {
     @ObservationIgnored private var lastTimestamp: Double?
 
     private static let channels: [ReferenceWritableKeyPath<FluidMotion, SpringChannel>] = [
-        \.width, \.height, \.gap, \.topRadius, \.cornerRadius, \.split, \.press
+        \.width, \.closedWidth, \.height, \.gap, \.topRadius, \.cornerRadius, \.split, \.press, \.page, \.pull
     ]
 
     init(layout: IslandLayout) {
         destination = layout
-        closedWidth = layout.width
+        closedWidth = SpringChannel(layout.width)
         width = SpringChannel(layout.width)
         height = SpringChannel(layout.height)
         gap = SpringChannel(layout.gap)
@@ -47,13 +56,13 @@ final class FluidMotion: NSObject {
 
     var shape: FluidIslandShape {
         FluidIslandShape(
-            width: width.value * (1 - 0.07 * press.value / 100), height: height.value * (1 - 0.1 * press.value / 100), gap: max(gap.value, 0),
+            width: width.value * (1 - 0.07 * press.value / 100) + abs(pull.value), height: height.value * (1 - 0.1 * press.value / 100), gap: max(gap.value, 0),
             topRadius: topRadius.value, cornerRadius: cornerRadius.value, split: split.value / 100, bubbleCenter: bubbleCenter
         )
     }
 
     /// Measured from the closed island. Tied to the moving edge, the bubble would stick out of a growing island like an ear.
-    var bubbleCenter: Double { IslandLayout.bubbleCenter(width: closedWidth, split: split.value / 100) }
+    var bubbleCenter: Double { IslandLayout.bubbleCenter(width: closedWidth.value, split: split.value / 100) }
 
     /// Lower edge of the island, measured from the top of the screen.
     var bottom: Double { max(gap.value, 0) + height.value }
@@ -64,6 +73,36 @@ final class FluidMotion: NSObject {
     func setPressed(_ isPressed: Bool) {
         guard !IslandMotion.reduceMotion else { return }
         press.move(to: isPressed ? 100 : 0, spring: isPressed ? Spring(duration: 0.18, bounce: 0) : Spring(duration: 0.45, bounce: 0.45))
+        start()
+    }
+
+    /// The page and the height it needs at this point between two pages.
+    func drag(page offset: Double, height newHeight: Double) {
+        isDragging = true
+        page = SpringChannel(offset)
+        height = SpringChannel(newHeight)
+    }
+
+    /// The fingers let go. After a turn everything is measured from the new page, which lies `shift` away.
+    func release(shift: Double, velocity: Double) {
+        isDragging = false
+        page = SpringChannel(page.value + shift, velocity: velocity)
+        page.move(to: 0, spring: IslandMotion.paging)
+        height.move(to: destination.height, spring: IslandMotion.paging)
+        start()
+    }
+
+    /// Another page takes over in the middle of a drag.
+    func dropPage() {
+        isDragging = false
+        page = SpringChannel(0)
+    }
+
+    func pull(to distance: Double) { pull = SpringChannel(distance) }
+
+    func letGoOfPull() {
+        guard pull.value != 0 else { return }
+        pull.move(to: 0, spring: Spring(duration: 0.45, bounce: 0.45))
         start()
     }
 
@@ -79,8 +118,23 @@ final class FluidMotion: NSObject {
     func move(to layout: IslandLayout, cover coverMove: CoverMove) {
         // A repeated request must not swap the springs of a movement in progress.
         guard layout != destination || coverMove == .appears else { return }
+        let changesState = layout.cornerRadius != destination.cornerRadius
+        if isDragging, !changesState {
+            destination = layout
+            switch coverMove {
+            case .travels: cover.move(to: layout.cover, spring: IslandMotion.paging); start()
+            case .appears: cover = CoverMotion(layout.cover)
+            case .stays: break
+            }
+            return
+        }
+        if changesState {
+            // Closing ends the drag, and the page finds its way back while it fades.
+            isDragging = false
+            if page.value != 0 { page.move(to: 0, spring: IslandMotion.paging) }
+        }
         // Neither does a page that turns out a little taller or shorter than remembered. Every state has its own corners.
-        if layout.cornerRadius != destination.cornerRadius {
+        if changesState {
             isGrowing = layout.height > height.value
         } else if height.isSettled, width.isSettled {
             isGrowing = layout.height > destination.height
@@ -99,7 +153,10 @@ final class FluidMotion: NSObject {
         case .appears: cover = CoverMotion(layout.cover, waitsForBubble: isInBubble)
         case .stays: break
         }
-        if layout.split > 0 { closedWidth = layout.width }
+        if layout.split > 0 {
+            // Without a bubble there is nothing to move, only a place to start from.
+            if split.value == 0 { closedWidth = SpringChannel(layout.width) } else { closedWidth.move(to: layout.width, spring: spring) }
+        }
         destination = layout
         // The view that was pressed may be gone before it can let go.
         press.move(to: 0, spring: spring)
@@ -146,5 +203,6 @@ final class FluidMotion: NSObject {
         cover.finish()
         displayLink?.invalidate()
         displayLink = nil
+        if !isDragging { onSettle?() }
     }
 }

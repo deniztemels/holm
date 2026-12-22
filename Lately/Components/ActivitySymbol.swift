@@ -1,6 +1,11 @@
 import IslandCore
 import SwiftUI
 
+extension Activity {
+    /// The end of a focus already has the color of the break it leads to.
+    var tint: Color { action == .startBreak ? .islandBreak : kind.tint }
+}
+
 extension Activity.Kind {
     var symbol: String {
         switch self {
@@ -16,6 +21,7 @@ extension Activity.Kind {
         case .music: "music.note"
         case .powerConnected: "bolt.fill"
         case .outputConnected: "headphones"
+        case .screenshotTaken: "photo"
         }
     }
 
@@ -30,6 +36,7 @@ extension Activity.Kind {
         case .music: .primary
         case .powerConnected: .islandBreak
         case .outputConnected: .islandSound
+        case .screenshotTaken: .islandShelf
         }
     }
 
@@ -50,6 +57,7 @@ extension Activity.Kind {
         case .music: "Music"
         case .powerConnected: "Charger"
         case .outputConnected: "Sound output"
+        case .screenshotTaken: "Screenshots"
         }
     }
 }

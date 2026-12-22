@@ -8,8 +8,22 @@ final class IslandPanel: NSPanel {
     var onClosedGesture: ((ClosedGesture.Event) -> Void)?
     /// Asked when two fingers touch down. The answer holds until they lift, whatever opens or closes meanwhile.
     var turnsPages: (() -> Bool)?
+    /// Asked at the same moment: whether the pages move with the fingers or only turn at the end.
+    var pagesFollow: (() -> Bool)?
+    var onPageDrag: ((PageStep) -> Void)?
+    var onClosedPull: ((Double) -> Void)?
     var onContextMenu: ((NSEvent) -> Void)?
     var onPress: ((Bool) -> Void)?
+    enum PageStep {
+        case begin
+        case move(Double)
+        case end(SwipeTracker.Turn?, velocity: Double)
+    }
+
+    /// Set while the fingers that touch the open island may move its pages.
+    private var pageDrag: PageDrag?
+    /// The rest of a movement that went to the pages must not scroll what lies on them.
+    private var dropsMomentum = false
     private var swipe = SwipeTracker()
     private var closedGesture = ClosedGesture()
     private var isTurningPages = true
@@ -69,12 +83,44 @@ final class IslandPanel: NSPanel {
         if event.type == .scrollWheel, event.momentumPhase.isEmpty {
             if event.phase == .began {
                 isTurningPages = turnsPages?() ?? true
+                pageDrag = pagesFollow?() == true ? PageDrag() : nil
+                dropsMomentum = false
                 swipe.begin()
                 closedGesture.begin()
             }
-            if !event.phase.isEmpty { follow(event) }
+            if pageDrag != nil {
+                guard dragPage(with: event) else { return }
+            } else if !event.phase.isEmpty {
+                follow(event)
+            }
+        } else if event.type == .scrollWheel, dropsMomentum {
+            return
         }
         super.sendEvent(event)
+    }
+
+    /// Returns whether the views still get the event. They always hear the beginning and the end, or a scroll view would wait forever.
+    private func dragPage(with event: NSEvent) -> Bool {
+        let wasHorizontal = pageDrag?.axis == .horizontal
+        switch event.phase {
+        case .began, .changed:
+            pageDrag?.move(x: event.scrollingDeltaX, y: event.scrollingDeltaY, at: event.timestamp)
+            guard let drag = pageDrag, drag.axis != .vertical else { return true }
+            guard drag.axis == .horizontal else { return event.phase == .began }
+            if !wasHorizontal { onPageDrag?(.begin) }
+            onPageDrag?(.move(drag.translation))
+            return event.phase == .began
+        case .ended, .cancelled:
+            if let drag = pageDrag, wasHorizontal {
+                dropsMomentum = true
+                let isCancelled = event.phase == .cancelled
+                onPageDrag?(.end(isCancelled ? nil : drag.turn(at: event.timestamp), velocity: isCancelled ? 0 : drag.velocity(at: event.timestamp)))
+            }
+            pageDrag = nil
+            return true
+        default:
+            return true
+        }
     }
 
     /// A mouse wheel has no phase and stays out of this, because it turns too easily by accident.
@@ -89,6 +135,7 @@ final class IslandPanel: NSPanel {
         case let event?: onClosedGesture?(event)
         case nil: break
         }
+        onClosedPull?(event.phase == .ended || event.phase == .cancelled ? 0 : closedGesture.pull)
     }
 
     /// Command-W closes the island like any window.
