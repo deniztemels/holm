@@ -37,6 +37,8 @@ struct TimerRingButton: View {
     var remaining: TimeInterval
     var color: Color
     var size: Double
+    /// Not where the traveling ring takes its place.
+    var drawsRing = true
     var action: () -> Void
     @State private var isHovered = false
 
@@ -52,7 +54,7 @@ struct TimerRingButton: View {
                 .frame(width: size, height: size)
                 .background(color.opacity(isHovered ? 0.34 : 0.2), in: .circle)
                 .background(.black.opacity(0.55), in: .circle)
-                .overlay { ProgressRing(value: remaining / max(timer.duration, 1), color: color, lineWidth: size > 50 ? 5 : 3) }
+                .overlay { if drawsRing { ProgressRing(value: remaining / max(timer.duration, 1), color: color, lineWidth: size > 50 ? 5 : 3) } }
         }
         .buttonStyle(PressableButtonStyle())
         .onHover { hovering in withAnimation(.easeOut(duration: 0.12)) { isHovered = hovering } }

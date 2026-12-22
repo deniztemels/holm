@@ -22,10 +22,7 @@ struct ShelfScreen: View {
                     VStack(spacing: 0) {
                         ForEach(store.files, id: \.self) { url in
                             ShelfRow(url: url, isMissing: store.missing.contains(url), store: store)
-                                .padding(.horizontal, 8)
-                                .frame(height: Self.rowHeight - 4)
-                                .smoked(in: .rect(cornerRadius: 18), 0.3)
-                                .padding(.vertical, 2)
+                                .frame(height: Self.rowHeight)
                         }
                     }
                 }
@@ -36,9 +33,6 @@ struct ShelfScreen: View {
                         .lineLimit(1)
                         .font(.islandDetail)
                         .foregroundStyle(Color.islandSecondary)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .smoked(in: .capsule)
                     Spacer(minLength: 0)
                     TextButton(title: "Remove All", action: store.removeAll)
                     TextButton(title: "AirDrop", isMain: true, color: .islandShelf, action: store.sendWithAirDrop)
@@ -64,10 +58,7 @@ private struct ShelfRow: View {
     var body: some View {
         HStack(spacing: 10) {
             HStack(spacing: 10) {
-                Image(nsImage: NSWorkspace.shared.icon(forFile: url.path(percentEncoded: false)))
-                    .resizable()
-                    .frame(width: 36, height: 36)
-                    .accessibilityHidden(true)
+                FileThumbnail(url: url, size: 40)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(url.lastPathComponent)
                         .font(.islandTitle)

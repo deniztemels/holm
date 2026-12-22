@@ -3,6 +3,8 @@ import SwiftUI
 
 struct TimerScreen: View {
     var store: TimerStore
+    /// Told where the ring belongs. The ring itself travels above all states.
+    var ringMoved: ((Double) -> Void)?
 
     var body: some View {
         ZStack {
@@ -10,7 +12,7 @@ struct TimerScreen: View {
                 TimerTicker(timer: timer) { remaining in
                     ZStack {
                         if remaining > 0 {
-                            RunningTimer(store: store, timer: timer, remaining: remaining)
+                            RunningTimer(store: store, timer: timer, remaining: remaining, ringMoved: ringMoved)
                                 .transition(.blurReplace)
                         } else {
                             FinishedTimer(store: store)
@@ -41,11 +43,15 @@ private struct RunningTimer: View {
     var store: TimerStore
     var timer: CountdownTimer
     var remaining: TimeInterval
+    var ringMoved: ((Double) -> Void)?
 
     var body: some View {
         VStack(spacing: 16) {
             HStack(spacing: 10) {
-                TimerRingButton(timer: timer, remaining: remaining, color: store.color, size: 72, action: store.toggle)
+                TimerRingButton(timer: timer, remaining: remaining, color: store.color, size: 72, drawsRing: ringMoved == nil, action: store.toggle)
+                    .onGeometryChange(for: Double.self) { $0.frame(in: .named(OpenView.space)).minY } action: { top in
+                        Task { ringMoved?(top) }
+                    }
                 CircleButton(title: "End", symbol: "xmark", size: 48, action: store.stop)
                 if let pomodoro = store.pomodoro {
                     CircleButton(title: "Skip to \(pomodoro.next.name.lowercased())", symbol: "forward.end.fill", size: 48, action: store.startNextPhase)
@@ -137,28 +143,18 @@ private struct NewTimer: View {
         }
         .animation(IslandMotion.page, value: mode)
         .animation(IslandMotion.control, value: plan)
-        .animation(IslandMotion.control, value: store.customMinutes)
     }
 
     private var minutes: some View {
-        VStack(spacing: 16) {
-            HStack(spacing: 0) {
-                ForEach(TimerStore.presets, id: \.self) { minutes in
-                    if minutes != TimerStore.presets.first { Spacer(minLength: 0) }
-                    MinutesButton(minutes: minutes) { store.start(minutes: minutes) }
+        HStack(spacing: 20) {
+            DialView(minutes: Bindable(store).customMinutes, color: .islandTimer, size: 136)
+            VStack(spacing: 8) {
+                LazyVGrid(columns: [GridItem(spacing: 8), GridItem()], spacing: 8) {
+                    ForEach(TimerStore.presets, id: \.self) { minutes in
+                        PresetButton(minutes: minutes) { store.start(minutes: minutes) }
+                    }
                 }
-            }
-            .padding(.horizontal, 10)
-            HStack(spacing: 8) {
-                CircleButton(title: "Less", symbol: "minus", size: 34) { store.customMinutes -= 5 }
-                Text("\(store.customMinutes) min")
-                    .font(.islandTitle)
-                    .monospacedDigit()
-                    .contentTransition(.numericText(value: Double(store.customMinutes)))
-                    .frame(minWidth: 60)
-                CircleButton(title: "More", symbol: "plus", size: 34) { store.customMinutes += 5 }
-                Spacer()
-                TextButton(title: "Start", isMain: true, color: .islandTimer) { store.start(minutes: store.customMinutes) }
+                TextButton(title: "Start", isMain: true, color: .islandTimer, isWide: true) { store.start(minutes: store.customMinutes) }
             }
         }
     }
@@ -182,31 +178,29 @@ private struct NewTimer: View {
     }
 }
 
-private struct MinutesButton: View {
+/// Starts at once, which its symbol says.
+private struct PresetButton: View {
     var minutes: Int
     var action: () -> Void
     @State private var isHovered = false
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: -2) {
-                Text("\(minutes)")
-                    .font(.system(size: 26, weight: .semibold, design: .rounded))
-                Text("min")
-                    .font(.system(size: 11, weight: .semibold))
-                    .opacity(0.75)
+            HStack(spacing: 5) {
+                Image(systemName: "play.fill")
+                    .font(.system(size: 9))
+                    .foregroundStyle(Color.islandTimer)
+                Text("\(minutes) min")
+                    .font(.islandBody)
+                    .monospacedDigit()
             }
-            .foregroundStyle(Color.islandTimer)
-            .frame(width: 72, height: 72)
-            .background(Color.islandTimer.opacity(isHovered ? 0.32 : 0.18), in: .circle)
-            .overlay {
-                // An hour is the whole circle.
-                ProgressRing(value: Double(minutes) / 60, color: .islandTimer, lineWidth: 3)
-            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 40)
+            .background(.white.opacity(isHovered ? 0.2 : 0.1), in: .rect(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(PressableButtonStyle())
         .onHover { hovering in withAnimation(.easeOut(duration: 0.12)) { isHovered = hovering } }
-        .keyboardReachable(in: .circle, action: action)
+        .keyboardReachable(in: .rect(cornerRadius: 14), action: action)
         .accessibilityLabel("Start \(minutes) minutes")
     }
 }
@@ -225,16 +219,16 @@ private struct PlanButton: View {
             }
             .frame(maxWidth: .infinity)
             .frame(height: 68)
-            .background(.controlFill(isHovered ? .hovered : .control), in: .rect(cornerRadius: 22))
+            .background(.white.opacity(isHovered ? 0.16 : 0.08), in: .rect(cornerRadius: 16, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: 22)
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
                     .strokeBorder(Color.islandTimer, lineWidth: 2)
                     .opacity(isSelected ? 1 : 0)
             }
         }
         .buttonStyle(PressableButtonStyle())
         .onHover { hovering in withAnimation(.easeOut(duration: 0.12)) { isHovered = hovering } }
-        .keyboardReachable(in: .rect(cornerRadius: 24), action: action)
+        .keyboardReachable(in: .rect(cornerRadius: 16), action: action)
         .accessibilityLabel("\(plan.focus) minutes focus, \(plan.shortBreak) minutes break")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }

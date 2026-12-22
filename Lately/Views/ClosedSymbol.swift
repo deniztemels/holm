@@ -3,9 +3,11 @@ import SwiftUI
 
 struct ClosedSymbol: View {
     var activity: Activity
+    /// Then the ring stands above all states, like the cover.
+    var ringTravels = false
 
     var body: some View {
-        if activity.kind == .music {
+        if activity.kind == .music || (ringTravels && activity.id == "timer") {
             // The cover itself travels above all states.
             Color.clear
                 .frame(width: 20, height: 20)

@@ -12,6 +12,8 @@ final class FluidMotion: NSObject {
     /// In hundredths, because a channel settles at a twentieth of a point.
     private(set) var split: SpringChannel
     private(set) var cover: CoverMotion
+    /// The ring of a running timer travels the same way.
+    private(set) var ring: CoverMotion
     /// How far a finger pushes the closed island in. In hundredths like the split, and never part of the layout, which decides about clicks.
     private(set) var press = SpringChannel(0)
 
@@ -40,6 +42,7 @@ final class FluidMotion: NSObject {
         topRadius = SpringChannel(layout.topRadius)
         cornerRadius = SpringChannel(layout.cornerRadius)
         cover = CoverMotion(layout.cover)
+        ring = CoverMotion(layout.ring)
         split = SpringChannel(layout.split * 100)
         super.init()
     }
@@ -75,24 +78,15 @@ final class FluidMotion: NSObject {
         case stays
     }
 
-    func move(to layout: IslandLayout, cover coverMove: CoverMove) {
+    func move(to layout: IslandLayout, cover coverMove: CoverMove, ring ringMove: CoverMove) {
         let isGrowing = layout.height > destination.height
         let spring = IslandMotion.outline(isGrowing: isGrowing)
         // A repeated request must not swap the springs of a movement in progress.
-        guard layout != destination || coverMove == .appears else { return }
+        guard layout != destination || coverMove == .appears || ringMove == .appears else { return }
         let waits = layout.split > 0 && height.value > Self.lowHeight
-        let isInBubble = layout.split > 0 && layout.cover.center > layout.width / 2
         splitsWhenLow = waits
-        switch coverMove {
-        // On the same spring as the outline, so the cover can never run into the edge.
-        case .travels:
-            var place = layout.cover
-            // Waits where the bubble will come out, and then leaves with it.
-            if waits, isInBubble { place.center = IslandLayout.bubbleCenter(width: layout.width, split: 0) }
-            cover.move(to: place, spring: spring)
-        case .appears: cover = CoverMotion(layout.cover, waitsForBubble: isInBubble)
-        case .stays: break
-        }
+        cover = traveler(cover, coverMove, to: layout.cover, in: layout, waits: waits, spring: spring)
+        ring = traveler(ring, ringMove, to: layout.ring, in: layout, waits: waits, spring: spring)
         if layout.split > 0 { closedWidth = layout.width }
         destination = layout
         // The view that was pressed may be gone before it can let go.
@@ -110,6 +104,23 @@ final class FluidMotion: NSObject {
         }
     }
 
+    private func traveler(
+        _ current: CoverMotion, _ move: CoverMove, to place: IslandLayout.CoverPlace, in layout: IslandLayout, waits: Bool, spring: Spring
+    ) -> CoverMotion {
+        let isInBubble = layout.split > 0 && place.center > layout.width / 2
+        switch move {
+        // On the same spring as the outline, so it can never run into the edge.
+        case .travels:
+            var place = place
+            // Waits where the bubble will come out, and then leaves with it.
+            if waits, isInBubble { place.center = IslandLayout.bubbleCenter(width: layout.width, split: 0) }
+            current.move(to: place, spring: spring)
+            return current
+        case .appears: return CoverMotion(place, waitsForBubble: isInBubble)
+        case .stays: return current
+        }
+    }
+
     private func start() {
         guard displayLink == nil, let screen = screen ?? NSScreen.screens.first else { return }
         lastTimestamp = nil
@@ -124,20 +135,23 @@ final class FluidMotion: NSObject {
         lastTimestamp = link.targetTimestamp
         for channel in Self.channels { self[keyPath: channel].advance(by: elapsed) }
         cover.advance(by: elapsed)
+        ring.advance(by: elapsed)
         if splitsWhenLow, height.value < Self.lowHeight { splitOff() }
-        if cover.isSettled, Self.channels.allSatisfy({ self[keyPath: $0].isSettled }) { finish() }
+        if cover.isSettled, ring.isSettled, Self.channels.allSatisfy({ self[keyPath: $0].isSettled }) { finish() }
     }
 
     private func splitOff() {
         splitsWhenLow = false
         split.move(to: destination.split * 100, spring: Self.splitting)
         cover.follow(to: destination.cover.center, spring: Self.splitting)
+        ring.follow(to: destination.ring.center, spring: Self.splitting)
     }
 
     private func finish() {
         if splitsWhenLow { splitOff() }
         for channel in Self.channels { self[keyPath: channel].finish() }
         cover.finish()
+        ring.finish()
         displayLink?.invalidate()
         displayLink = nil
     }

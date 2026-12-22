@@ -5,6 +5,7 @@ struct ProgressRing: View {
     var value: Double
     var color: Color
     var lineWidth: Double
+    var isAnimated = true
 
     var body: some View {
         Circle()
@@ -14,7 +15,7 @@ struct ProgressRing: View {
                     .trim(from: 0, to: clamped)
                     .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                    .animation(IslandMotion.reduceMotion ? nil : .smooth(duration: 0.6), value: clamped)
+                    .animation(IslandMotion.reduceMotion || !isAnimated ? nil : .smooth(duration: 0.6), value: clamped)
             }
             .padding(lineWidth / 2)
             .accessibilityHidden(true)

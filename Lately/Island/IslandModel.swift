@@ -31,6 +31,7 @@ final class IslandModel {
     let calendar: CalendarStore
     let shelf = ShelfStore()
     let audio: AudioStore
+    let microphone: MicrophoneStore
     let system: SystemStore
     let music: MusicStore
     let preferences: Preferences
@@ -55,7 +56,17 @@ final class IslandModel {
     /// Remembered for every screen, so the outline sets off for the right size at once.
     @ObservationIgnored private var contentHeights: [IslandScreen: Double] = [:]
     @ObservationIgnored private var coverTop = IslandLayout.coverInset
-    @ObservationIgnored private var lastCover: (phase: HoverMachine.Phase, place: IslandLayout.CoverPlace)?
+    @ObservationIgnored private var ringTop = IslandLayout.ringInset
+    @ObservationIgnored private var lastCover: Resting?
+    @ObservationIgnored private var lastRing: Resting?
+
+    /// Where something that travels was seen last.
+    private struct Resting {
+        var phase: HoverMachine.Phase
+        var screen: IslandScreen
+        var place: IslandLayout.CoverPlace
+    }
+
     /// Only a change between pages slides. Opening and closing fade.
     @ObservationIgnored private(set) var isTurningPage = false
     @ObservationIgnored private var hoverTask: Task<Void, Never>?
@@ -66,13 +77,14 @@ final class IslandModel {
 
     init(
         timer: TimerStore = TimerStore(), calendar: CalendarStore = CalendarStore(), agents: AgentStore = AgentStore(),
-        audio: AudioStore = AudioStore(), system: SystemStore = SystemStore(),
+        audio: AudioStore = AudioStore(), microphone: MicrophoneStore = MicrophoneStore(), system: SystemStore = SystemStore(),
         music: MusicStore = MusicStore(), preferences: Preferences = Preferences(), shortcut: ShortcutStore = ShortcutStore()
     ) {
         self.timer = timer
         self.calendar = calendar
         self.agents = agents
         self.audio = audio
+        self.microphone = microphone
         self.system = system
         self.music = music
         self.preferences = preferences
@@ -92,6 +104,7 @@ final class IslandModel {
         system.start()
         audio.onNotice = { [weak self] in self?.notify($0) }
         audio.start()
+        microphone.start()
         music.onChange = { [weak self] in self?.publish($0, from: "music") }
         music.onNewCover = { [weak self] color in
             // Barely there, and never on top of a light that means something.
@@ -153,14 +166,28 @@ final class IslandModel {
         }
     }
 
+    /// The ring of the running timer is one view for all sizes, like the cover.
+    var showsRing: Bool {
+        guard let running = timer.timer, !running.isFinished(at: .now) else { return false }
+        return switch phase {
+        case .closed: !running.isPaused && activities.prefix(2).contains(where: Self.isTimer)
+        case .announcement, .peek: focus.map(Self.isTimer) == true && !showsLevel
+        case .receiving: false
+        case .open: screen == .timer || (screen == .home && preferences.home.shown.contains(.timer))
+        }
+    }
+
+    private static func isTimer(_ activity: Activity) -> Bool { activity.id == "timer" && activity.kind.isCountdown }
+
     var layout: IslandLayout {
         switch phase {
         case .closed:
             let closed = IslandLayout.closed(isQuiet: activities.isEmpty, hasSecond: second != nil, notch: notch)
-            return second?.kind == .music ? closed.withCoverInBubble : closed
+            if second?.kind == .music { return closed.withCoverInBubble }
+            return second.map(Self.isTimer) == true ? closed.withRingInBubble : closed
         case .announcement, .peek: return .peek(notch: notch)
         case .receiving: return .receiving(notch: notch)
-        case .open: return .open(contentHeight: contentHeights[screen] ?? 180, coverTop: coverTop, notch: notch)
+        case .open: return .open(contentHeight: contentHeights[screen] ?? 180, coverTop: coverTop, ringTop: ringTop, notch: notch)
         }
     }
 
@@ -399,6 +426,12 @@ final class IslandModel {
         moveOutline()
     }
 
+    func ringMoved(to top: Double) {
+        guard abs(top - ringTop) > 0.5 else { return }
+        ringTop = top
+        moveOutline()
+    }
+
     private func updateHover(_ change: (inout HoverMachine, Double) -> Void) {
         change(&hover, ProcessInfo.processInfo.systemUptime)
         scheduleTick()
@@ -428,15 +461,21 @@ final class IslandModel {
 
     private func moveOutline() {
         let layout = layout
-        guard showsCover else {
-            lastCover = nil
-            motion.move(to: layout, cover: .stays)
-            return
+        motion.move(
+            to: layout, cover: course(showsCover, to: layout.cover, from: &lastCover), ring: course(showsRing, to: layout.ring, from: &lastRing)
+        )
+    }
+
+    private func course(_ isShown: Bool, to place: IslandLayout.CoverPlace, from last: inout Resting?) -> FluidMotion.CoverMove {
+        guard isShown else {
+            last = nil
+            return .stays
         }
-        // Between the closed island and its bubble the cover would cross the text.
-        let changesSides = lastCover?.phase == .closed && phase == .closed && lastCover?.place != layout.cover
-        let isNew = lastCover == nil || changesSides
-        lastCover = (phase, layout.cover)
-        motion.move(to: layout, cover: isNew ? .appears : .travels)
+        defer { last = Resting(phase: phase, screen: screen, place: place) }
+        guard let last else { return .appears }
+        // Between the closed island and its bubble it would cross the text, and between two pages it slides with them.
+        let changesSides = last.phase == .closed && phase == .closed && last.place != place
+        let changesPage = last.phase == .open && phase == .open && last.screen != screen
+        return changesSides || changesPage ? .appears : .travels
     }
 }
