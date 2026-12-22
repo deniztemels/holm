@@ -8,13 +8,16 @@ struct TimerScreen: View {
         ZStack {
             if let timer = store.timer {
                 TimerTicker(timer: timer) { remaining in
-                    if remaining > 0 {
-                        RunningTimer(store: store, timer: timer, remaining: remaining)
-                            .transition(.blurReplace)
-                    } else {
-                        FinishedTimer(store: store)
-                            .transition(.blurReplace)
+                    ZStack {
+                        if remaining > 0 {
+                            RunningTimer(store: store, timer: timer, remaining: remaining)
+                                .transition(.blurReplace)
+                        } else {
+                            FinishedTimer(store: store)
+                                .transition(.blurReplace)
+                        }
                     }
+                    .animation(IslandMotion.contentIn, value: remaining > 0)
                 }
                 .transition(.blurReplace)
             } else {

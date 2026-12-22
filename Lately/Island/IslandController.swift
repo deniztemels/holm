@@ -10,6 +10,8 @@ final class IslandController {
     private let panel = IslandPanel(size: IslandLayout.panelSize)
     private var monitors: [Any] = []
     private var dragWatcher = DragWatcher()
+    /// Where the bubble last was. Resting there keeps the quick look open even where that does not reach as far.
+    private var bubble = CGRect.null
     var closesOnOutsideClick = true
 
     #if DEBUG
@@ -136,16 +138,17 @@ final class IslandController {
             // The pointer can rest on the very top row of the screen.
             height: height + 1
         )
-        var bubble = CGRect.null
+        if model.phase == .closed || !model.pointsAtSecond { bubble = .null }
         if layout.split > 0 {
             let center = panel.frame.midX + IslandLayout.bubbleCenter(width: layout.width, split: layout.split)
             let reach = IslandLayout.bubbleWidth / 2 + 4
             bubble = CGRect(x: center - reach, y: shape.minY, width: reach * 2, height: shape.height)
         }
         if model.phase == .closed { model.pointsAtSecond = NSMouseInRect(pointer, bubble, false) }
-        let position: HoverMachine.Pointer = if NSMouseInRect(pointer, shape, false) || NSMouseInRect(pointer, bubble, false) {
+        let position: HoverMachine.Pointer = if NSMouseInRect(pointer, shape, false) || (model.phase == .closed && NSMouseInRect(pointer, bubble, false)) {
             .over
-        } else if NSMouseInRect(pointer, shape.insetBy(dx: -Self.exitMargin, dy: -Self.exitMargin), false) {
+        } else if NSMouseInRect(pointer, shape.insetBy(dx: -Self.exitMargin, dy: -Self.exitMargin), false)
+            || (model.phase == .peek && NSMouseInRect(pointer, bubble, false)) {
             .near
         } else {
             .outside

@@ -15,7 +15,7 @@ struct HomeView: View {
                         .transition(.blurReplace)
                 }
             }
-        } else if let activity = model.activities.first {
+        } else if let activity = model.homeless ?? model.activities.first {
             ActivityRow(activity: activity, perform: model.perform) { model.open($0) }
                 .frame(minHeight: 64)
         } else {

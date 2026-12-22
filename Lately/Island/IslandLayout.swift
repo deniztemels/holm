@@ -61,6 +61,13 @@ nonisolated struct IslandLayout: Equatable {
         return IslandLayout(width: minimumTarget.width, height: minimumTarget.height, cornerRadius: 15, flare: 7, split: hasSecond ? 1 : 0)
     }
 
+    /// The cover rests in the bubble while something more important has the island.
+    var withCoverInBubble: IslandLayout {
+        var layout = self
+        layout.cover.inset = width / 2 + Self.bubbleCenter(width: width, split: split) - cover.size / 2
+        return layout
+    }
+
     static func peek(notch: NotchGeometry?) -> IslandLayout {
         floating(width: 300, height: 60, cornerRadius: 30, cover: CoverPlace(size: 40, inset: 10, top: 10), notch: notch)
     }

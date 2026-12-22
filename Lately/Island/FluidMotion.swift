@@ -16,6 +16,7 @@ final class FluidMotion: NSObject {
     private(set) var split: SpringChannel
 
     @ObservationIgnored private var destination: IslandLayout
+    @ObservationIgnored private var closedWidth: Double
     @ObservationIgnored private var displayLink: CADisplayLink?
     @ObservationIgnored private var lastTimestamp: Double?
 
@@ -25,6 +26,7 @@ final class FluidMotion: NSObject {
 
     init(layout: IslandLayout) {
         destination = layout
+        closedWidth = layout.width
         width = SpringChannel(layout.width)
         height = SpringChannel(layout.height)
         gap = SpringChannel(layout.gap)
@@ -40,19 +42,24 @@ final class FluidMotion: NSObject {
     var shape: FluidIslandShape {
         FluidIslandShape(
             width: width.value, height: height.value, gap: max(gap.value, 0),
-            topRadius: topRadius.value, cornerRadius: cornerRadius.value, split: split.value / 100
+            topRadius: topRadius.value, cornerRadius: cornerRadius.value, split: split.value / 100, bubbleCenter: bubbleCenter
         )
     }
 
-    var bubbleCenter: Double { IslandLayout.bubbleCenter(width: width.value, split: split.value / 100) }
+    /// Measured from the closed island. Tied to the moving edge, the bubble would stick out of a growing island like an ear.
+    var bubbleCenter: Double { IslandLayout.bubbleCenter(width: closedWidth, split: split.value / 100) }
 
     /// Lower edge of the island, measured from the top of the screen.
     var bottom: Double { max(gap.value, 0) + height.value }
 
-    func move(to layout: IslandLayout) {
+    /// A cover that fades out stays where it is instead of crossing the text that replaces it.
+    func move(to layout: IslandLayout, movesCover: Bool) {
+        var layout = layout
+        if !movesCover { layout.cover = destination.cover }
         // A repeated request must not swap the springs of a movement in progress.
         guard layout != destination else { return }
         let isGrowing = layout.height > destination.height
+        if layout.split > 0 { closedWidth = layout.width }
         destination = layout
         let spring = IslandMotion.outline(isGrowing: isGrowing)
         height.move(to: layout.height, spring: spring)

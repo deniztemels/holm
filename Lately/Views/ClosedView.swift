@@ -57,16 +57,9 @@ struct ClosedBubble: View {
 
     var body: some View {
         Button(action: model.openSecond) {
-            Group {
-                if activity.kind == .music {
-                    FlippingCover(cover: model.music.cover)
-                        .frame(width: 20, height: 20)
-                } else {
-                    ClosedSymbol(activity: activity)
-                }
-            }
-            .frame(width: IslandLayout.bubbleWidth, height: model.layout.height)
-            .contentShape(.rect)
+            ClosedSymbol(activity: activity)
+                .frame(width: IslandLayout.bubbleWidth, height: model.layout.height)
+                .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(activity.title)

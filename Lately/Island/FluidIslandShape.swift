@@ -12,12 +12,12 @@ nonisolated struct FluidIslandShape: Shape {
     var cornerRadius: Double
     /// How far the second activity has separated, from zero to one.
     var split = 0.0
+    var bubbleCenter = 0.0
 
     func path(in rect: CGRect) -> Path {
         let island = outline(center: rect.midX, width: width, top: rect.minY + gap, height: height)
         guard split > 0.01 else { return island }
-        let center = rect.midX + IslandLayout.bubbleCenter(width: width, split: split)
-        let bubble = outline(center: center, width: IslandLayout.bubbleWidth, top: rect.minY + gap, height: min(height, 32))
+        let bubble = outline(center: rect.midX + bubbleCenter, width: IslandLayout.bubbleWidth, top: rect.minY + gap, height: min(height, 32))
         return island.union(bubble)
     }
 

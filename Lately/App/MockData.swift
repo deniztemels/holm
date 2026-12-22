@@ -36,7 +36,10 @@ enum MockData {
             event("Dinner", .now + 9000, 2, .systemPurple, place: "Karaköy"),
             event("MATH 201", today + 24 * 3600 + 32400, 2, .systemBlue, place: "FASS 1097"),
             event("Holiday", today + 3 * 24 * 3600, 24, .systemRed, isAllDay: true),
-            event("MATH 201", today + 3 * 24 * 3600 + 32400, 2, .systemBlue, place: "FASS 1097")
+            event("MATH 201", today + 3 * 24 * 3600 + 32400, 2, .systemBlue, place: "FASS 1097"),
+            event("Lunch", today + 3 * 24 * 3600 + 43200, 1, .systemGreen),
+            event("Study group", today + 3 * 24 * 3600 + 54000, 2, .systemPurple),
+            event("Cinema", today + 3 * 24 * 3600 + 72000, 2, .systemTeal)
         ]
     }()
 

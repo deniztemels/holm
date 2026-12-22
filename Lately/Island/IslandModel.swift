@@ -114,19 +114,24 @@ final class IslandModel {
     /// The cover is one view that travels between all sizes of the island.
     var showsCover: Bool {
         switch phase {
-        case .closed: activities.first?.kind == .music
+        case .closed: activities.prefix(2).contains { $0.kind == .music }
         case .announcement, .peek: focus?.kind == .music
         case .receiving: false
         case .open: screen == .home && showsPlayer
         }
     }
 
+    /// Another page covers the player.
+    var isCoverParked: Bool { isOpen && showsPlayer && !showsCover }
+
     var layout: IslandLayout {
         switch phase {
-        case .closed: .closed(isQuiet: activities.isEmpty, hasSecond: second != nil, notch: notch)
-        case .announcement, .peek: .peek(notch: notch)
-        case .receiving: .receiving(notch: notch)
-        case .open: .open(contentHeight: contentHeight, notch: notch)
+        case .closed:
+            let closed = IslandLayout.closed(isQuiet: activities.isEmpty, hasSecond: second != nil, notch: notch)
+            return second?.kind == .music ? closed.withCoverInBubble : closed
+        case .announcement, .peek: return .peek(notch: notch)
+        case .receiving: return .receiving(notch: notch)
+        case .open: return .open(contentHeight: contentHeight, notch: notch)
         }
     }
 
@@ -289,6 +294,6 @@ final class IslandModel {
     }
 
     private func moveOutline() {
-        motion.move(to: layout)
+        motion.move(to: layout, movesCover: showsCover || isCoverParked)
     }
 }

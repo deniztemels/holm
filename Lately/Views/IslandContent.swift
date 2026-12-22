@@ -36,6 +36,7 @@ struct IslandContent: View {
                     .modifier(OnBubble(motion: model.motion))
                     .transition(.opacity.combined(with: .scale(0.5)))
             }
+            let isCoverParked = model.isCoverParked
             if model.showsCover || isCoverParked {
                 // One view for all sizes. It grows from the closed island into the player instead of being replaced.
                 FlippingCover(cover: model.music.cover)
@@ -52,9 +53,6 @@ struct IslandContent: View {
         .animation(IslandMotion.contentIn, value: model.activities)
         .animation(IslandMotion.contentIn, value: model.announced)
     }
-
-    /// Another page covers the player.
-    private var isCoverParked: Bool { model.isOpen && model.showsPlayer && !model.showsCover }
 }
 
 private struct InsideLayout: ViewModifier {

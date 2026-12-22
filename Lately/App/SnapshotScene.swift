@@ -92,6 +92,14 @@ struct SnapshotScene {
         SnapshotScene(name: "music-home", setUp: MockData.play, state: .open(.home)),
         SnapshotScene(name: "music-agent", setUp: MockData.play, activities: [MockData.agent, MockData.timer], state: .open(.home)),
         SnapshotScene(name: "calendar", setUp: { $0.calendar.show(MockData.week, access: .allowed) }, state: .open(.calendar)),
+        SnapshotScene(
+            name: "calendar-friday", setUp: { $0.calendar.show(MockData.week, access: .allowed) },
+            state: .open(.calendar), keys: [.tab, .tab, .tab, .tab, .space]
+        ),
+        SnapshotScene(
+            name: "timer-agent", setUp: { $0.timer.show(MockData.countdown(25, left: 1072)) },
+            activities: [MockData.working], state: .open(.home)
+        ),
         SnapshotScene(name: "calendar-empty", setUp: { $0.calendar.show([], access: .allowed) }, state: .open(.calendar)),
         SnapshotScene(name: "calendar-ask", state: .open(.calendar)),
         SnapshotScene(name: "calendar-denied", setUp: { $0.calendar.show([], access: .denied) }, state: .open(.calendar)),
@@ -114,6 +122,7 @@ struct SnapshotScene {
         SnapshotScene(name: "battery", activities: BatteryState(level: 0.08, isPluggedIn: false).activities),
         SnapshotScene(name: "disk", activities: MockData.reading.activities(processorIsStrained: false), state: .peek),
         SnapshotScene(name: "timer-new", setUp: { $0.timer.stop() }, state: .open(.timer)),
+        SnapshotScene(name: "pomodoro-new", setUp: { $0.timer.stop() }, state: .open(.timer), keys: [.tab, .tab, .space]),
         SnapshotScene(name: "timer-running", setUp: { $0.timer.show(MockData.countdown(25, left: 1072)) }, state: .open(.timer)),
         SnapshotScene(name: "timer-running-peek", state: .peek),
         SnapshotScene(name: "timer-running-closed"),
@@ -125,6 +134,7 @@ struct SnapshotScene {
         }, state: .open(.timer)),
         SnapshotScene(name: "timer-paused-closed"),
         SnapshotScene(name: "timer-over", setUp: { $0.timer.show(MockData.countdown(25, left: 0)) }, state: .open(.timer)),
+        SnapshotScene(name: "timer-ends-while-open", setUp: { $0.timer.show(MockData.countdown(25, left: 0.6)) }, state: .open(.timer)),
         SnapshotScene(name: "pomodoro-focus", setUp: { $0.timer.show(MockData.countdown(25, left: 610), MockData.pomodoro(step: 2)) }, state: .open(.timer)),
         SnapshotScene(name: "pomodoro-break", setUp: { $0.timer.show(MockData.countdown(5, left: 190), MockData.pomodoro(step: 3)) }, state: .open(.timer)),
         SnapshotScene(name: "pomodoro-break-peek", state: .peek),
