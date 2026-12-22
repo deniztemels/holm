@@ -125,6 +125,12 @@ struct SnapshotScene {
             model.calendar.show(MockData.week, access: .allowed)
             model.preferences.home = HomeList([.event, .music, .sound, .shelf, .timer])
         }, state: .open(.home)),
+        SnapshotScene(name: "now-all", setUp: { model in
+            MockData.play(on: model)
+            MockData.fillControls(on: model)
+            model.timer.show(MockData.countdown(25, left: 610), MockData.pomodoro(step: 2))
+            model.preferences.home = HomeList(HomeList.Module.allCases)
+        }, state: .open(.home)),
         SnapshotScene(name: "now-standard", setUp: { model in
             MockData.play(on: model)
             model.shelf.removeAll()

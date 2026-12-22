@@ -6,7 +6,8 @@ struct HomeView: View {
     var model: IslandModel
 
     var body: some View {
-        let modules = model.preferences.home.shown.filter(isVisible)
+        let chosen = model.preferences.home.shown
+        let modules = (chosen.contains(.music) ? chosen : [.music] + chosen).filter { $0 != .music || model.showsPlayer }
 
         VStack(spacing: 18) {
             ForEach(modules, id: \.self) { module in
@@ -24,18 +25,13 @@ struct HomeView: View {
         .animation(IslandMotion.contentIn, value: model.homeless)
     }
 
-    /// Only the player has nothing to say while it is quiet.
-    private func isVisible(_ module: HomeList.Module) -> Bool {
-        module != .music || model.showsPlayer
-    }
-
     @ViewBuilder private func content(of module: HomeList.Module) -> some View {
         switch module {
         case .music: PlayerSection(model: model)
         case .timer: TimerModule(store: model.timer)
         case .event: EventModule(store: model.calendar)
         case .system: SystemRings(store: model.system)
-        case .sound: SoundControls(store: model.audio)
+        case .sound: SoundControls(store: model.audio) { model.open(.controls) }
         case .shelf: ShelfModule(store: model.shelf) { model.open(.shelf) }
         }
     }
@@ -91,7 +87,7 @@ private struct EventModule: View {
             if let event = CalendarEvent.next(in: store.events, now: .now) {
                 EventRow(event: event, now: .now, showsDay: true)
                     .padding(10)
-                    .smoked(in: .rect(cornerRadius: 18))
+                    .smoked(in: .rect(cornerRadius: 18), 0.3)
             } else {
                 HStack(spacing: 12) {
                     RowSymbol(symbol: "calendar", tint: .islandCalendar)

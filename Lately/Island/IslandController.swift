@@ -42,7 +42,7 @@ final class IslandController {
         container.onEnter = { [weak model] in model?.beginDrop() }
         container.onExit = { [weak model] in model?.cancelDrop() }
         container.onDrop = { [weak model, log] urls in
-            log.info("Dropped \(urls.count) items, \(urls.count(where: \.hasDirectoryPath)) of them folders")
+            log.notice("Dropped \(urls.count) items, \(urls.count(where: \.hasDirectoryPath)) of them folders")
             model?.drop(urls)
         }
         panel.contentView = container
@@ -133,13 +133,13 @@ final class IslandController {
             let ignoresMouse = !NSMouseInRect(pointer, outline, false)
             if panel.ignoresMouseEvents != ignoresMouse {
                 panel.ignoresMouseEvents = ignoresMouse
-                log.info("Files are \(ignoresMouse ? "beside" : "above", privacy: .public) the open island")
+                log.notice("Files are \(ignoresMouse ? "beside" : "above", privacy: .public) the open island")
             }
             return
         }
         if dropArea.contains(pointer) {
             if model.phase != .receiving {
-                log.info("Files came near the island")
+                log.notice("Files came near the island")
                 model.beginDrop()
             }
             panel.ignoresMouseEvents = false

@@ -46,8 +46,8 @@ struct IslandGlass: View {
         let panel = IslandLayout.panelSize.height
         let visible = max(motion.height.value - topInset, 0)
         let lowness = min(max((140 - visible) / 60, 0), 1)
-        let length = visible * (0.4 - 0.06 * lowness)
-        let start = motion.bottom - visible * (0.62 - 0.17 * lowness)
+        let length = visible * 0.26
+        let start = motion.bottom - visible * (0.66 - 0.16 * lowness)
         let steps = 8
         let stops = (0...steps).map { step in
             let progress = Double(step) / Double(steps)

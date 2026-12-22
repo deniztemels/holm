@@ -35,7 +35,7 @@ struct EditScreen: View {
                 .padding(.leading, 8)
                 .frame(height: Self.rowHeight - 4)
                 .background(.controlFill(dragged == module ? .control : .clear), in: .rect(cornerRadius: 21))
-                .smoked(in: .rect(cornerRadius: 21))
+                .smoked(in: .rect(cornerRadius: 21), 0.3)
                 .padding(.vertical, 2)
                 .scaleEffect(dragged == module ? 1.02 : 1)
                 .offset(y: dragged == module ? distance - Double((index ?? origin) - origin) * Self.rowHeight : 0)

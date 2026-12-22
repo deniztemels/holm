@@ -8,7 +8,11 @@ final class CoverMotion {
     private(set) var center: SpringChannel
     private(set) var top: SpringChannel
 
-    init(_ place: IslandLayout.CoverPlace) {
+    /// Fades in with the bubble it rests in. Earlier the bubble is still part of the island, and its edge would cut the cover.
+    private(set) var waitsForBubble: Bool
+
+    init(_ place: IslandLayout.CoverPlace, waitsForBubble: Bool = false) {
+        self.waitsForBubble = waitsForBubble
         size = SpringChannel(place.size)
         center = SpringChannel(place.center)
         top = SpringChannel(place.top)
@@ -17,9 +21,16 @@ final class CoverMotion {
     var isSettled: Bool { size.isSettled && center.isSettled && top.isSettled }
 
     func move(to place: IslandLayout.CoverPlace, spring: Spring) {
+        waitsForBubble = false
         size.move(to: place.size, spring: spring)
         center.move(to: place.center, spring: spring)
         top.move(to: place.top, spring: spring)
+    }
+
+    /// Leaves with the bubble that carries it.
+    func follow(to center: Double, spring: Spring) {
+        guard !waitsForBubble else { return }
+        self.center.move(to: center, spring: spring)
     }
 
     func advance(by time: Double) {

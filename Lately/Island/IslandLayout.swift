@@ -41,7 +41,7 @@ nonisolated struct IslandLayout: Equatable {
         width / 2 - bubbleWidth / 2 + (bubbleGap + bubbleWidth) * split
     }
 
-    static let panelSize = CGSize(width: 640, height: 760)
+    static let panelSize = CGSize(width: 640, height: 900)
     /// Width and corners of an expanded Live Activity on the largest iPhone.
     static let openWidth = 408.0
     static let openRadius = 44.0

@@ -5,12 +5,12 @@ extension View {
     func readableOnGlass() -> some View {
         // As one picture. Otherwise the label of a filled button would get a halo of its own.
         compositingGroup()
-            .shadow(color: .black.opacity(0.6), radius: 1.5)
-            .shadow(color: .black.opacity(0.4), radius: 6)
+            .shadow(color: .black.opacity(0.8), radius: 1.5)
+            .shadow(color: .black.opacity(0.5), radius: 6)
     }
 
     /// A smoked pane for text that would otherwise stand on the text of the window behind it.
-    func smoked(in shape: some Shape) -> some View {
-        background(.black.opacity(0.5), in: shape)
+    func smoked(in shape: some Shape, _ strength: Double = 0.5) -> some View {
+        background(.black.opacity(strength), in: shape)
     }
 }

@@ -24,7 +24,7 @@ struct ShelfScreen: View {
                             ShelfRow(url: url, isMissing: store.missing.contains(url), store: store)
                                 .padding(.horizontal, 8)
                                 .frame(height: Self.rowHeight - 4)
-                                .smoked(in: .rect(cornerRadius: 18))
+                                .smoked(in: .rect(cornerRadius: 18), 0.3)
                                 .padding(.vertical, 2)
                         }
                     }

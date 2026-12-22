@@ -15,6 +15,11 @@ final class FluidMotion: NSObject {
 
     @ObservationIgnored private var destination: IslandLayout
     @ObservationIgnored private var closedWidth: Double
+    /// A tall island comes down first. The bubble would otherwise tear off its side.
+    @ObservationIgnored private var splitsWhenLow = false
+
+    private static let lowHeight = 64.0
+    private static let splitting = Spring(duration: 0.55, bounce: 0.32)
     @ObservationIgnored private var displayLink: CADisplayLink?
     @ObservationIgnored private var lastTimestamp: Double?
 
@@ -62,10 +67,17 @@ final class FluidMotion: NSObject {
         let spring = IslandMotion.outline(isGrowing: isGrowing)
         // A repeated request must not swap the springs of a movement in progress.
         guard layout != destination || coverMove == .appears else { return }
+        let waits = layout.split > 0 && height.value > Self.lowHeight
+        let isInBubble = layout.split > 0 && layout.cover.center > layout.width / 2
+        splitsWhenLow = waits
         switch coverMove {
         // On the same spring as the outline, so the cover can never run into the edge.
-        case .travels: cover.move(to: layout.cover, spring: spring)
-        case .appears: cover = CoverMotion(layout.cover)
+        case .travels:
+            var place = layout.cover
+            // Waits where the bubble will come out, and then leaves with it.
+            if waits, isInBubble { place.center = IslandLayout.bubbleCenter(width: layout.width, split: 0) }
+            cover.move(to: place, spring: spring)
+        case .appears: cover = CoverMotion(layout.cover, waitsForBubble: isInBubble)
         case .stays: break
         }
         if layout.split > 0 { closedWidth = layout.width }
@@ -73,7 +85,7 @@ final class FluidMotion: NSObject {
         height.move(to: layout.height, spring: spring)
         width.move(to: layout.width, spring: spring)
         gap.move(to: layout.gap, spring: spring)
-        split.move(to: layout.split * 100, spring: layout.split > 0 ? Spring(duration: 0.55, bounce: 0.32) : Spring(duration: 0.3, bounce: 0))
+        split.move(to: waits ? 0 : layout.split * 100, spring: layout.split > 0 ? Self.splitting : Spring(duration: 0.3, bounce: 0))
         topRadius.move(to: layout.topRadius, spring: Spring(duration: isGrowing ? 0.3 : 0.42, bounce: 0))
         cornerRadius.move(to: layout.cornerRadius, spring: Spring(duration: 0.42, bounce: 0))
         if IslandMotion.reduceMotion {
@@ -97,10 +109,18 @@ final class FluidMotion: NSObject {
         lastTimestamp = link.targetTimestamp
         for channel in Self.channels { self[keyPath: channel].advance(by: elapsed) }
         cover.advance(by: elapsed)
+        if splitsWhenLow, height.value < Self.lowHeight { splitOff() }
         if cover.isSettled, Self.channels.allSatisfy({ self[keyPath: $0].isSettled }) { finish() }
     }
 
+    private func splitOff() {
+        splitsWhenLow = false
+        split.move(to: destination.split * 100, spring: Self.splitting)
+        cover.follow(to: destination.cover.center, spring: Self.splitting)
+    }
+
     private func finish() {
+        if splitsWhenLow { splitOff() }
         for channel in Self.channels { self[keyPath: channel].finish() }
         cover.finish()
         displayLink?.invalidate()

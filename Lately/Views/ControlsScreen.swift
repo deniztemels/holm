@@ -15,6 +15,8 @@ struct ControlsScreen: View {
 /// The current output stands below the slider and opens into the list of all outputs.
 struct SoundControls: View {
     var store: AudioStore
+    /// Where to choose an output. Without it the list opens in place.
+    var chooseElsewhere: (() -> Void)?
     @State private var showsOutputs = false
 
     var body: some View {
@@ -34,7 +36,7 @@ struct SoundControls: View {
                 }
                 .transition(.blurReplace)
             } else if let output = store.outputs.first(where: { $0.id == store.current }) {
-                Button { showsOutputs = true } label: {
+                Button(action: showOutputs) {
                     HStack(spacing: 7) {
                         Image(systemName: output.symbol)
                         Text(output.name)
@@ -50,12 +52,16 @@ struct SoundControls: View {
                     .contentShape(.capsule)
                 }
                 .buttonStyle(PressableButtonStyle())
-                .keyboardReachable(in: .capsule) { showsOutputs = true }
+                .keyboardReachable(in: .capsule, action: showOutputs)
                 .accessibilityLabel("Output: \(output.name)")
                 .transition(.blurReplace)
             }
         }
         .animation(IslandMotion.page, value: showsOutputs)
+    }
+
+    private func showOutputs() {
+        if let chooseElsewhere { chooseElsewhere() } else { showsOutputs = true }
     }
 
     private func choose(_ output: AudioOutput) {

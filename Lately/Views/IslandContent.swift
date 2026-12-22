@@ -85,6 +85,7 @@ private struct OnCoverPath: ViewModifier {
         content
             .frame(width: cover.size.value, height: cover.size.value)
             .offset(x: cover.center.value, y: max(motion.gap.value, 0) + cover.top.value)
+            .opacity(cover.waitsForBubble ? min(max((motion.split.value - 60) / 30, 0), 1) : 1)
     }
 }
 

@@ -114,7 +114,10 @@ final class IslandModel {
 
     var showsPages: Bool { isOpen && screen.isPage }
 
-    var showsPlayer: Bool { music.state != nil && preferences.shows(.music) && preferences.home.shown.contains(.music) }
+    /// The island was opened from the music, so its player shows even if the Now page goes without it.
+    private(set) var callsPlayer = false
+
+    var showsPlayer: Bool { music.state != nil && preferences.shows(.music) && (callsPlayer || preferences.home.shown.contains(.music)) }
 
     /// The cover is one view that travels between all sizes of the island.
     var showsCover: Bool {
@@ -208,11 +211,12 @@ final class IslandModel {
     }
 
     /// Opens the page of whatever the island shows right now.
-    func open() { open(page(for: focus)) }
+    func open() { open(choosePage(for: focus)) }
 
-    func openSecond() { open(page(for: second)) }
+    func openSecond() { open(choosePage(for: second)) }
 
-    private func page(for activity: Activity?) -> IslandScreen {
+    private func choosePage(for activity: Activity?) -> IslandScreen {
+        callsPlayer = activity?.kind == .music
         guard let screen = activity?.kind.screen, pages.contains(screen) else { return .home }
         return screen
     }
@@ -285,7 +289,7 @@ final class IslandModel {
         guard hover.phase != phase else { return }
         if isOpen, screen == .welcome { preferences.hasSeenWelcome = true }
         if hover.phase == .open, hover.closesOnExit {
-            screen = page(for: focus)
+            screen = choosePage(for: focus)
             page = screen
         }
         if hover.phase == .open { music.readPosition() }

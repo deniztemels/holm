@@ -262,6 +262,18 @@ enum SnapshotRenderer {
         try await Task.sleep(for: .seconds(1))
         try write(try await capture(camera), "outputs-open", folder)
 
+        model.timer.stop()
+        model.calendar.show([], access: .allowed)
+        MockData.play(on: model)
+        model.preferences.home = HomeList([.timer])
+        model.close()
+        try await Task.sleep(for: .seconds(0.6))
+        model.open()
+        print("player without its module:", model.focus?.kind as Any, model.screen, model.showsPlayer)
+        try await Task.sleep(for: .seconds(1))
+        try write(try await capture(camera), "player-called", folder)
+        model.preferences.home = before
+
         model.shelf.removeAll()
         model.open(.shelf)
         try await Task.sleep(for: .seconds(1))
