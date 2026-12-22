@@ -13,7 +13,7 @@ final class IslandMenu: NSObject {
         NSMenu.popUpContextMenu(makeMenu(), with: event, for: view)
     }
 
-    private func makeMenu() -> NSMenu {
+    func makeMenu() -> NSMenu {
         let menu = NSMenu()
         // Starting another timer would replace the one that runs.
         if let timer = model.timer.timer, !timer.isFinished(at: .now) {
@@ -23,6 +23,11 @@ final class IslandMenu: NSObject {
                 add("Pause Timer", "pause.fill", to: menu) { $0.timer.pause() }
             }
             add("End Timer", "xmark", to: menu) { $0.timer.stop() }
+        } else if let pomodoro = model.timer.pomodoro {
+            // A new timer would throw the finished rounds away.
+            let name = pomodoro.next.isBreak ? "Start Break" : "Start Focus"
+            add(name, pomodoro.next.isBreak ? "cup.and.saucer" : "timer", to: menu) { $0.timer.startNextPhase() }
+            add("End Pomodoro", "xmark", to: menu) { $0.timer.stop() }
         } else {
             add("Start 5 Minutes", "timer", to: menu) { $0.timer.start(minutes: 5) }
             add("Start 25 Minutes", "timer", to: menu) { $0.timer.start(minutes: 25) }

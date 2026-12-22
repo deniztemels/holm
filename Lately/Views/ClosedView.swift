@@ -50,15 +50,13 @@ struct ClosedView: View {
     }
 }
 
-/// The whole island gives way under the finger, not only its content.
+/// The content gives way together with the outline.
 private struct SquishyButtonStyle: ButtonStyle {
     var motion: FluidMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(motion.pressScale, anchor: .top)
-            // Moving the outline while SwiftUI is still updating loses the change.
-            .onChange(of: configuration.isPressed) { _, isPressed in Task { motion.setPressed(isPressed) } }
     }
 }
 

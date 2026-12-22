@@ -131,4 +131,4 @@ Lately was in use while this was written, so the app itself was never started. V
 - the right-click menu, hiding, and coming back
 - full-screen apps and a second screen
 - skipping in Spotify through macOS without the Automation permission
-- the introduction inside the island
+- the introduction inside the island. Its drawing had a thin line at both ends of the small capsule, perhaps only from drawing without a window

@@ -9,6 +9,7 @@ final class IslandPanel: NSPanel {
     /// Asked when two fingers touch down. The answer holds until they lift, whatever opens or closes meanwhile.
     var turnsPages: (() -> Bool)?
     var onContextMenu: ((NSEvent) -> Void)?
+    var onPress: ((Bool) -> Void)?
     private var swipe = SwipeTracker()
     private var closedGesture = ClosedGesture()
     private var isTurningPages = true
@@ -63,6 +64,8 @@ final class IslandPanel: NSPanel {
             onContextMenu?(event)
             return
         }
+        if event.type == .leftMouseDown { onPress?(true) }
+        if event.type == .leftMouseUp { onPress?(false) }
         if event.type == .scrollWheel, event.momentumPhase.isEmpty {
             if event.phase == .began {
                 isTurningPages = turnsPages?() ?? true

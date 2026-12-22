@@ -53,6 +53,11 @@ final class IslandController {
         panel.onSwipe = { [weak model] in model?.turnPage($0) }
         panel.turnsPages = { [weak model] in model?.isOpen ?? true }
         panel.onClosedGesture = { [weak model] in model?.perform($0) }
+        // Here and not in a button, because the island opens for a quick look before most clicks arrive.
+        panel.onPress = { [weak model] isPressed in
+            guard let model, !isPressed || !model.isOpen else { return }
+            model.motion.setPressed(isPressed)
+        }
         panel.onContextMenu = { [weak self] event in
             guard let self, let view = panel.contentView else { return }
             menu.show(with: event, in: view)

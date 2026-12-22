@@ -300,6 +300,8 @@ final class IslandModel {
 
     func open(_ screen: IslandScreen) {
         unhide()
+        // Going on from the introduction ends it as much as closing it does.
+        if isOpen, self.screen == .welcome, screen != .welcome { preferences.hasSeenWelcome = true }
         isTurningPage = isOpen
         movesForward = screen.rawValue > self.screen.rawValue
         self.screen = screen
