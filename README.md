@@ -1,67 +1,72 @@
 # Lately
 
-A live island at the top of your Mac, black like the bezel above it and clear glass in its lower half. It shows the one thing that matters now and lets you act on it: join the next call, pause the timer, see that Claude Code needs you, drop a file for later.
+**A live island at the top of your Mac.** Black like the bezel above it, clear glass in its lower half. It shows the one thing that matters now and lets you act on it.
 
-![The closed island, a quick look and an announcement](docs/island.png)
-![The player and a pomodoro](docs/panel.png)
-![Calendar, controls, shelf and the editor of the first page](docs/screens.png)
+![The open island with music and a timer](docs/hero.png)
 
-The images show the real panel with sample data over a test backdrop.
+Closed, it is only as wide as what it has to say. When two things happen at once, the second one splits off into a small bubble.
+
+![A timer, a break, the next event, Claude Code waiting and working, and music](docs/closed.png)
 
 ## What it does
 
-- **A first page of your own**: music, timer, next event, system, sound and shelf, in the order you like.
-- **Timer** with presets, and **Pomodoro** with four rounds of focus and break. Nothing starts by itself: the island lights up when a phase is over, with a soft sound if you turn it on. Both survive sleep and a relaunch.
-- **Calendar**: the next seven days, and the next event ten minutes ahead with a Join button for Zoom, Meet and Teams links.
-- **Shelf** for files and folders. Drop them on the island and drag them out later or send them with AirDrop. It keeps references, never copies, and is empty after a relaunch.
-- **Clipboard**: the last 20 copies, a click away. Off until you turn it on, kept in memory only, and it never reads what a password manager marks as secret.
-- **Screenshots** land on the shelf and show up in the island for a moment, ready to be dragged. Off until you turn it on.
-- **Volume** in the island whenever it changes. If you like, Lately also hides the display of macOS.
-- **Claude Code** status: working, needs you, done. It needs a small hook, see [Integrations](Integrations/README.md).
-- **Music** from Spotify and Music, with controls and a bar to jump inside the track. The cover turns over when the song changes, and a small icon on it says which app plays.
-- **Everything else that plays**, such as YouTube in a browser: whatever macOS itself shows as Now Playing, with the same picture, bar and buttons. This needs no permission.
-- **Controls**: volume, output device, processor, memory, disk and battery on one page.
-- **Charger and headphones** say hello for a moment when they connect.
-- **Warnings** only when there is a problem: battery at 10% or less, processor above 90% for two minutes, disk above 95%.
+| | |
+|---|---|
+| **Music** | Spotify, Music and everything else macOS shows as Now Playing, such as YouTube in a browser. The cover turns over with the song. |
+| **Timer and Pomodoro** | Presets, or four rounds of focus and break. Nothing starts by itself, and both survive sleep and a relaunch. |
+| **Calendar** | The next seven days, and the next event ten minutes ahead with a Join button for Zoom, Meet and Teams. |
+| **Shelf** | Drop files and folders on the island, drag them out later or send them with AirDrop. It keeps references, never copies. |
+| **Screenshots** | New ones land on the shelf and show up for a moment, ready to be dragged. *Off until you turn it on.* |
+| **Clipboard** | The last 20 copies, a click away. Kept in memory only, and what a password manager marks as secret is never read. *Off until you turn it on.* |
+| **Controls** | Volume, output device, battery, processor, memory and disk on one page. |
+| **Claude Code** | Working, needs you, done. It needs a small hook, see [Integrations](Integrations/README.md). |
 
-When several things happen at once, the most urgent one gets the island and the second one splits off into a small bubble beside it.
+![Timer, calendar, shelf, clipboard, controls and the editor of the first page](docs/pages.png)
+
+It also speaks up for a moment when the volume changes, a screenshot is taken, or a charger or headphones connect. Warnings appear only when there is a problem: battery at 10% or less, processor above 90% for two minutes, disk above 95%.
+
+![The volume and a new screenshot](docs/moments.png)
+
+<sub>Drawn from the views of the app with sample data. On a real screen the glass also bends what lies behind it.</sub>
 
 ## Use it
 
-- Rest the pointer on the island for a quick look. Click it, or press ⌥Space, to open the page of what it shows.
-- Swipe on the closed island with two fingers: sideways changes the track, up and down the volume.
-- Right-click the island to start or stop a timer, or to hide it for an hour. A finished timer or another urgent thing brings it back.
-- The open island has six pages: Now, Timer, Calendar, Shelf, Clipboard and Controls. Two fingers sideways move them, or click a dot. The dot of the current page shows its name.
-- The slider button in the corner of Now edits that page: plus and minus add and remove, the handle on the right moves a row.
-- Tab and the arrow keys move between controls, Return presses them, Escape closes the island.
-- Settings has the shortcut, the hover behavior, opening at login, the screen, full-screen apps, the sound and what the island may show.
+| To | Do this |
+|---|---|
+| Take a quick look | Rest the pointer on the island |
+| Open it | Click it, or press <kbd>⌥</kbd> <kbd>Space</kbd> |
+| Change the page | Two fingers sideways, and the page follows them. Or click a dot. |
+| Change the track or the volume | Two fingers on the closed island: sideways or up and down |
+| Start a timer, or hide the island for an hour | Right-click it |
+| Choose what the first page shows | The slider button in its corner |
+| Use the keyboard | <kbd>Tab</kbd> and the arrow keys move, <kbd>Return</kbd> presses, <kbd>Esc</kbd> closes |
 
-<img src="docs/settings.png" width="460" alt="The settings window">
+Settings has the shortcut, the hover behavior, opening at login, the screen, full-screen apps, sound, clipboard, screenshots and what the island may show.
 
-## Permissions
+## Permissions and privacy
 
-Lately asks for nothing at launch.
+Lately has no account and no analytics. A new installation asks for nothing at launch. Every question belongs to something you turn on:
 
 | Permission | Used for | Asked when |
 |---|---|---|
-| Calendar | your events | you press Allow |
-| Automation | the buttons of Spotify and Music | you press a music button |
-| Accessibility | taking the volume keys, so macOS does not show its own display | you turn on "Hide the volume display of macOS" |
-| The folder of your screenshots | noticing new ones | you turn on screenshots |
-| Paste from other apps | keeping what you copy, if your macOS asks about it | you turn on the clipboard |
+| Calendar | Your events | You press Allow |
+| Automation | The buttons of Spotify and Music | You press a music button |
+| Accessibility | Taking the volume keys, so macOS does not show its own display | You turn on "Hide the volume display of macOS" |
+| The folder of your screenshots | Noticing new ones | You turn on screenshots |
+| Paste from other apps | Keeping what you copy, if your macOS asks about it | You turn on the clipboard |
 
-Without them, the rest keeps working. Lately has no account and no analytics. Its only network request loads a Spotify album cover, once music control is allowed. Before that, the cover comes from macOS.
+Without them, the rest keeps working. The only network request loads a Spotify album cover, once music control is allowed.
 
-Reading Now Playing from other apps relies on MediaRemote, an undocumented part of macOS. A macOS update may break it. Spotify and Music take another path and would keep working.
+Now Playing from other apps relies on MediaRemote, an undocumented part of macOS that an update may break. Spotify and Music take another path and would keep working.
 
 ## Build
 
-Needs macOS 26 and Xcode 26. Open `Lately.xcodeproj`, choose your team under Signing & Capabilities, and run.
+Needs macOS 26 and Xcode 26. Open `Lately.xcodeproj`, choose your team under Signing & Capabilities, and run. With a team, macOS remembers your permissions from one build to the next.
 
-The logic lives in the `IslandCore` package:
+The logic lives in the `IslandCore` package and has its own tests:
 
 ```sh
 cd IslandCore && swift test
 ```
 
-A debug build with `-snapshots <folder>` takes the pictures again. `-only home,timer` limits the scenes, `-backdrops light` the backdrops, `-film YES` adds the movements, `-settings YES` adds the settings window, `-touch YES` tries scrolling, reordering and dropping with made-up events.
+How it came to be, what was tried and what is not verified yet is in [PROGRESS.md](PROGRESS.md).
