@@ -185,7 +185,7 @@ final class FluidMotion: NSObject {
         // A long stall must not make the outline jump.
         let elapsed = min(link.targetTimestamp - (lastTimestamp ?? link.timestamp), 1 / 20)
         lastTimestamp = link.targetTimestamp
-        for channel in Self.channels { self[keyPath: channel].advance(by: elapsed) }
+        for channel in Self.channels where !self[keyPath: channel].isAtRest { self[keyPath: channel].advance(by: elapsed) }
         cover.advance(by: elapsed)
         if splitsWhenLow, height.value < Self.lowHeight { splitOff() }
         if cover.isSettled, Self.channels.allSatisfy({ self[keyPath: $0].isSettled }) { finish() }
@@ -199,7 +199,7 @@ final class FluidMotion: NSObject {
 
     private func finish() {
         if splitsWhenLow { splitOff() }
-        for channel in Self.channels { self[keyPath: channel].finish() }
+        for channel in Self.channels where !self[keyPath: channel].isAtRest { self[keyPath: channel].finish() }
         cover.finish()
         displayLink?.invalidate()
         displayLink = nil

@@ -14,6 +14,8 @@ struct SpringChannel {
     }
 
     var isSettled: Bool { abs(value - target) < 0.05 && abs(velocity) < 0.5 }
+    /// Nothing left to do. Writing to a channel at rest would still make every view that reads it draw again.
+    var isAtRest: Bool { value == target && velocity == 0 }
 
     mutating func move(to target: Double, spring: Spring) {
         self.target = target

@@ -11,6 +11,8 @@ final class CoverMotion {
     /// Fades in with the bubble it rests in. Earlier the bubble is still part of the island, and its edge would cut the cover.
     private(set) var waitsForBubble: Bool
 
+    private static let channels: [ReferenceWritableKeyPath<CoverMotion, SpringChannel>] = [\.size, \.center, \.top]
+
     init(_ place: IslandLayout.CoverPlace, waitsForBubble: Bool = false) {
         self.waitsForBubble = waitsForBubble
         size = SpringChannel(place.size)
@@ -34,14 +36,10 @@ final class CoverMotion {
     }
 
     func advance(by time: Double) {
-        size.advance(by: time)
-        center.advance(by: time)
-        top.advance(by: time)
+        for channel in Self.channels where !self[keyPath: channel].isAtRest { self[keyPath: channel].advance(by: time) }
     }
 
     func finish() {
-        size.finish()
-        center.finish()
-        top.finish()
+        for channel in Self.channels where !self[keyPath: channel].isAtRest { self[keyPath: channel].finish() }
     }
 }
