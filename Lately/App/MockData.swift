@@ -1,0 +1,19 @@
+#if DEBUG
+import Foundation
+import IslandCore
+
+/// Made-up activities for pictures and the demo menu. Never part of a release build.
+enum MockData {
+    static let timer = Activity(
+        id: "mock-timer", kind: .timerRunning, title: "Focus",
+        start: .now - 600, end: .now + 900, deadline: .now + 900, action: .pauseTimer
+    )
+    static let event = Activity(
+        id: "mock-event", kind: .eventSoon, title: "CS 300", detail: "FENS G077",
+        start: .now - 60, end: .now + 1000, deadline: .now + 700, action: .join(URL(string: "https://zoom.us/j/1")!)
+    )
+    static let agent = Activity(id: "mock-agent", kind: .agentWaiting, title: "Claude needs you", detail: "lately", start: .now)
+    static let music = Activity(id: "mock-music", kind: .music, title: "Slow Horizon", detail: "Neon Harbor", action: .togglePlayback)
+    static let film = SnapshotScene(name: "film", activities: [timer, music])
+}
+#endif

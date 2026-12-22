@@ -1,135 +1,124 @@
+import IslandCore
 import SwiftUI
 
+/// Joins the activities, the hover state and the outline.
 @Observable
 final class IslandModel {
-    private(set) var mode = IslandMode.idle {
-        didSet {
-            moveOutline()
-            onModeChange?()
+    private(set) var phase = HoverMachine.Phase.closed
+    private(set) var screen = IslandScreen.home
+    /// Everything worth showing right now, most important first.
+    private(set) var activities: [Activity] = []
+    private(set) var announced: Activity?
+    var notch: NotchGeometry? {
+        didSet { if notch != oldValue { moveOutline() } }
+    }
+
+    @ObservationIgnored let motion = FluidMotion(layout: .closed(isQuiet: true, notch: nil))
+    @ObservationIgnored var onPhaseChange: (() -> Void)?
+    @ObservationIgnored private var hover = HoverMachine()
+    @ObservationIgnored private var board = ActivityBoard()
+    @ObservationIgnored private var limiter = AnnouncementLimiter()
+    @ObservationIgnored private var contentHeight = 120.0
+    @ObservationIgnored private var hoverTask: Task<Void, Never>?
+    @ObservationIgnored private var refreshTask: Task<Void, Never>?
+
+    var isOpen: Bool { phase == .open }
+
+    /// The one thing the island talks about while it is not open.
+    var focus: Activity? {
+        phase == .announcement ? announced ?? activities.first : activities.first
+    }
+
+    var layout: IslandLayout {
+        switch phase {
+        case .closed: .closed(isQuiet: activities.isEmpty, notch: notch)
+        case .announcement, .peek: .peek(notch: notch)
+        case .open: .open(contentHeight: contentHeight, notch: notch)
         }
     }
 
-    var isHovering = false {
-        didSet { moveOutline() }
-    }
-    var isPlaying = true
-    var elapsed = 74.0
-    var volume = 0.62
-    var brightness = 0.78
-    var isWiFiOn = true
-    var isFocusOn = false
-    var outputName = MockData.outputs[0].title
-    var networkName = MockData.networks[0].title
-    private(set) var trackIndex = 0
+    // MARK: Activities
 
-    var track: Track { MockData.tracks[trackIndex] }
-
-    @ObservationIgnored let motion = FluidMotion(layout: IslandLayout(mode: .idle))
-    @ObservationIgnored var onModeChange: (() -> Void)?
-    @ObservationIgnored private var dismissTask: Task<Void, Never>?
-    @ObservationIgnored private var demoTask: Task<Void, Never>?
-
-    func expand() {
-        dismissTask?.cancel()
-        withAnimation(IslandMotion.contentIn) { mode = .expanded }
+    func publish(_ list: [Activity], from source: String) {
+        board.publish(list, from: source)
+        refresh()
     }
 
-    func show(_ detail: IslandDetail) {
-        dismissTask?.cancel()
-        withAnimation(IslandMotion.contentIn) { mode = .detail(detail) }
-    }
-
-    /// Opens the view that explains the current announcement.
-    func open(_ event: IslandEvent) {
-        switch event {
-        case .fileDownloaded: show(.files)
-        case .processorBusy: show(.system)
-        case .volumeChanged: show(.sound)
-        case .trackChanged, .focusEnabled: expand()
+    func perform(_ action: Activity.Action) {
+        switch action {
+        case .join(let url): NSWorkspace.shared.open(url)
+        case .stopTimer, .pauseTimer, .resumeTimer, .togglePlayback: break
         }
     }
 
-    func collapse() {
-        dismissTask?.cancel()
-        demoTask?.cancel()
-        settle()
-    }
-
-    /// Shows an announcement unless the user already has the island open.
-    func present(_ event: IslandEvent) {
-        guard !mode.isOpen else { return }
-        dismissTask?.cancel()
-        withAnimation(IslandMotion.contentIn) {
-            if event == .focusEnabled { isFocusOn = true }
-            mode = .event(event)
+    private func refresh() {
+        let now = Date.now
+        let ranked = board.ranked(at: now)
+        if ranked != activities {
+            withAnimation(IslandMotion.contentIn) { activities = ranked }
         }
-        dismissTask = Task {
-            try? await Task.sleep(for: .seconds(2.6))
+        if let activity = limiter.next(in: ranked, at: now), !isOpen, phase != .peek {
+            withAnimation(IslandMotion.contentIn) { announced = activity }
+            updateHover { $0.announce(at: $1) }
+        }
+        moveOutline()
+        refreshTask?.cancel()
+        guard let next = board.nextChange(after: now) else { return }
+        refreshTask = Task { [weak self] in
+            // The wall clock keeps counting while the Mac sleeps.
+            try? await Task.sleep(for: .seconds(max(next.timeIntervalSinceNow, 0) + 0.05), clock: .continuous)
             guard !Task.isCancelled else { return }
-            settle()
+            self?.refresh()
         }
     }
 
-    func skipTrack(by offset: Int) {
-        let count = MockData.tracks.count
-        withAnimation(IslandMotion.control) {
-            trackIndex = (trackIndex + offset + count) % count
-            elapsed = 0
-        }
+    // MARK: Opening and closing
+
+    func open(_ screen: IslandScreen = .home) {
+        withAnimation(IslandMotion.contentIn) { self.screen = screen }
+        updateHover { machine, _ in machine.open() }
     }
 
-    func togglePlayback() {
-        withAnimation(IslandMotion.control) { isPlaying.toggle() }
+    func close() {
+        updateHover { machine, _ in machine.close() }
     }
 
-    func toggleWiFi() {
-        withAnimation(IslandMotion.control) { isWiFiOn.toggle() }
+    func toggle() {
+        isOpen ? close() : open()
     }
 
-    func selectNetwork(_ name: String) {
-        withAnimation(IslandMotion.control) {
-            networkName = name
-            isWiFiOn = true
-        }
+    func movePointer(to pointer: HoverMachine.Pointer) {
+        updateHover { $0.movePointer(to: pointer, at: $1) }
     }
 
-    func selectOutput(_ name: String) {
-        withAnimation(IslandMotion.control) { outputName = name }
+    /// The panel is as tall as its content.
+    func contentHeightChanged(to height: Double) {
+        guard height > 0, abs(height - contentHeight) > 0.5 else { return }
+        contentHeight = height
+        moveOutline()
     }
 
-    func toggleFocus() {
-        withAnimation(IslandMotion.control) { isFocusOn.toggle() }
+    private func updateHover(_ change: (inout HoverMachine, Double) -> Void) {
+        change(&hover, ProcessInfo.processInfo.systemUptime)
+        scheduleTick()
+        guard hover.phase != phase else { return }
+        withAnimation(IslandMotion.contentIn) { phase = hover.phase }
+        moveOutline()
+        onPhaseChange?()
     }
 
-    /// Moves the mock playhead while the player is on screen.
-    func advancePlayback() async {
-        while isPlaying {
-            try? await Task.sleep(for: .seconds(1))
+    /// The pointer may rest without sending another event, so deadlines need their own wake-up.
+    private func scheduleTick() {
+        hoverTask?.cancel()
+        guard let deadline = hover.nextDeadline else { return }
+        hoverTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(max(deadline - ProcessInfo.processInfo.systemUptime, 0)))
             guard !Task.isCancelled else { return }
-            if elapsed + 1 >= track.duration { skipTrack(by: 1) }
-            // One second moves the bar by less than a point, so animating it would only burn CPU.
-            elapsed += 1
-        }
-    }
-
-    func playDemo() {
-        collapse()
-        demoTask = Task {
-            for event in IslandEvent.allCases {
-                if event == .trackChanged { skipTrack(by: 1) }
-                present(event)
-                try? await Task.sleep(for: .seconds(3.3))
-                guard !Task.isCancelled else { return }
-            }
-            expand()
+            self?.updateHover { $0.tick(at: max($1, deadline)) }
         }
     }
 
     private func moveOutline() {
-        motion.move(to: IslandLayout(mode: mode, isHovering: isHovering))
-    }
-
-    private func settle() {
-        withAnimation(IslandMotion.contentIn) { mode = .idle }
+        motion.move(to: layout)
     }
 }

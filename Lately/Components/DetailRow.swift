@@ -1,13 +1,22 @@
 import SwiftUI
 
+struct DetailItem {
+    var title: String
+    var subtitle: String
+    var symbol: String
+}
+
 struct DetailRow: View {
     var item: DetailItem
     var isSelected = false
 
     var body: some View {
         HStack(spacing: 10) {
-            IconBadge(symbol: item.symbol, color: item.color)
+            Image(systemName: item.symbol)
+                .font(.system(size: 14, weight: .medium))
                 .frame(width: 28, height: 28)
+                .background(.controlFill(.control), in: .circle)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(item.title)
                     .font(.islandTitle)
@@ -17,12 +26,6 @@ struct DetailRow: View {
             }
             .lineLimit(1)
             Spacer()
-            if let value = item.value {
-                Text(value, format: .percent)
-                    .font(.islandBody)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-            }
             if isSelected {
                 Image(systemName: "checkmark")
                     .font(.islandBody)
@@ -31,7 +34,7 @@ struct DetailRow: View {
         }
         .padding(.horizontal, 8)
         .frame(height: 40)
-        .background(.primary.opacity(isSelected ? 0.1 : 0), in: .rect(cornerRadius: 13))
+        .background(.controlFill(isSelected ? .control : .clear), in: .rect(cornerRadius: 13))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }

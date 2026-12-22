@@ -1,4 +1,5 @@
 import Foundation
+import IslandCore
 
 /// Launch arguments that force states which otherwise need a system setting or other hardware.
 /// Release builds ignore all of them.
@@ -9,6 +10,15 @@ enum DebugOptions {
     static let staysInactive = flag("stayInactive")
     /// `-reduceMotion YES` behaves as if Reduce Motion was on.
     static let reducesMotion = flag("reduceMotion")
+
+    /// `-simulateNotch 200x32` behaves as if the screen had a camera housing of that size.
+    static let simulatedNotch: NotchGeometry? = {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "simulateNotch").flatMap { NotchGeometry($0) }
+        #else
+        nil
+        #endif
+    }()
 
     private static func flag(_ name: String) -> Bool {
         #if DEBUG

@@ -3,6 +3,7 @@ import SwiftUI
 /// Translucent fill for controls on the glass. Follows light, dark and increased contrast.
 struct ControlFill: ShapeStyle {
     enum Level: Double {
+        case clear = 0
         case row = 0.07
         case control = 0.12
         case hovered = 0.2

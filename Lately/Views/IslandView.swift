@@ -5,9 +5,16 @@ struct IslandView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            IslandGlass(motion: model.motion)
+            IslandGlass(motion: model.motion, isSolid: model.notch != nil && model.phase == .closed)
             IslandContent(model: model)
                 .modifier(FluidClip(motion: model.motion))
+            if let notch = DebugOptions.simulatedNotch {
+                // Hides what the camera housing would hide.
+                UnevenRoundedRectangle(bottomLeadingRadius: 10, bottomTrailingRadius: 10)
+                    .fill(.black)
+                    .frame(width: notch.width, height: notch.height)
+                    .allowsHitTesting(false)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .ignoresSafeArea()

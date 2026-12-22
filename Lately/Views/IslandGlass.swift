@@ -3,7 +3,10 @@ import SwiftUI
 /// The only glass layer in the app. Everything on top of it uses translucent fills.
 struct IslandGlass: View {
     var motion: FluidMotion
+    /// Next to the camera housing the closed island is plain black.
+    var isSolid: Bool
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.controlActiveState) private var activeState
 
     var body: some View {
@@ -26,6 +29,9 @@ struct IslandGlass: View {
                     }
             }
         }
+        // Existing glass keeps its old tone when the system switches between light and dark.
+        .id(colorScheme)
+        .overlay { shape.fill(.black).opacity(isSolid ? 1 : 0) }
         .accessibilityHidden(true)
     }
 }

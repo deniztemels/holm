@@ -28,27 +28,54 @@ enum SnapshotRenderer {
             for backdrop in SnapshotBackdrop.allCases {
                 window.contentView = NSHostingView(rootView: SnapshotBackdropView(backdrop: backdrop))
                 window.appearance = backdrop.appearance
-                controller.appearance = backdrop.appearance
+                controller.window.appearance = backdrop.appearance
+                // Glass takes a moment to follow a new appearance.
+                try await Task.sleep(for: .seconds(2))
                 for scene in scenes {
-                    scene.prepare(model, controller)
+                    controller.simulatedPointer = SnapshotScene.away
+                    scene.prepare(model)
+                    if case .peek = scene.state {
+                        // The real path: the pointer rests on the closed island.
+                        let frame = controller.window.frame
+                        controller.simulatedPointer = CGPoint(x: frame.midX, y: frame.maxY - 4)
+                    }
+                    for key in scene.keys {
+                        try await Task.sleep(for: .seconds(0.4))
+                        type(key, into: controller.window)
+                    }
                     try await Task.sleep(for: .seconds(1.3))
                     sheets[scene.name, default: []].append(try await capture(camera))
-                    print("\(backdrop) \(scene.name) key=\(controller.isKey)")
+                    print("\(backdrop) \(scene.name) key=\(controller.window.isKeyWindow) phase=\(model.phase)")
                 }
-                SnapshotScene.reset(model, controller)
-                try await Task.sleep(for: .seconds(0.8))
             }
             for (name, images) in sheets { try write(sheet(of: images), name, folder) }
             if UserDefaults.standard.bool(forKey: "film") {
-                model.expand()
-                try await film("open", camera, folder)
-                model.collapse()
-                try await film("close", camera, folder)
+                MockData.film.prepare(model)
+                try await Task.sleep(for: .seconds(1))
+                let frame = controller.window.frame
+                controller.simulatedPointer = CGPoint(x: frame.midX, y: frame.maxY - 4)
+                try await film("1-peek", camera, folder)
+                model.open()
+                try await film("2-open", camera, folder)
+                controller.simulatedPointer = SnapshotScene.away
+                model.close()
+                try await film("3-close", camera, folder)
             }
         } catch {
             print("Snapshot failed: \(error)")
         }
         NSApp.terminate(nil)
+    }
+
+    /// Goes straight to the panel of this process, so it needs no Accessibility permission.
+    private static func type(_ key: SnapshotScene.Key, into window: NSWindow) {
+        for kind in [NSEvent.EventType.keyDown, .keyUp] {
+            NSEvent.keyEvent(
+                with: kind, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, characters: key.characters,
+                charactersIgnoringModifiers: key.characters, isARepeat: false, keyCode: key.rawValue
+            ).map(window.sendEvent)
+        }
     }
 
     private typealias Camera = (filter: SCContentFilter, configuration: SCStreamConfiguration)
@@ -77,9 +104,8 @@ enum SnapshotRenderer {
         while start.duration(to: .now) < .seconds(0.9) {
             frames.append((try await capture(camera), Int(start.duration(to: .now) / .milliseconds(1))))
         }
-        for (index, frame) in frames.enumerated() {
-            try write(frame.0, "\(name)-\(index + 10)-\(frame.1)ms", folder)
-        }
+        // Every fifth frame is enough to judge a movement.
+        try write(sheet(of: frames.enumerated().filter { $0.offset % 5 == 0 }.map(\.element.0)), "film-\(name)", folder)
     }
 
     /// Two columns, in the order of `SnapshotBackdrop.allCases`.
