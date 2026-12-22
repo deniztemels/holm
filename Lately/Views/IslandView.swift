@@ -13,19 +13,22 @@ struct IslandView: View {
             ZStack(alignment: .top) {
                 IslandContent(model: model)
                     .focusSection()
-                ZStack {
-                    if model.showsPages {
-                        PageDots(model: model)
-                            .focusSection()
-                            // Inside of the transition, so the dots stay on the edge while they leave.
-                            .modifier(AtLowerEdge(motion: model.motion))
-                            .transition(LiquidTransition(leaving: .easeOut(duration: 0.08), scales: false))
-                    }
-                }
-                .animation(IslandMotion.contentIn, value: model.showsPages)
             }
             .modifier(FluidClip(motion: model.motion))
             .foregroundStyle(.white)
+            ZStack {
+                if model.showsPages {
+                    PageTabs(model: model)
+                        .focusSection()
+                        // Inside of the transition, so the tabs stay on the edge while they leave.
+                        .modifier(BelowLowerEdge(motion: model.motion))
+                        .transition(TabsLeave())
+                }
+            }
+            .animation(IslandMotion.contentIn, value: model.showsPages)
+            .foregroundStyle(.white)
+            // Behind the island, because they come out from under it.
+            .zIndex(-1)
             if let notch = DebugOptions.simulatedNotch {
                 // Hides what the camera housing would hide.
                 UnevenRoundedRectangle(bottomLeadingRadius: 10, bottomTrailingRadius: 10)

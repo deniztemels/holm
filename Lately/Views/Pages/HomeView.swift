@@ -16,6 +16,8 @@ struct HomeView: View {
             }
             if let activity = model.homeless {
                 ActivityRow(activity: activity, perform: model.perform) { model.open($0) }
+                    .padding(10)
+                    .smoked(in: .rect(cornerRadius: 24))
                     .transition(.blurReplace)
             } else if modules.isEmpty {
                 AllClear()
@@ -30,8 +32,8 @@ struct HomeView: View {
         case .music: PlayerSection(model: model)
         case .timer: TimerModule(store: model.timer)
         case .event: EventModule(store: model.calendar)
-        case .system: SystemCards(store: model.system)
-        case .sound: SoundCard(store: model.audio)
+        case .system: SystemGauges(store: model.system)
+        case .sound: SoundControls(store: model.audio)
         case .shelf: ShelfModule(store: model.shelf) { model.open(.shelf) }
         }
     }

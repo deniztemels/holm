@@ -11,7 +11,6 @@ struct OpenView: View {
             ForEach(model.mounted, id: \.self) { screen in
                 page(screen)
                     .padding(IslandLayout.openPadding)
-                    .padding(.bottom, screen.isPage ? IslandLayout.pagePadding - IslandLayout.openPadding : 0)
                     .fixedSize(horizontal: false, vertical: true)
                     .coordinateSpace(.named(Self.space))
                     // Measured on the page itself, so the outline does not wait for the page that leaves.

@@ -181,3 +181,16 @@ Lately was in use while this was written, so the app itself was never started. V
 - With Reduce Motion a swipe turns the page at the end, as before.
 - The closed island stretches a little toward the side to which a track is skipped.
 - Drags were played offscreen and measured: a turn, a return, the last page, two flicks in a row, a click on a dot and closing in the middle. Letting go moved nothing. Not seen: real fingers on a real trackpad, and scrolling inside of a page.
+
+## Tabs below the island
+
+- The dots along the lower edge are gone. Every page is a small round tab below the island with a symbol, and the current one also shows its name. One click reaches any page.
+- The tabs come out from behind the lower edge one after another, the middle ones first, and slip back together when the island closes. They ride on the edge while the height of the page changes.
+- The pointer may cross the space between the island and its tabs. A click that leads to a lower page moves the tabs away from the pointer, and that does not count as leaving.
+- The clear glass carries 26% black everywhere. Lately cannot know what lies behind it without the permission to record the screen, and the appearance of macOS says little about the window below. Over white it is clearly darker, over something dark it is hardly seen. The black part is as large as before.
+- Controls has no cards anymore. The state of the Mac is four round gauges with a dark ground of their own.
+
+### Not verified
+
+- Only compiled. Nothing of this was looked at or tried: the way the tabs come down, how dark the glass is, the gauges, and clicks and hovering on the tabs.
+- The pictures in the README show the island before this.

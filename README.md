@@ -35,7 +35,7 @@ It also speaks up for a moment when the volume changes, a screenshot is taken, o
 |---|---|
 | Take a quick look | Rest the pointer on the island |
 | Open it | Click it, or press <kbd>⌥</kbd> <kbd>Space</kbd> |
-| Change the page | Two fingers sideways, and the page follows them. Or click a dot. |
+| Change the page | Two fingers sideways, and the page follows them. Or click a tab below the island. |
 | Change the track or the volume | Two fingers on the closed island: sideways or up and down |
 | Start a timer, or hide the island for an hour | Right-click it |
 | Choose what the first page shows | The slider button in its corner |

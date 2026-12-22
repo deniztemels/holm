@@ -44,7 +44,7 @@ struct LevelSlider: View {
 
     private var bar: some View {
         Capsule()
-            .fill(.white.opacity(0.18))
+            .fill(.controlFill(.hovered))
             .overlay(alignment: .leading) {
                 Capsule()
                     .fill(.white)

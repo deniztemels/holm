@@ -53,13 +53,16 @@ struct NewTimer: View {
             }
             .padding(.horizontal, 10)
             HStack(spacing: 8) {
-                CircleButton(title: "Less", symbol: "minus", size: 34) { store.customMinutes -= 5 }
-                Text("\(store.customMinutes) min")
-                    .font(.islandTitle)
-                    .monospacedDigit()
-                    .contentTransition(.numericText(value: Double(store.customMinutes)))
-                    .frame(minWidth: 60)
-                CircleButton(title: "More", symbol: "plus", size: 34) { store.customMinutes += 5 }
+                HStack(spacing: 8) {
+                    CircleButton(title: "Less", symbol: "minus", size: 34) { store.customMinutes -= 5 }
+                    Text("\(store.customMinutes) min")
+                        .font(.islandTitle)
+                        .monospacedDigit()
+                        .contentTransition(.numericText(value: Double(store.customMinutes)))
+                        .frame(minWidth: 60)
+                    CircleButton(title: "More", symbol: "plus", size: 34) { store.customMinutes += 5 }
+                }
+                .smoked(in: .capsule)
                 Spacer()
                 TextButton(title: "Start", isMain: true, color: .islandTimer) { store.start(minutes: store.customMinutes) }
             }
@@ -75,8 +78,7 @@ struct NewTimer: View {
             }
             PomodoroTrack(plan: plan)
             HStack {
-                Text("\(Pomodoro.rounds) rounds, then \(plan.longBreak) min off")
-                    .font(.islandDetail)
+                Hint(text: "\(Pomodoro.rounds) rounds, then \(plan.longBreak) min off")
                     .contentTransition(.numericText())
                 Spacer()
                 TextButton(title: "Start", isMain: true, color: .islandTimer) { store.start(plan) }

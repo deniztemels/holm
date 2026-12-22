@@ -17,6 +17,9 @@ final class IslandController {
     private let log = Logger(subsystem: "com.deniztemel.Lately", category: "drag")
     /// Where the bubble last was. Resting there keeps the quick look open even where that does not reach as far.
     private var bubble = CGRect.null
+    /// The open island as the pointer last found it. A click on a tab can lead to a lower page, whose edge and tabs
+    /// move up and away from the pointer. That must not count as leaving.
+    private var reached = CGRect.null
     var closesOnOutsideClick = true
 
     #if DEBUG
@@ -208,12 +211,12 @@ final class IslandController {
         }
     }
 
-    /// The island as it will rest, without its bubble.
+    /// The island as it will rest, with its tabs and without its bubble.
     private var outline: CGRect { outline(of: model.layout) }
 
     private func outline(of layout: IslandLayout) -> CGRect {
         let width = layout.target.width
-        let height = layout.gap + layout.target.height
+        let height = layout.gap + layout.target.height + (model.showsPages ? IslandLayout.tabReach : 0)
         // The pointer can rest on the very top row of the screen.
         return CGRect(x: panel.frame.midX - width / 2, y: panel.frame.maxY - height, width: width, height: height + 1)
     }
@@ -238,10 +241,15 @@ final class IslandController {
         }
         let isOnBubble = NSMouseInRect(pointer, bubble, false)
         if isClosed { model.pointsAtSecond = isOnBubble }
+        if !model.isOpen {
+            reached = .null
+        } else if NSMouseInRect(pointer, shape, false) {
+            reached = shape
+        }
         let position: HoverMachine.Pointer = if NSMouseInRect(pointer, shape, false) || (isClosed && isOnBubble) {
             .over
         } else if NSMouseInRect(pointer, shape.insetBy(dx: -Self.exitMargin, dy: -Self.exitMargin), false)
-            || (model.phase == .peek && isOnBubble) {
+            || (model.phase == .peek && isOnBubble) || NSMouseInRect(pointer, reached, false) {
             .near
         } else {
             .outside

@@ -23,7 +23,7 @@ extension IslandModel {
         IslandScreen.pages.filter { $0 != .calendar || preferences.shows(.calendar) }
     }
 
-    /// What goes on behind the dot of a page.
+    /// What goes on behind the tab of a page.
     func news(on page: IslandScreen) -> Activity? {
         activities.first { $0.kind != .music && $0.kind.screen == page }
     }

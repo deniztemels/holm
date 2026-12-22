@@ -2,7 +2,7 @@ import IslandCore
 import SwiftUI
 
 /// Where the sound plays, how loud, and where else it could go.
-struct SoundCard: View {
+struct SoundControls: View {
     /// More than these no longer fit beside the name.
     private static let shortcuts = 3
 
@@ -18,7 +18,7 @@ struct SoundCard: View {
                 Image(systemName: current?.symbol ?? "speaker.wave.2.fill")
                     .font(.system(size: 24, weight: .medium))
                     .frame(width: 48, height: 48)
-                    .background(.white.opacity(0.1), in: .circle)
+                    .background(.controlFill(.control), in: .circle)
                     .contentTransition(.symbolEffect(.replace))
                     .accessibilityHidden(true)
                 TextPair(title: current?.name ?? "No output", detail: store.volume.map { $0 == 0 ? "Muted" : "Playing here" } ?? "Sets its own volume")
@@ -47,7 +47,6 @@ struct SoundCard: View {
             }
             VolumeSlider(store: store)
         }
-        .card()
         .fixedSize(horizontal: false, vertical: true)
         .animation(IslandMotion.page, value: showsAll)
         .animation(IslandMotion.page, value: store.current)

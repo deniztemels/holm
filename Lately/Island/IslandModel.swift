@@ -354,7 +354,7 @@ final class IslandModel {
         contentHeights[screen].map { IslandLayout.open(contentHeight: $0, coverTop: coverTop, notch: notch).height }
     }
 
-    /// Something else decides from here, such as a click on a dot.
+    /// Something else decides from here, such as a click on a tab.
     private func abandonSwipe() {
         guard isSwiping else { return }
         // The cover of a page that was only beside this one must not fly across it.

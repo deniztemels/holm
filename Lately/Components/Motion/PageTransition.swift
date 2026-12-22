@@ -26,7 +26,7 @@ struct PageTransition: Transition {
         return Double(index - current) * IslandLayout.openWidth + model.motion.page.value
     }
 
-    /// Fades toward the side. A tall page would otherwise run into the dots while the island is still low.
+    /// Fades toward the side. A tall page would otherwise be cut off hard while the island is still low.
     static func opacity(at position: Double) -> Double {
         smoothstep((1 - abs(position) / IslandLayout.openWidth) * 1.25)
     }

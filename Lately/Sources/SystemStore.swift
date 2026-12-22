@@ -7,8 +7,6 @@ import IslandCore
 final class SystemStore {
     private(set) var battery: BatteryState?
     private(set) var reading = SystemReading(processor: 0, memory: 0, disk: 0)
-    /// Oldest first.
-    private(set) var processorHistory: [Double] = []
     /// In bytes.
     private(set) var diskFree: Int64?
 
@@ -46,7 +44,6 @@ final class SystemStore {
     func show(_ reading: SystemReading, battery: BatteryState?) {
         self.reading = reading
         self.battery = battery
-        processorHistory = [0.12, 0.2, 0.16, 0.42, 0.3, 0.55, 0.38, 0.22, reading.processor]
         diskFree = 52_000_000_000
     }
     #endif
@@ -69,7 +66,6 @@ final class SystemStore {
             // Two readings right after each other say nothing about the load.
             if let lastTicks, ticks.total > lastTicks.total {
                 next.processor = ticks.load(since: lastTicks)
-                processorHistory = Array((processorHistory + [next.processor]).suffix(20))
             }
             lastTicks = ticks
         }

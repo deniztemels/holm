@@ -9,6 +9,9 @@ struct IslandGlass: View {
     /// Covered by the camera housing, so it does not count for the fade.
     var topInset: Double
 
+    /// A breath of black over all of the glass. It takes the glare out of a white window and is hardly there over a dark one.
+    private static let tone = 0.26
+
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -34,6 +37,8 @@ struct IslandGlass: View {
             shape.stroke(.black.opacity(isSolid || isHighContrast ? 0 : 0.45 * fade.closedness), lineWidth: 3).clipShape(shape)
             shape.stroke(isHighContrast ? AnyShapeStyle(.white.opacity(0.7)) : AnyShapeStyle(rim(fade)), lineWidth: isHighContrast ? 1 : 0.75)
         }
+        // The tabs behind it have to get their clicks.
+        .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 
@@ -50,9 +55,11 @@ struct IslandGlass: View {
     private func black(_ fade: GlassFade, over visible: Double) -> LinearGradient {
         let panel = IslandLayout.panelSize.height
         let steps = 20
+        let tone = Self.tone * (1 - fade.closedness)
         let stops = (0...steps).map { step in
             let position = 0.34 + 0.66 * Double(step) / Double(steps)
-            return Gradient.Stop(color: .black.opacity(fade.black(at: position)), location: (motion.bottom - visible * (1 - position)) / panel)
+            let black = fade.black(at: position)
+            return Gradient.Stop(color: .black.opacity(black + (1 - black) * tone), location: (motion.bottom - visible * (1 - position)) / panel)
         }
         return LinearGradient(stops: stops, startPoint: .top, endPoint: .bottom)
     }

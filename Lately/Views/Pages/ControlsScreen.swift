@@ -5,10 +5,9 @@ struct ControlsScreen: View {
     var model: IslandModel
 
     var body: some View {
-        VStack(spacing: Card.spacing) {
-            SoundCard(store: model.audio)
-            SystemCards(store: model.system)
+        VStack(spacing: 18) {
+            SoundControls(store: model.audio)
+            SystemGauges(store: model.system)
         }
-        .padding([.horizontal, .top], -Card.outset)
     }
 }

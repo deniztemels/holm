@@ -51,8 +51,10 @@ nonisolated struct IslandLayout: Equatable {
     /// The closed island can always be found here, even while it is empty.
     static let minimumTarget = CGSize(width: 104, height: 30)
 
-    /// Room for the page dots below the content.
-    static let pagePadding = 52.0
+    static let tabHeight = 36.0
+    /// Between the open island and the tabs below it.
+    static let tabGap = 10.0
+    static let tabReach = tabGap + tabHeight
 
     var topRadius: Double { gap > 0 ? cornerRadius : -flare }
     var bottom: Double { gap + height }
@@ -96,7 +98,7 @@ nonisolated struct IslandLayout: Equatable {
     }
 
     static func open(contentHeight: Double, coverTop: Double, notch: NotchGeometry?) -> IslandLayout {
-        let room = panelSize.height - floatingGap - 20
+        let room = panelSize.height - floatingGap - tabReach - 20
         return floating(
             width: openWidth, height: min(contentHeight, room - (notch?.height ?? 0)), cornerRadius: openRadius,
             coverSize: openCover, coverInset: openPadding, coverTop: coverTop, notch: notch
