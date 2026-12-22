@@ -6,8 +6,9 @@ A Dynamic Island for the Mac. It keeps music, controls and system status in one 
 
 ![Idle state and announcements](docs/events.png)
 ![Expanded panel and detail views](docs/panels.png)
+![Opening animation, frame by frame](docs/opening.png)
 
-These images use a flat stand-in for Liquid Glass, which cannot be rendered offscreen.
+The images show the real panel over a test backdrop. To capture them again, run a debug build with `-snapshots <folder>`.
 
 ## Try it
 
