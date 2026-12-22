@@ -128,6 +128,26 @@ final class MusicStore {
         }
     }
 
+    var canSkip: Bool { state.map { $0.isPlaying && $0.canSkip } ?? false }
+
+    /// From a swipe, which must never open a dialog. Without the permission macOS passes the command on.
+    func skip(_ turn: SwipeTracker.Turn) {
+        guard isLive, let state else { return }
+        let command: PlayerRemote.Command = turn == .next ? .next : .previous
+        guard let player = state.player else {
+            send(command)
+            return
+        }
+        Task {
+            if await PlayerRemote.permission(for: player) == .allowed {
+                send(command)
+            } else {
+                isGoingBack = turn == .previous
+                system.send(command, to: state.app)
+            }
+        }
+    }
+
     func seek(to position: Double) {
         guard progress != nil else { return }
         progress?.move(to: position, at: .now)

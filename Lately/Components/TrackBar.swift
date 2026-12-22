@@ -50,7 +50,12 @@ struct TrackBar: View {
             .onHover { hovering in withAnimation(IslandMotion.control) { isHovered = hovering } }
             .gesture(
                 DragGesture(minimumDistance: 0)
-                    .onChanged { dragged = LevelGeometry.clamp($0.location.x / width) * progress.duration }
+                    .onChanged { value in
+                        let level = LevelGeometry.clamp(value.location.x / width)
+                        // Only the ends, because the way between them has no steps.
+                        if let dragged, level <= 0 || level >= 1, level * progress.duration != dragged { Haptics.step() }
+                        dragged = level * progress.duration
+                    }
                     .onEnded { value in
                         seek(LevelGeometry.clamp(value.location.x / width) * progress.duration)
                         withAnimation(IslandMotion.control) { dragged = nil }

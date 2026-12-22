@@ -17,6 +17,10 @@ final class IslandModel {
     /// Everything worth showing right now, most important first.
     private(set) var activities: [Activity] = []
     private(set) var announced: Activity?
+    /// The volume stands in the quick look while two fingers change it.
+    private(set) var showsLevel = false {
+        didSet { if showsLevel != oldValue { moveOutline() } }
+    }
     /// Light around the island for a moment.
     private(set) var glow: Glow?
     var notch: NotchGeometry? {
@@ -49,6 +53,7 @@ final class IslandModel {
     @ObservationIgnored private var hoverTask: Task<Void, Never>?
     @ObservationIgnored private var clockTasks: [Task<Void, Never>] = []
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
+    @ObservationIgnored private var levelTask: Task<Void, Never>?
     @ObservationIgnored private var glowTask: Task<Void, Never>?
 
     init(
@@ -129,7 +134,7 @@ final class IslandModel {
     var showsCover: Bool {
         switch phase {
         case .closed: activities.prefix(2).contains { $0.kind == .music }
-        case .announcement, .peek: focus?.kind == .music
+        case .announcement, .peek: focus?.kind == .music && !showsLevel
         case .receiving: false
         case .open: screen == .home && showsPlayer
         }
@@ -270,7 +275,43 @@ final class IslandModel {
     func turnPage(_ turn: SwipeTracker.Turn) {
         let index = (pages.firstIndex(of: page) ?? 0) + (turn == .next ? 1 : -1)
         guard showsPages, pages.indices.contains(index) else { return }
+        Haptics.turn()
         open(pages[index])
+    }
+
+    // MARK: Two fingers on the closed island
+
+    func perform(_ event: ClosedGesture.Event) {
+        guard preferences.usesGestures, phase != .receiving, !isOpen else { return }
+        switch event {
+        case .skip(let turn):
+            guard preferences.shows(.music), music.canSkip else { return }
+            Haptics.turn()
+            music.skip(turn)
+        case .level(let points):
+            guard let old = audio.volume else { return }
+            let new = LevelGeometry.clamp(old + points / 260)
+            if LevelNotch.isCrossed(from: old, to: new) { Haptics.step() }
+            if new != old { audio.setVolume(new) }
+            showLevel()
+        }
+    }
+
+    private func showLevel() {
+        showsLevel = true
+        // Without a quick look there is no room for the volume, so the island makes some.
+        let opensForLevel = phase == .closed
+        if opensForLevel {
+            announced = nil
+            updateHover { $0.announce(at: $1, for: HoverMachine.noticeDuration) }
+        }
+        levelTask?.cancel()
+        levelTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1.2))
+            guard !Task.isCancelled, let self else { return }
+            showsLevel = false
+            if phase == .announcement, announced == nil { close() }
+        }
     }
 
     func close() {

@@ -17,6 +17,7 @@ struct SettingsView: View {
                 Picker("When the pointer rests on it", selection: Bindable(model.preferences).hoverAction) {
                     ForEach(HoverMachine.Action.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
+                Toggle("Swipe on it to change track and volume", isOn: Bindable(model.preferences).usesGestures)
             } footer: {
                 Text("If another app uses the same shortcut, both may react to it.")
                     .foregroundStyle(.secondary)

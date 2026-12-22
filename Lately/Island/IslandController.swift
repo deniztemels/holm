@@ -48,6 +48,8 @@ final class IslandController {
         panel.contentView = container
         panel.onCancel = { [weak model] in model?.close() }
         panel.onSwipe = { [weak model] in model?.turnPage($0) }
+        panel.turnsPages = { [weak model] in model?.isOpen ?? true }
+        panel.onClosedGesture = { [weak model] in model?.perform($0) }
         model.onPhaseChange = { [weak self] in self?.phaseDidChange() }
         installMonitors()
     }

@@ -15,6 +15,10 @@ final class Preferences {
             onChange?()
         }
     }
+    /// Two fingers on the closed island change the track and the volume.
+    var usesGestures: Bool {
+        didSet { defaults.set(usesGestures, forKey: Key.usesGestures) }
+    }
     /// A soft sound when a timer or a phase is over.
     var playsSound: Bool {
         didSet { defaults.set(playsSound, forKey: Key.playsSound) }
@@ -32,6 +36,7 @@ final class Preferences {
     private enum Key {
         static let hoverAction = "hoverAction"
         static let hiddenGroups = "hiddenActivities"
+        static let usesGestures = "usesGestures"
         static let playsSound = "playsSound"
         static let home = "nowPage"
         static let hasSeenWelcome = "hasSeenWelcome"
@@ -42,6 +47,7 @@ final class Preferences {
         hoverAction = defaults.string(forKey: Key.hoverAction).flatMap(HoverMachine.Action.init) ?? .peek
         hiddenGroups = Set((defaults.stringArray(forKey: Key.hiddenGroups) ?? []).compactMap(ActivityGroup.init))
         home = defaults.stringArray(forKey: Key.home).map(HomeList.init(names:)) ?? .standard
+        usesGestures = defaults.object(forKey: Key.usesGestures) as? Bool ?? true
         playsSound = defaults.bool(forKey: Key.playsSound)
         hasSeenWelcome = defaults.bool(forKey: Key.hasSeenWelcome)
     }

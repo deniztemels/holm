@@ -30,7 +30,7 @@ struct ClosedView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(SquishyButtonStyle(motion: model.motion))
         .accessibilityLabel("Lately")
         .accessibilityValue(model.activities.first.map { "\($0.title), \($0.detail)" } ?? "All clear")
         .accessibilityHint("Opens the island")
@@ -47,6 +47,18 @@ struct ClosedView: View {
         } else {
             ClosedText(activity: activity, isNarrow: model.notch != nil)
         }
+    }
+}
+
+/// The whole island gives way under the finger, not only its content.
+private struct SquishyButtonStyle: ButtonStyle {
+    var motion: FluidMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(motion.pressScale, anchor: .top)
+            // Moving the outline while SwiftUI is still updating loses the change.
+            .onChange(of: configuration.isPressed) { _, isPressed in Task { motion.setPressed(isPressed) } }
     }
 }
 
