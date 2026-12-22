@@ -55,7 +55,7 @@ final class IslandModel {
     @ObservationIgnored private var limiter = AnnouncementLimiter()
     /// Remembered for every screen, so the outline sets off for the right size at once.
     @ObservationIgnored private var contentHeights: [IslandScreen: Double] = [:]
-    @ObservationIgnored private var coverTop = IslandLayout.coverInset
+    @ObservationIgnored private var coverOrigin = CGPoint(x: IslandLayout.coverInset, y: IslandLayout.coverInset)
     @ObservationIgnored private var ringTop = IslandLayout.ringInset
     @ObservationIgnored private var lastCover: Resting?
     @ObservationIgnored private var lastRing: Resting?
@@ -187,7 +187,7 @@ final class IslandModel {
             return second.map(Self.isTimer) == true ? closed.withRingInBubble : closed
         case .announcement, .peek: return .peek(notch: notch)
         case .receiving: return .receiving(notch: notch)
-        case .open: return .open(contentHeight: contentHeights[screen] ?? 180, coverTop: coverTop, ringTop: ringTop, notch: notch)
+        case .open: return .open(contentHeight: contentHeights[screen] ?? 180, coverOrigin: coverOrigin, ringTop: ringTop, notch: notch)
         }
     }
 
@@ -420,9 +420,9 @@ final class IslandModel {
     }
 
     /// The player can stand anywhere on the Now page.
-    func coverMoved(to top: Double) {
-        guard abs(top - coverTop) > 0.5 else { return }
-        coverTop = top
+    func coverMoved(to origin: CGPoint) {
+        guard abs(origin.x - coverOrigin.x) > 0.5 || abs(origin.y - coverOrigin.y) > 0.5 else { return }
+        coverOrigin = origin
         moveOutline()
     }
 

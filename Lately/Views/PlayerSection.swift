@@ -20,8 +20,8 @@ struct PlayerSection: View {
                             .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-                    .onGeometryChange(for: Double.self) { $0.frame(in: .named(OpenView.space)).minY } action: { top in
-                        Task { model.coverMoved(to: top) }
+                    .onGeometryChange(for: CGPoint.self) { $0.frame(in: .named(OpenView.space)).origin } action: { origin in
+                        Task { model.coverMoved(to: origin) }
                     }
                     .help("Show \(music.playerName)")
                     .keyboardReachable(in: .rect(cornerRadius: 20), action: music.openPlayer)
@@ -68,8 +68,7 @@ struct PlayerSection: View {
                         .smoked(in: .circle)
                 }
             }
-            // Together with the padding of the page this puts the cover where the island expects it.
-            .padding(IslandLayout.coverInset - IslandLayout.openPadding)
+            .padding(isFirst ? IslandLayout.coverInset - IslandLayout.openPadding : Card.padding)
             .background { if isFirst { coverLight } else { pane } }
             .animation(IslandMotion.contentIn, value: state.title + state.artist)
         }

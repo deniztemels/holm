@@ -22,7 +22,7 @@ struct Card: ViewModifier {
             }
             // Nothing moves here, because the ring and the cover are measured inside of cards.
             .opacity(isVisible || !cardsArrive ? 1 : 0)
-            .blur(radius: isVisible || !cardsArrive || IslandMotion.reduceMotion ? 0 : 8)
+            // No blur either. A symbol of several layers that is first drawn inside of one stays black.
             .onAppear { withAnimation(IslandMotion.contentIn.delay(0.05 + Double(order) * 0.06)) { isVisible = true } }
     }
 }

@@ -104,11 +104,11 @@ nonisolated struct IslandLayout: Equatable {
         floating(width: 320, height: 76, cornerRadius: 34, coverSize: 40, coverInset: 10, notch: notch)
     }
 
-    static func open(contentHeight: Double, coverTop: Double, ringTop: Double, notch: NotchGeometry?) -> IslandLayout {
+    static func open(contentHeight: Double, coverOrigin: CGPoint, ringTop: Double, notch: NotchGeometry?) -> IslandLayout {
         let room = panelSize.height - floatingGap - 20
         return floating(
             width: openWidth, height: min(contentHeight, room - (notch?.height ?? 0)), cornerRadius: openRadius,
-            coverSize: openCover, coverInset: coverInset, coverTop: coverTop, ringInset: ringInset, ringTop: ringTop, notch: notch
+            coverSize: openCover, coverInset: coverOrigin.x, coverTop: coverOrigin.y, ringInset: ringInset, ringTop: ringTop, notch: notch
         )
     }
 
