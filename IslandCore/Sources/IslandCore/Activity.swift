@@ -1,0 +1,69 @@
+import Foundation
+
+/// One thing that may deserve attention. Sources publish these, the island shows the most important one.
+public struct Activity: Identifiable, Equatable, Sendable {
+    /// Declared from most to least important.
+    public enum Kind: Int, CaseIterable, Sendable, Codable {
+        case agentWaiting
+        case timerFinished
+        case eventSoon
+        case batteryCritical
+        case systemStrained
+        case timerRunning
+        case agentRunning
+        case agentFinished
+        case music
+
+        public var priority: Int { rawValue }
+
+        /// Whether the island may open by itself when this appears.
+        public var isAnnounced: Bool {
+            switch self {
+            case .agentWaiting, .timerFinished, .eventSoon, .batteryCritical, .systemStrained, .agentFinished: true
+            case .timerRunning, .agentRunning, .music: false
+            }
+        }
+
+        /// These wait for an answer, so they are announced every time.
+        public var ignoresRepeatLimit: Bool { self == .agentWaiting || self == .timerFinished }
+    }
+
+    public enum Action: Equatable, Sendable {
+        case join(URL)
+        case stopTimer
+        case pauseTimer
+        case resumeTimer
+        case togglePlayback
+    }
+
+    public var id: String
+    public var kind: Kind
+    public var title: String
+    public var detail: String
+    /// Visible from `start` until `end`. A missing date leaves that side open.
+    public var start: Date?
+    public var end: Date?
+    /// The moment a countdown runs toward.
+    public var deadline: Date?
+    public var action: Action?
+
+    public init(
+        id: String, kind: Kind, title: String, detail: String = "",
+        start: Date? = nil, end: Date? = nil, deadline: Date? = nil, action: Action? = nil
+    ) {
+        self.id = id
+        self.kind = kind
+        self.title = title
+        self.detail = detail
+        self.start = start
+        self.end = end
+        self.deadline = deadline
+        self.action = action
+    }
+
+    public func isVisible(at now: Date) -> Bool {
+        if let start, now < start { return false }
+        if let end, now >= end { return false }
+        return true
+    }
+}
