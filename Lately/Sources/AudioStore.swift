@@ -1,11 +1,13 @@
 import AudioToolbox
 import CoreAudio
 import Foundation
+import IslandCore
 
 struct AudioOutput: Identifiable, Equatable {
     var id: AudioDeviceID
     var name: String
     var symbol: String
+    var isBuiltIn = false
 }
 
 /// System volume and output device through the public CoreAudio properties.
@@ -16,6 +18,9 @@ final class AudioStore {
     /// Missing for outputs that have no volume of their own, such as most displays.
     private(set) var volume: Double?
 
+    /// Another output took over the sound.
+    @ObservationIgnored var onNotice: ((Activity) -> Void)?
+    @ObservationIgnored private var watch = OutputWatch()
     @ObservationIgnored private let isLive: Bool
     @ObservationIgnored private var watchedDevice: AudioDeviceID?
     @ObservationIgnored private lazy var listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
@@ -51,6 +56,7 @@ final class AudioStore {
             current = output.id
             return
         }
+        if output.id != current { watch.choose(output.id) }
         var device = output.id
         var address = Self.address(kAudioHardwarePropertyDefaultOutputDevice)
         AudioObjectSetPropertyData(
@@ -75,6 +81,10 @@ final class AudioStore {
         current = Self.value(of: system, Self.address(kAudioHardwarePropertyDefaultOutputDevice), initial: AudioDeviceID(0))
         watchVolume()
         volume = current.flatMap(Self.volume)
+        if let output = outputs.first(where: { $0.id == current }),
+           let notice = watch.notice(for: output.id, name: output.name, symbol: output.symbol, isBuiltIn: output.isBuiltIn) {
+            onNotice?(notice)
+        }
     }
 
     private func watchVolume() {
@@ -118,7 +128,7 @@ final class AudioStore {
         guard AudioObjectGetPropertyData(device, &nameAddress, 0, nil, &size, &name) == noErr,
               let title = name?.takeRetainedValue() as String? else { return nil }
         let transport = value(of: device, address(kAudioDevicePropertyTransportType), initial: UInt32(0))
-        return AudioOutput(id: device, name: title, symbol: symbol(for: transport))
+        return AudioOutput(id: device, name: title, symbol: symbol(for: transport), isBuiltIn: transport == kAudioDeviceTransportTypeBuiltIn)
     }
 
     private static func symbol(for transport: UInt32?) -> String {

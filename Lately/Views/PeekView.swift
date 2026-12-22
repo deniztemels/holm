@@ -19,6 +19,8 @@ struct PeekView: View {
                             .padding(.trailing, 10)
                     } else if activity.kind.isCountdown, let timer = model.timer.timer {
                         TimerPeek(store: model.timer, timer: timer, activity: activity)
+                    } else if activity.kind.isNotice {
+                        NoticePeek(activity: activity)
                     } else {
                         ActivityRow(activity: activity, perform: model.perform)
                     }
@@ -46,6 +48,37 @@ struct PeekView: View {
         .contentShape(.rect)
         .onTapGesture { model.open() }
         .accessibilityAction(named: "Open", { model.open() })
+    }
+}
+
+/// Something was connected. Nothing to press, only to see.
+private struct NoticePeek: View {
+    var activity: Activity
+    @State private var hasAppeared = false
+
+    var body: some View {
+        RowSymbol(symbol: activity.symbol ?? activity.kind.symbol, tint: activity.kind.tint)
+            .symbolEffect(.bounce, options: .speed(0.8), value: hasAppeared)
+            .onAppear { hasAppeared = !IslandMotion.reduceMotion }
+        VStack(alignment: .leading, spacing: 1) {
+            Text(activity.title)
+                .font(.islandTitle)
+            if !activity.detail.isEmpty {
+                Text(activity.detail)
+                    .font(.islandDetail)
+                    .foregroundStyle(Color.islandSecondary)
+            }
+        }
+        .lineLimit(1)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        if let badge = activity.badge {
+            Text(badge)
+                .font(.system(size: 26, weight: .medium, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(activity.kind.tint)
+                .padding(.trailing, 8)
+        }
     }
 }
 

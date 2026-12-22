@@ -33,6 +33,12 @@ struct SettingsView: View {
                 Text("Claude Code needs the hook from the Integrations folder.")
                     .foregroundStyle(.secondary)
             }
+            Section {
+                Toggle("Play a sound when a timer is over", isOn: Binding { model.preferences.playsSound } set: { isOn in
+                    model.preferences.playsSound = isOn
+                    if isOn { model.playEndSound() }
+                })
+            }
             PermissionSection(calendar: model.calendar)
         }
         .formStyle(.grouped)
@@ -84,6 +90,7 @@ private extension ActivityGroup {
         case .calendar: "Next event"
         case .system: "Battery and system warnings"
         case .music: "Music"
+        case .devices: "Charger and headphones"
         }
     }
 
@@ -94,6 +101,7 @@ private extension ActivityGroup {
         case .calendar: "calendar"
         case .system: "gauge.with.dots.needle.67percent"
         case .music: "music.note"
+        case .devices: "bolt.fill"
         }
     }
 }

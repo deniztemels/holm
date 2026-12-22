@@ -1,3 +1,4 @@
+import AppKit
 import IslandCore
 import SwiftUI
 
@@ -16,6 +17,8 @@ final class IslandModel {
     /// Everything worth showing right now, most important first.
     private(set) var activities: [Activity] = []
     private(set) var announced: Activity?
+    /// Light around the island for a moment.
+    private(set) var glow: Glow?
     var notch: NotchGeometry? {
         didSet { if notch != oldValue { moveOutline() } }
     }
@@ -46,6 +49,7 @@ final class IslandModel {
     @ObservationIgnored private var hoverTask: Task<Void, Never>?
     @ObservationIgnored private var clockTasks: [Task<Void, Never>] = []
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
+    @ObservationIgnored private var glowTask: Task<Void, Never>?
 
     init(
         timer: TimerStore = TimerStore(), calendar: CalendarStore = CalendarStore(), agents: AgentStore = AgentStore(),
@@ -71,7 +75,9 @@ final class IslandModel {
         agents.onChange = { [weak self] in self?.publish($0, from: "agents") }
         agents.start()
         system.onChange = { [weak self] in self?.publish($0, from: "system") }
+        system.onNotice = { [weak self] in self?.notify($0) }
         system.start()
+        audio.onNotice = { [weak self] in self?.notify($0) }
         audio.start()
         music.onChange = { [weak self] in self?.publish($0, from: "music") }
         music.start()
@@ -164,9 +170,12 @@ final class IslandModel {
         if ranked != activities {
             activities = ranked
         }
-        if let activity = limiter.next(in: ranked, at: now), !isOpen, phase != .peek {
-            announced = activity
-            updateHover { $0.announce(at: $1) }
+        if let activity = limiter.next(in: ranked, at: now) {
+            if activity.kind == .timerFinished, activity.hasJustBegun(at: now) { celebrateEnd(of: activity) }
+            if !isOpen, phase != .peek {
+                announced = activity
+                updateHover { $0.announce(at: $1) }
+            }
         }
         moveOutline()
         refreshTask?.cancel()
@@ -176,6 +185,33 @@ final class IslandModel {
             try? await Task.sleep(for: .seconds(max(next.timeIntervalSinceNow, 0) + 0.05), clock: .continuous)
             guard !Task.isCancelled else { return }
             self?.refresh()
+        }
+    }
+
+    /// Shows what was connected, unless the island already has something to say.
+    func notify(_ notice: Activity) {
+        guard preferences.shows(ActivityGroup(notice.kind)) else { return }
+        guard phase == .closed || (phase == .announcement && announced?.kind.isNotice == true) else { return }
+        announced = notice
+        updateHover { $0.announce(at: $1, for: HoverMachine.noticeDuration) }
+        shine(Glow(color: notice.kind.tint, strength: 0.6))
+    }
+
+    /// The color says what comes next: green for a break, orange for focus.
+    private func celebrateEnd(of activity: Activity) {
+        shine(Glow(color: activity.action == .startBreak ? .islandBreak : .islandTimer, strength: 1, beats: 3))
+        if preferences.playsSound { playEndSound() }
+    }
+
+    func playEndSound() { NSSound(named: "Glass")?.play() }
+
+    func shine(_ glow: Glow) {
+        self.glow = glow
+        glowTask?.cancel()
+        glowTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(glow.duration + 0.2))
+            guard !Task.isCancelled else { return }
+            self?.glow = nil
         }
     }
 

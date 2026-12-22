@@ -13,6 +13,9 @@ final class SystemStore {
         didSet { if (watchers > 0) != (oldValue > 0) { poll() } }
     }
     @ObservationIgnored var onChange: (([Activity]) -> Void)?
+    /// The charger was just connected.
+    @ObservationIgnored var onNotice: ((Activity) -> Void)?
+    @ObservationIgnored private var power = PowerWatch()
     @ObservationIgnored private var watch = LoadWatch(threshold: SystemReading.processorLimit, duration: 120)
     @ObservationIgnored private var lastTicks: ProcessorTicks?
     @ObservationIgnored private var lastActivities: [Activity] = []
@@ -101,6 +104,7 @@ final class SystemStore {
                     level: current / maximum, isPluggedIn: source[kIOPSPowerSourceStateKey] as? String == kIOPSACPowerValue
                 )
             }
+        if let notice = power.notice(for: battery) { onNotice?(notice) }
         publish(processorIsStrained: lastActivities.contains { $0.id == "processor" })
     }
 

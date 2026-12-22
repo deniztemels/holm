@@ -15,6 +15,10 @@ final class Preferences {
             onChange?()
         }
     }
+    /// A soft sound when a timer or a phase is over.
+    var playsSound: Bool {
+        didSet { defaults.set(playsSound, forKey: Key.playsSound) }
+    }
     /// What the Now page shows.
     var home: HomeList {
         didSet { defaults.set(home.names, forKey: Key.home) }
@@ -28,6 +32,7 @@ final class Preferences {
     private enum Key {
         static let hoverAction = "hoverAction"
         static let hiddenGroups = "hiddenActivities"
+        static let playsSound = "playsSound"
         static let home = "nowPage"
         static let hasSeenWelcome = "hasSeenWelcome"
     }
@@ -37,6 +42,7 @@ final class Preferences {
         hoverAction = defaults.string(forKey: Key.hoverAction).flatMap(HoverMachine.Action.init) ?? .peek
         hiddenGroups = Set((defaults.stringArray(forKey: Key.hiddenGroups) ?? []).compactMap(ActivityGroup.init))
         home = defaults.stringArray(forKey: Key.home).map(HomeList.init(names:)) ?? .standard
+        playsSound = defaults.bool(forKey: Key.playsSound)
         hasSeenWelcome = defaults.bool(forKey: Key.hasSeenWelcome)
     }
 
