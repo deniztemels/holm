@@ -5,12 +5,15 @@
 	};
 	objectVersion = 77;
 	objects = {
+		A10000000000000000000010 /* IslandCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000012 /* IslandCore */; };
+		A10000000000000000000011 /* XCLocalSwiftPackageReference "IslandCore" */ = {isa = XCLocalSwiftPackageReference; relativePath = IslandCore; };
+		A10000000000000000000012 /* IslandCore */ = {isa = XCSwiftPackageProductDependency; productName = IslandCore; };
 		A10000000000000000000001 /* Lately.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Lately.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000002 /* Lately */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Lately; sourceTree = "<group>"; };
 		A10000000000000000000003 = {isa = PBXGroup; children = (A10000000000000000000002 /* Lately */, A10000000000000000000004 /* Products */, ); sourceTree = "<group>"; };
 		A10000000000000000000004 /* Products */ = {isa = PBXGroup; children = (A10000000000000000000001 /* Lately.app */, ); name = Products; sourceTree = "<group>"; };
 		A10000000000000000000005 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
-		A10000000000000000000006 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A10000000000000000000006 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000010 /* IslandCore in Frameworks */, ); runOnlyForDeploymentPostprocessing = 0; };
 		A10000000000000000000007 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		A10000000000000000000008 /* Lately */ = {
 			isa = PBXNativeTarget;
@@ -20,6 +23,7 @@
 			dependencies = ();
 			fileSystemSynchronizedGroups = (A10000000000000000000002 /* Lately */, );
 			name = Lately;
+			packageProductDependencies = (A10000000000000000000012 /* IslandCore */, );
 			productName = Lately;
 			productReference = A10000000000000000000001 /* Lately.app */;
 			productType = "com.apple.product-type.application";
@@ -33,6 +37,7 @@
 			knownRegions = (en, Base, );
 			mainGroup = A10000000000000000000003;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (A10000000000000000000011 /* XCLocalSwiftPackageReference "IslandCore" */, );
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A10000000000000000000004 /* Products */;
 			projectDirPath = "";
