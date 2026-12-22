@@ -136,3 +136,24 @@ Lately was in use while this was written, so the app itself was never started. V
 ### Found on the first real start
 
 - A relaunch lost the rounds of a pomodoro and kept only its timer. Setting the stored timer saved both before the rounds were read. The rounds are read first now, and this was tried with a store of its own.
+
+## Cards
+
+- The closed island is nearly all black. How much glass shows depends on the height (`GlassFade`), so it appears while the island grows and not at once.
+- Everything on a page stands on a `Card` whose corners follow the corners of the island. The player is the exception: it lies on the black part, with a little of the cover's color around it.
+- Color in Controls means charging or a problem. Everything else is white and gray.
+- The ring of a running timer travels like the cover, from the closed island into the page. Between two pages it fades instead, and so does a paused timer, which has no ring while closed.
+- Cards only fade in, one after another. They do not move, because the places of the cover and the ring are measured inside of them.
+- `TimerDial` counts turns instead of angles, so it goes on past an hour and stops at one minute and at three hours.
+- Who uses the microphone comes from the process list of CoreAudio (`kAudioProcessPropertyIsRunningInput`). It needs no permission. A process without a name of its own, such as a helper of a browser, is called "An app".
+- Beside a camera housing an empty island has no room for the microphone dot.
+
+### Not verified
+
+Lately was in use again, so the new version was not started. The pages were drawn into files without a window, with a stand-in for the glass. Not seen in the real island:
+
+- the real glass at the lower edge, open and closed
+- how the movements feel: the ring and the cover on their way, the cards one after another
+- turning the dial with a pointer, and its haptics
+- the orange dot with an app that really listens. The live reading ran once and found nobody
+- the pictures in the README still show the design before this one
