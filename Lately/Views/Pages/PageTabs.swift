@@ -5,16 +5,25 @@ import SwiftUI
 struct PageTabs: View {
     var model: IslandModel
     @State private var isDown = false
+    @Namespace private var places
 
     var body: some View {
         let pages = model.pages
         let middle = Double(pages.count - 1) / 2
         HStack(spacing: 6) {
             ForEach(Array(pages.enumerated()), id: \.element) { index, page in
-                PageTab(page: page, isCurrent: model.page == page, news: model.news(on: page)?.kind.tint) { model.open(page) }
+                PageTab(
+                    page: page, isCurrent: model.page == page, news: model.news(on: page)?.kind.tint,
+                    count: page == .shelf ? model.shelf.files.count : 0
+                ) { model.open(page) }
                     // The middle ones let go first.
-                    .modifier(Drop(isDown: isDown, delay: 0.1 + abs(Double(index) - middle) * 0.035))
+                    .modifier(Drop(isDown: isDown, delay: Self.delay(of: index, middle: middle)))
+                    .matchedGeometryEffect(id: page, in: places)
             }
+        }
+        .overlay {
+            Selection(page: model.page, isDown: isDown, delay: Self.delay(of: pages.firstIndex(of: model.page) ?? 0, middle: middle))
+                .matchedGeometryEffect(id: model.page, in: places, isSource: false)
         }
         .frame(width: IslandLayout.openWidth, height: IslandLayout.tabHeight)
         .overlay(alignment: .trailing) {
@@ -28,11 +37,13 @@ struct PageTabs: View {
             .padding(.trailing, 6)
             .modifier(Drop(isDown: isDown, delay: 0.24))
         }
-        .animation(IslandMotion.page, value: model.page)
+        .animation(IslandMotion.tab, value: model.page)
         .onAppear { isDown = true }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Pages")
     }
+
+    private static func delay(of index: Int, middle: Double) -> Double { 0.1 + abs(Double(index) - middle) * 0.035 }
 
     private func accessory(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
         CircleButton(title: title, symbol: symbol, size: 28, action: action)
@@ -41,11 +52,35 @@ struct PageTabs: View {
     }
 }
 
+/// The color behind the current tab. One drop that glides from tab to tab and stretches on its way.
+private struct Selection: View {
+    var page: IslandScreen
+    var isDown: Bool
+    var delay: Double
+
+    var body: some View {
+        // Lies over the symbols, which have the same color and so do not change below it.
+        Capsule()
+            .fill(page.tint.opacity(0.2))
+            .keyframeAnimator(initialValue: 0.0, trigger: IslandMotion.reduceMotion ? .home : page) { drop, stretch in
+                drop.scaleEffect(x: 1 + stretch, y: 1 - stretch)
+            } keyframes: { _ in
+                CubicKeyframe(0.14, duration: 0.13)
+                SpringKeyframe(0, duration: 0.42, spring: Spring(duration: 0.32, bounce: 0.35))
+            }
+            .modifier(Drop(isDown: isDown, delay: delay))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 private struct PageTab: View {
     var page: IslandScreen
     var isCurrent: Bool
     /// Color of what goes on there.
     var news: Color?
+    /// How many files lie there.
+    var count = 0
     var action: () -> Void
     @State private var isHovered = false
 
@@ -67,12 +102,26 @@ private struct PageTab: View {
             .foregroundStyle(isCurrent || isHovered ? page.tint : .white.opacity(0.8))
             .padding(.horizontal, isCurrent ? 12 : 8)
             .frame(height: IslandLayout.tabHeight)
-            .background(page.tint.opacity(isCurrent ? 0.2 : isHovered ? 0.12 : 0), in: .capsule)
+            // A name that leaves must not lie across the next tab.
+            .clipShape(.capsule)
+            .background(page.tint.opacity(isHovered && !isCurrent ? 0.12 : 0), in: .capsule)
             // As black as the island they come from, so they read over any window.
             .background(.black.opacity(0.82), in: .capsule)
             .overlay { Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 0.75) }
             .overlay(alignment: .topTrailing) {
-                if let news, !isCurrent {
+                if count > 0, !isCurrent {
+                    Text("\(count)")
+                        .font(.system(size: 10, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .contentTransition(.numericText(value: Double(count)))
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 4)
+                        .frame(minWidth: 15, minHeight: 15)
+                        .background(page.tint, in: .capsule)
+                        .overlay { Capsule().stroke(.black, lineWidth: 1.5) }
+                        .offset(x: 3, y: -2)
+                        .transition(.scale.combined(with: .opacity))
+                } else if let news, !isCurrent {
                     Circle()
                         .fill(news)
                         .frame(width: 8, height: 8)
@@ -81,13 +130,14 @@ private struct PageTab: View {
                         .transition(.scale.combined(with: .opacity))
                 }
             }
+            .animation(IslandMotion.control, value: count)
         }
         .buttonStyle(PressableButtonStyle())
         .tracksHover($isHovered, animation: .easeOut(duration: 0.15))
         .help(page.title)
         .keyboardReachable(in: .capsule, action: action)
         .accessibilityLabel(page.title)
-        .accessibilityValue(news == nil ? "" : "Something goes on")
+        .accessibilityValue(count > 0 ? "\(count) files" : news == nil ? "" : "Something goes on")
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
     }
 }

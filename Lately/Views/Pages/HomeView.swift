@@ -2,6 +2,7 @@ import IslandCore
 import SwiftUI
 
 /// The modules the user chose, in their order. What needs attention and has no page of its own comes last.
+/// Nothing here stands on a pane. Everything lies on the island itself.
 struct HomeView: View {
     var model: IslandModel
 
@@ -16,11 +17,11 @@ struct HomeView: View {
             }
             if let activity = model.homeless {
                 ActivityRow(activity: activity, perform: model.perform) { model.open($0) }
-                    .padding(10)
-                    .smoked(in: .rect(cornerRadius: 24))
+                    .readableOnGlass()
                     .transition(.blurReplace)
             } else if modules.isEmpty {
                 AllClear()
+                    .readableOnGlass()
             }
         }
         .animation(IslandMotion.contentIn, value: modules)
@@ -29,12 +30,13 @@ struct HomeView: View {
 
     @ViewBuilder private func content(of module: HomeList.Module) -> some View {
         switch module {
+        // Every part of the player has a halo of its own, because only some of them move.
         case .music: PlayerSection(model: model)
-        case .timer: TimerModule(store: model.timer)
-        case .event: EventModule(store: model.calendar)
-        case .system: SystemGauges(store: model.system)
-        case .sound: SoundControls(store: model.audio)
-        case .shelf: ShelfModule(store: model.shelf) { model.open(.shelf) }
+        case .timer: TimerModule(store: model.timer).readableOnGlass()
+        case .event: EventModule(store: model.calendar).readableOnGlass()
+        case .system: SystemGauges(store: model.system).readableOnGlass()
+        case .sound: SoundControls(store: model.audio).readableOnGlass()
+        case .shelf: ShelfModule(store: model.shelf) { model.open(.shelf) }.readableOnGlass()
         }
     }
 }
@@ -88,8 +90,6 @@ private struct EventModule: View {
         if store.access == .allowed {
             if let event = CalendarEvent.next(in: store.events, now: .now) {
                 EventRow(event: event, now: .now, showsDay: true)
-                    .padding(10)
-                    .smoked(in: .rect(cornerRadius: 18), 0.3)
             } else {
                 HStack(spacing: 12) {
                     RowSymbol(symbol: "calendar", tint: .islandCalendar)
@@ -114,9 +114,6 @@ private struct ShelfModule: View {
                 RowSymbol(symbol: "tray.fill", tint: .islandShelf)
                 Text(store.files.isEmpty ? "Shelf is empty" : store.files.count == 1 ? "1 file" : "\(store.files.count) files")
                     .font(.islandTitle)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .smoked(in: .capsule)
                 Spacer(minLength: 0)
                 HStack(spacing: -10) {
                     ForEach(store.files.prefix(4), id: \.self) { url in

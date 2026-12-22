@@ -190,7 +190,25 @@ Lately was in use while this was written, so the app itself was never started. V
 - The clear glass carries 26% black everywhere. Lately cannot know what lies behind it without the permission to record the screen, and the appearance of macOS says little about the window below. Over white it is clearly darker, over something dark it is hardly seen. The black part is as large as before.
 - Controls has no cards anymore. The state of the Mac is four round gauges with a dark ground of their own.
 
+- The tab of the shelf counts its files.
+- Nothing on the Now page stands on a pane of its own, whatever the user adds to it.
+- Tried and taken back after a look at the real island: a ring around the symbol of the timer tab, the date on the calendar tab, one pane for all rows, and the focus of the last seven days below the timer.
+
 ### Not verified
 
 - Only compiled. Nothing of this was looked at or tried: the way the tabs come down, how dark the glass is, the gauges, and clicks and hovering on the tabs.
 - The pictures in the README show the island before this.
+
+## Lighter while open, and a drop between the tabs
+
+- The pink of the sound is gone. The volume and everything about sound and music is white, and the waves of the speaker light up with the level. The waveform keeps the color of the cover.
+- The mark of the current tab is one drop that glides to the next tab and stretches on its way.
+- The open island used about half of a processor core for as long as it was open, measured in daily use. Closed it needed 0.5%. The ring and the pomodoro track eased into every single second, the two clocks of the player rolled every second, and the dark halo made one picture of a whole page, so each of these drew all of it again. Now a second moves the ring and the track without an animation, only the large clock rolls, and every part has its own halo.
+- The outline could freeze halfway when its screen went away or fell asleep during a movement, because the display link never fired again. It is replaced then.
+- The shelf looks for its files away from the main thread, because a disk on the network can take long to answer.
+- A player that hangs blocks its buttons for 5 seconds and no longer for 60. Only the question of macOS may take that long.
+- The helper for Now Playing is tried again every half hour after three quick failures, and no longer given up until the next launch.
+
+### Not verified
+
+- Only compiled. The load of the open island was not measured again, and none of the freezes was provoked.

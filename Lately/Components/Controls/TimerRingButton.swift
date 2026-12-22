@@ -22,7 +22,7 @@ struct TimerRingButton: View {
                 .frame(width: size, height: size)
                 .background(color.opacity(isHovered ? 0.34 : 0.2), in: .circle)
                 .background(.black.opacity(0.55), in: .circle)
-                .overlay { ProgressRing(value: remaining / max(timer.duration, 1), color: color, lineWidth: size > 50 ? 5 : 3) }
+                .overlay { ProgressRing(value: remaining / max(timer.duration, 1), color: color, lineWidth: size > 50 ? 5 : 3, jump: timer.duration) }
         }
         .buttonStyle(PressableButtonStyle())
         .tracksHover($isHovered)

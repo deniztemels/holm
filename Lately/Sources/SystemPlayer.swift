@@ -5,7 +5,8 @@ import OSLog
 /// Listens to everything macOS shows as "now playing", such as a video in a browser.
 /// The reading happens in `NowPlaying.js`, which says why it needs a process of its own.
 final class SystemPlayer {
-    /// A helper that keeps ending is not started forever. The framework behind it may be gone in a later macOS.
+    /// A helper that keeps ending is seldom started after that. The framework behind it may be gone in a later macOS,
+    /// but it may also just have had a bad moment.
     private static let attempts = 3
 
     private let log = Logger(subsystem: "com.deniztemel.Lately", category: "player")
@@ -15,7 +16,7 @@ final class SystemPlayer {
         AsyncStream { continuation in
             let task = Task {
                 var failures = 0
-                while failures < Self.attempts {
+                while !Task.isCancelled {
                     let start = ContinuousClock.now
                     await run { continuation.yield($0) }
                     guard !Task.isCancelled else { break }
@@ -23,7 +24,7 @@ final class SystemPlayer {
                     // Only quick ends in a row count, not one after days of work.
                     failures = start.duration(to: .now) < .seconds(60) ? failures + 1 : 1
                     log.error("The now playing helper ended, failure \(failures)")
-                    try? await Task.sleep(for: .seconds(10))
+                    try? await Task.sleep(for: .seconds(failures < Self.attempts ? 10 : 1800))
                 }
                 continuation.finish()
             }

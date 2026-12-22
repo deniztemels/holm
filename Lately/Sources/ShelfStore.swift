@@ -54,16 +54,20 @@ final class ShelfStore {
     /// Nobody else holds the picture when it changes hands.
     private nonisolated struct SendableImage: @unchecked Sendable { var image: NSImage }
 
-    func checkFiles() {
-        let gone = Set(files.filter { !FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) })
+    /// A disk on the network may take its time to answer, and the island must not wait for it.
+    func checkFiles() async {
+        let files = files
+        let gone = await Task.detached { Set(files.filter { !FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) }) }.value
         if gone != missing { missing = gone }
     }
 
     func showInFinder(_ url: URL) { NSWorkspace.shared.activateFileViewerSelecting([url]) }
 
     func sendWithAirDrop() {
-        checkFiles()
-        guard !available.isEmpty else { return }
-        NSSharingService(named: .sendViaAirDrop)?.perform(withItems: available)
+        Task {
+            await checkFiles()
+            guard !available.isEmpty else { return }
+            NSSharingService(named: .sendViaAirDrop)?.perform(withItems: available)
+        }
     }
 }

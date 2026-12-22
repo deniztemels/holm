@@ -33,7 +33,8 @@ nonisolated enum PlayerRemote {
                 event.setParam(property("pPos", of: .null()), forKeyword: keyDirectObject)
                 event.setParam(NSAppleEventDescriptor(double: position), forKeyword: code("data"))
             }
-            _ = try reply(to: event, timeout: 60)
+            // Only the question of macOS may take long. A player that hangs would block the buttons for a minute.
+            _ = try reply(to: event, timeout: currentPermission(for: player) == .allowed ? 5 : 60)
             return nil
         } catch {
             return error as? Failure ?? .other
@@ -49,7 +50,7 @@ nonisolated enum PlayerRemote {
             guard let text = try? get(property("aUrl", of: track), from: player)?.stringValue,
                   let url = URL(string: text), url.scheme == "https",
                   let host = url.host(), host == "scdn.co" || host.hasSuffix(".scdn.co") || host.hasSuffix(".spotifycdn.com"),
-                  let (data, response) = try? await URLSession.shared.data(from: url),
+                  let (data, response) = try? await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 15)),
                   (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
             return data
         case .music:

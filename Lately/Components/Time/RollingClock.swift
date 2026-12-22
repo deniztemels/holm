@@ -14,6 +14,6 @@ struct RollingClock: View {
             // Only a lack of width may shrink the digits.
             .frame(height: size * 1.2)
             .contentTransition(IslandMotion.reduceMotion ? .identity : .numericText(countsDown: true))
-            .animation(IslandMotion.reduceMotion ? nil : .snappy(duration: 0.35), value: Int(remaining.rounded(.up)))
+            .animation(IslandMotion.reduceMotion ? nil : .easeOut(duration: 0.24), value: Int(remaining.rounded(.up)))
     }
 }

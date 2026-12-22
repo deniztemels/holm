@@ -34,8 +34,17 @@ final class FluidMotion: NSObject {
     private static let splitting = Spring(duration: 0.55, bounce: 0.32)
     @ObservationIgnored private var displayLink: CADisplayLink?
     /// The screen whose refresh drives the springs.
-    @ObservationIgnored weak var screen: NSScreen?
+    @ObservationIgnored weak var screen: NSScreen? {
+        didSet {
+            // The link of a screen that is gone never fires again, and the island would stop halfway.
+            guard displayLink != nil else { return }
+            stopLink()
+            start()
+        }
+    }
     @ObservationIgnored private var lastTimestamp: Double?
+    /// When the link last fired, or was made.
+    @ObservationIgnored private var lastStep = 0.0
 
     private static let channels: [ReferenceWritableKeyPath<FluidMotion, SpringChannel>] = [
         \.width, \.closedWidth, \.height, \.gap, \.topRadius, \.cornerRadius, \.split, \.press, \.page, \.pull
@@ -174,14 +183,23 @@ final class FluidMotion: NSObject {
     }
 
     private func start() {
+        // A link that has gone silent, for example because its screen fell asleep, makes room for a new one.
+        if displayLink != nil, CACurrentMediaTime() - lastStep > 0.5 { stopLink() }
         guard displayLink == nil, let screen = screen ?? NSScreen.screens.first else { return }
         lastTimestamp = nil
+        lastStep = CACurrentMediaTime()
         let link = screen.displayLink(target: self, selector: #selector(step))
         link.add(to: .main, forMode: .common)
         displayLink = link
     }
 
+    private func stopLink() {
+        displayLink?.invalidate()
+        displayLink = nil
+    }
+
     @objc private func step(_ link: CADisplayLink) {
+        lastStep = CACurrentMediaTime()
         // A long stall must not make the outline jump.
         let elapsed = min(link.targetTimestamp - (lastTimestamp ?? link.timestamp), 1 / 20)
         lastTimestamp = link.targetTimestamp
@@ -201,8 +219,7 @@ final class FluidMotion: NSObject {
         if splitsWhenLow { splitOff() }
         for channel in Self.channels where !self[keyPath: channel].isAtRest { self[keyPath: channel].finish() }
         cover.finish()
-        displayLink?.invalidate()
-        displayLink = nil
+        stopLink()
         if !isDragging { onSettle?() }
     }
 }

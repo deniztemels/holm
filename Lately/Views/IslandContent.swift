@@ -17,10 +17,12 @@ struct IslandContent: View {
                         .transition(.liquid)
                 case .announcement, .peek:
                     PeekView(model: model)
+                        .readableOnGlass()
                         .modifier(InsideLayout(layout: layout, height: layout.height - layout.topInset, motion: model.motion))
                         .transition(.liquid)
                 case .receiving:
                     ReceivingView(shelf: model.shelf)
+                        .readableOnGlass()
                         .modifier(InsideLayout(layout: layout, height: layout.height - layout.topInset, motion: model.motion))
                         .transition(.liquid)
                 case .open:
@@ -59,7 +61,6 @@ private struct InsideLayout: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .readableOnGlass()
             .frame(width: layout.width, height: height.map { CGFloat($0) })
             // Grows and shrinks with the outline, so the moving edge never cuts through it.
             .scaleEffect(min(motion.width.value / layout.width, 1) * motion.pressScale, anchor: .top)

@@ -41,7 +41,7 @@ struct ShelfScreen: View {
                 model.screenshots.checkAgain()
                 // Only while the shelf is on screen.
                 while !Task.isCancelled {
-                    store.checkFiles()
+                    await store.checkFiles()
                     try? await Task.sleep(for: .seconds(2))
                 }
             }

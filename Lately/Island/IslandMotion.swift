@@ -17,6 +17,11 @@ enum IslandMotion {
         reduceMotion ? .easeInOut(duration: 0.15) : .spring(duration: 0.42, bounce: 0.16)
     }
 
+    /// The tabs below the island and the drop that marks the current one.
+    static var tab: Animation {
+        reduceMotion ? .easeInOut(duration: 0.15) : .spring(duration: 0.44, bounce: 0.22)
+    }
+
     static var control: Animation {
         reduceMotion ? .easeInOut(duration: 0.15) : .spring(duration: 0.32, bounce: 0.2)
     }

@@ -45,16 +45,19 @@ struct PlayerSection: View {
                     WaveformView(isPlaying: state.isPlaying, color: music.tint)
                         .frame(width: 28, height: 18)
                 }
+                .readableOnGlass()
                 if music.isBlocked, state.player != nil {
                     Text("To control music, allow Lately in System Settings › Privacy & Security › Automation.")
                         .font(.islandDetail)
                         .foregroundStyle(Color.islandSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        .readableOnGlass()
                 }
                 if let progress = music.progress {
                     TrackBar(progress: progress, seek: music.seek)
                         .allowsHitTesting(state.canSeek)
+                        .readableOnGlass()
                 }
                 HStack(spacing: 34) {
                     GlyphButton(title: "Previous", symbol: "backward.fill", glyph: 25, size: 48) { music.send(.previous) }
@@ -72,6 +75,7 @@ struct PlayerSection: View {
                         // A pale symbol disappears over a white window.
                         .smoked(in: .circle)
                 }
+                .readableOnGlass()
             }
             .animation(IslandMotion.contentIn, value: state.title + state.artist)
         }

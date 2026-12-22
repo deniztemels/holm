@@ -1,7 +1,7 @@
 import IslandCore
 import SwiftUI
 
-/// Every subject has its own light color, bright enough for text on black.
+/// Every subject has its own light color, bright enough for text on black. Sound and music stay white.
 extension Color {
     static let islandTimer = Color(red: 1, green: 0.71, blue: 0.27)
     static let islandBreak = Color(red: 0.36, green: 0.87, blue: 0.5)
@@ -11,7 +11,7 @@ extension Color {
     static let islandAgent = Color(red: 0.73, green: 0.61, blue: 1)
     static let islandShelf = Color(red: 0.4, green: 0.74, blue: 1)
     static let islandClipboard = Color(red: 0.42, green: 0.86, blue: 0.86)
-    static let islandSound = Color(red: 1, green: 0.45, blue: 0.66)
+    static let islandSound = Color.white
     static let islandWarning = Color(red: 1, green: 0.85, blue: 0.3)
 
     init(_ color: CalendarEvent.RGB) {

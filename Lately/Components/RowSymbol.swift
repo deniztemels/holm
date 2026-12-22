@@ -6,9 +6,11 @@ struct RowSymbol: View {
     var size = 40.0
     /// Shakes now and then until somebody reacts.
     var isCalling = false
+    /// Lights up the waves of a speaker one after another.
+    var level: Double?
 
     var body: some View {
-        Image(systemName: symbol)
+        Image(systemName: symbol, variableValue: level)
             // A symbol of several layers stays black if it is first drawn inside of a blurred transition.
             .symbolRenderingMode(.monochrome)
             .font(.system(size: size * 0.43, weight: .medium))

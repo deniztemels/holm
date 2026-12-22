@@ -26,7 +26,8 @@ struct PomodoroTrack: View {
                             Rectangle()
                                 .fill(color)
                                 .scaleEffect(x: filled, anchor: .leading)
-                                .animation(IslandMotion.control, value: filled)
+                                // Not for every second, which moves it less than anybody can see.
+                                .animation(IslandMotion.control, value: step)
                         }
                         .clipShape(.capsule)
                         .frame(width: weights[index] * unit)

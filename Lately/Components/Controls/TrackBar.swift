@@ -31,9 +31,7 @@ struct TrackBar: View {
         Text(text)
             .font(.islandDetail)
             .monospacedDigit()
-            .contentTransition(IslandMotion.reduceMotion ? .identity : .numericText())
-            // Under the pointer the digits have to keep up with it.
-            .animation(IslandMotion.reduceMotion || dragged != nil ? nil : .snappy(duration: 0.25), value: text)
+            // These simply change. Two clocks that roll beside a timer that rolls are restless, and costly as well.
             .foregroundStyle(Color.islandSecondary)
             .fixedSize()
     }

@@ -59,7 +59,9 @@ private struct VolumePeek: View {
     var body: some View {
         let volume = store.volume ?? 0
         HStack(spacing: 12) {
-            RowSymbol(symbol: volume == 0 ? "speaker.slash.fill" : "speaker.wave.2.fill", tint: .islandSound)
+            RowSymbol(symbol: volume == 0 ? "speaker.slash.fill" : "speaker.wave.3.fill", tint: .islandSound, level: volume)
+                .contentTransition(.symbolEffect(.replace))
+                .animation(IslandMotion.control, value: volume == 0)
             Capsule()
                 .fill(.controlFill(.hovered))
                 .overlay(alignment: .leading) {

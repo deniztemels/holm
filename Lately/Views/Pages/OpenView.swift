@@ -30,13 +30,13 @@ struct OpenView: View {
     @ViewBuilder private func page(_ screen: IslandScreen) -> some View {
         switch screen {
         case .home: HomeView(model: model)
-        case .timer: TimerScreen(store: model.timer)
-        case .calendar: CalendarScreen(store: model.calendar)
-        case .shelf: ShelfScreen(model: model)
-        case .clipboard: ClipboardScreen(model: model)
-        case .controls: ControlsScreen(model: model)
-        case .edit: deeper(screen) { EditScreen(preferences: model.preferences) }
-        case .welcome: WelcomeCard(model: model)
+        case .timer: TimerScreen(store: model.timer).readableOnGlass()
+        case .calendar: CalendarScreen(store: model.calendar).readableOnGlass()
+        case .shelf: ShelfScreen(model: model).readableOnGlass()
+        case .clipboard: ClipboardScreen(model: model).readableOnGlass()
+        case .controls: ControlsScreen(model: model).readableOnGlass()
+        case .edit: deeper(screen) { EditScreen(preferences: model.preferences) }.readableOnGlass()
+        case .welcome: WelcomeCard(model: model).readableOnGlass()
         }
     }
 
