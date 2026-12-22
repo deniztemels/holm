@@ -28,6 +28,9 @@ struct HomeView: View {
             }
             HStack(spacing: 8) {
                 QuickButton(title: "Timer", symbol: "timer") { model.open(.timer) }
+                QuickButton(title: model.shelf.files.isEmpty ? "Shelf" : "Shelf · \(model.shelf.files.count)", symbol: "tray.full") {
+                    model.open(.shelf)
+                }
             }
             .reveal(2)
         }

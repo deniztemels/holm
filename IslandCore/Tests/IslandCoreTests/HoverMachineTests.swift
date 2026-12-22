@@ -118,4 +118,26 @@ struct HoverMachineTests {
         machine.tick(at: 1)
         #expect(machine.phase == .closed)
     }
+
+    @Test func dropAreaClosesAfterTheReceipt() {
+        var machine = peeking()
+        machine.beginDrop()
+        machine.movePointer(to: .outside, at: 1)
+        machine.tick(at: 30)
+        #expect(machine.phase == .receiving)
+        machine.endDrop(accepted: true, at: 30)
+        machine.tick(at: 31)
+        #expect(machine.phase == .receiving)
+        machine.tick(at: 31.6)
+        #expect(machine.phase == .closed)
+    }
+
+    @Test func anOpenPanelStaysOpenDuringADrop() {
+        var machine = HoverMachine()
+        machine.open()
+        machine.beginDrop()
+        machine.endDrop(accepted: true, at: 1)
+        machine.tick(at: 60)
+        #expect(machine.phase == .open)
+    }
 }

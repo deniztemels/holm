@@ -9,6 +9,7 @@ final class IslandController {
     private let model: IslandModel
     private let panel = IslandPanel(size: IslandLayout.panelSize)
     private var monitors: [Any] = []
+    private var dragWatcher = DragWatcher()
     var closesOnOutsideClick = true
 
     #if DEBUG
@@ -32,7 +33,11 @@ final class IslandController {
         let hostingView = IslandHostingView(rootView: IslandView(model: model))
         hostingView.sizingOptions = []
         hostingView.onMouseMove = { [weak self] in self?.updateHitTesting() }
-        panel.contentView = hostingView
+        let container = DropContainerView(content: hostingView)
+        container.onEnter = { [weak model] in model?.beginDrop() }
+        container.onExit = { [weak model] in model?.cancelDrop() }
+        container.onDrop = { [weak model] in model?.drop($0) }
+        panel.contentView = container
         panel.onCancel = { [weak model] in model?.close() }
         model.onPhaseChange = { [weak self] in self?.phaseDidChange() }
         installMonitors()
@@ -48,10 +53,21 @@ final class IslandController {
             self?.updateHitTesting()
         }
         let clicked = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
-            guard let self, closesOnOutsideClick, model.isOpen else { return }
-            model.close()
+            guard let self else { return }
+            dragWatcher.mousePressed(changeCount: Self.dragPasteboard.changeCount)
+            if closesOnOutsideClick, model.isOpen { model.close() }
         }
-        monitors = [moved, clicked].compactMap(\.self)
+        // A drag sends no mouseMoved, so the island would never notice files on their way.
+        let dragged = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDragged) { [weak self] _ in
+            self?.followDrag()
+        }
+        let released = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseUp) { [weak self] _ in
+            guard let self else { return }
+            dragWatcher.mouseReleased(changeCount: Self.dragPasteboard.changeCount)
+            // A drop on the island arrives by itself. Everything else ends here.
+            if model.phase == .receiving, !dropArea.contains(pointer) { model.cancelDrop() }
+        }
+        monitors = [moved, clicked, dragged, released].compactMap(\.self)
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(reposition),
@@ -83,7 +99,32 @@ final class IslandController {
         }
     }
 
+    // MARK: Files on their way
+
+    private static let dragPasteboard = NSPasteboard(name: .drag)
+
+    /// Around the closed island at the top edge.
+    private var dropArea: CGRect {
+        CGRect(x: panel.frame.midX - 200, y: panel.frame.maxY - 90, width: 400, height: 91)
+    }
+
+    private func followDrag() {
+        guard !model.isOpen else { return }
+        // Only the type is looked at. The content is read after a drop.
+        let board = Self.dragPasteboard
+        let hasFiles = board.types?.contains(.fileURL) ?? false
+        guard dragWatcher.isDraggingFiles(changeCount: board.changeCount, hasFiles: hasFiles) else { return }
+        if dropArea.contains(pointer) {
+            if model.phase != .receiving { model.beginDrop() }
+            panel.ignoresMouseEvents = false
+        } else if model.phase == .receiving {
+            model.cancelDrop()
+        }
+    }
+
     private func updateHitTesting() {
+        // While files are on their way the whole panel listens.
+        guard model.phase != .receiving else { return }
         let layout = model.layout
         let width = max(layout.width, IslandLayout.minimumTarget.width)
         let height = max(layout.height, IslandLayout.minimumTarget.height)

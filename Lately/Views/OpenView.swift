@@ -11,6 +11,8 @@ struct OpenView: View {
                     .transition(.liquid)
             case .timer:
                 detail { TimerScreen(store: model.timer) }
+            case .shelf:
+                detail { ShelfScreen(store: model.shelf) }
             }
         }
         .fixedSize(horizontal: false, vertical: true)

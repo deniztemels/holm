@@ -20,6 +20,12 @@ enum MockData {
     )
     static let agent = Activity(id: "mock-agent", kind: .agentWaiting, title: "Claude needs you", detail: "lately", start: .now)
     static let music = Activity(id: "mock-music", kind: .music, title: "Slow Horizon", detail: "Neon Harbor", action: .togglePlayback)
+    /// Real files of this app, plus one that does not exist.
+    static let files = [
+        Bundle.main.bundleURL,
+        Bundle.main.bundleURL.appending(path: "Contents/Info.plist"),
+        URL(filePath: "/tmp/Lecture Notes Week 12 Final Version.pdf")
+    ]
     static let film = SnapshotScene(name: "film", activities: [timer, music])
 }
 #endif

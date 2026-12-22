@@ -15,6 +15,7 @@ final class IslandModel {
 
     let timer: TimerStore
     let calendar: CalendarStore
+    let shelf = ShelfStore()
 
     @ObservationIgnored let motion = FluidMotion(layout: .closed(isQuiet: true, notch: nil))
     @ObservationIgnored var onPhaseChange: (() -> Void)?
@@ -47,6 +48,7 @@ final class IslandModel {
         switch phase {
         case .closed: .closed(isQuiet: activities.isEmpty, notch: notch)
         case .announcement, .peek: .peek(notch: notch)
+        case .receiving: .receiving(notch: notch)
         case .open: .open(contentHeight: contentHeight, notch: notch)
         }
     }
@@ -119,6 +121,26 @@ final class IslandModel {
 
     func movePointer(to pointer: HoverMachine.Pointer) {
         updateHover { $0.movePointer(to: pointer, at: $1) }
+    }
+
+    // MARK: Dropping files
+
+    func beginDrop() {
+        if phase != .receiving { shelf.clearReceipt() }
+        updateHover { machine, _ in machine.beginDrop() }
+    }
+
+    func cancelDrop() {
+        updateHover { $0.endDrop(accepted: false, at: $1) }
+    }
+
+    func drop(_ urls: [URL]) {
+        withAnimation(IslandMotion.contentIn) { shelf.add(urls) }
+        if isOpen {
+            open(.shelf)
+        } else {
+            updateHover { $0.endDrop(accepted: true, at: $1) }
+        }
     }
 
     /// The panel is as tall as its content.

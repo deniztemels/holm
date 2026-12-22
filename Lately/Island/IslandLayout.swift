@@ -33,6 +33,15 @@ struct IslandLayout: Equatable {
         return IslandLayout(width: width, height: 44 + inset, cornerRadius: 20, flare: 10, topInset: inset)
     }
 
+    /// A larger target than the peek, because aiming while dragging is harder.
+    static func receiving(notch: NotchGeometry?) -> IslandLayout {
+        var layout = peek(notch: notch)
+        layout.width = max(layout.width, 280)
+        layout.height += 20
+        layout.cornerRadius = 22
+        return layout
+    }
+
     static func open(contentHeight: Double, notch: NotchGeometry?) -> IslandLayout {
         let inset = notch?.height ?? 0
         return IslandLayout(

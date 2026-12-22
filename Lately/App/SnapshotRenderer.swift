@@ -42,6 +42,10 @@ enum SnapshotRenderer {
                         let frame = controller.window.frame
                         controller.simulatedPointer = CGPoint(x: frame.midX, y: frame.maxY - 4)
                     }
+                    if !scene.droppedFiles.isEmpty {
+                        try await Task.sleep(for: .seconds(0.4))
+                        print("drop accepted:", drop(scene.droppedFiles, on: controller.window))
+                    }
                     for key in scene.keys {
                         try await Task.sleep(for: .seconds(0.4))
                         type(key, into: controller.window)
@@ -68,6 +72,15 @@ enum SnapshotRenderer {
             print("Snapshot failed: \(error)")
         }
         NSApp.terminate(nil)
+    }
+
+    private static func drop(_ urls: [URL], on window: NSWindow) -> Bool {
+        let board = NSPasteboard(name: .init("com.deniztemel.Lately.snapshots"))
+        board.clearContents()
+        board.writeObjects(urls as [NSURL])
+        let info = SnapshotDrag(pasteboard: board, window: window)
+        guard let view = window.contentView, view.draggingEntered(info) == .copy else { return false }
+        return view.performDragOperation(info)
     }
 
     /// Goes straight to the panel of this process, so it needs no Accessibility permission.

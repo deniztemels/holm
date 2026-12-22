@@ -21,6 +21,11 @@ struct IslandContent: View {
                     .padding(.top, layout.topInset)
                     .frame(width: layout.width, height: layout.height)
                     .transition(.liquid)
+            case .receiving:
+                ReceivingView(shelf: model.shelf)
+                    .padding(.top, layout.topInset)
+                    .frame(width: layout.width, height: layout.height)
+                    .transition(.liquid)
             case .open:
                 OpenView(model: model)
                     .padding(.top, layout.topInset)

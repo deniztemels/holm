@@ -7,6 +7,8 @@ public struct HoverMachine: Equatable, Sendable {
         case closed
         case announcement
         case peek
+        /// Waiting for files that are being dragged.
+        case receiving
         case open
     }
 
@@ -20,6 +22,8 @@ public struct HoverMachine: Equatable, Sendable {
     public static let enterDelay = 0.12
     public static let exitDelay = 0.25
     public static let announcementDuration = 4.0
+    /// How long the result of a drop stays visible.
+    public static let receiptDuration = 1.6
 
     public private(set) var phase = Phase.closed
     public private(set) var nextDeadline: Double?
@@ -60,7 +64,7 @@ public struct HoverMachine: Equatable, Sendable {
                 remainingAnnouncement = deadline - now
                 nextDeadline = nil
             }
-        case .open:
+        case .receiving, .open:
             break
         }
     }
@@ -70,7 +74,7 @@ public struct HoverMachine: Equatable, Sendable {
         nextDeadline = nil
         switch phase {
         case .closed: phase = .peek
-        case .peek, .announcement: phase = .closed
+        case .peek, .announcement, .receiving: phase = .closed
         case .open: break
         }
     }
@@ -87,6 +91,20 @@ public struct HoverMachine: Equatable, Sendable {
             nextDeadline = nil
             remainingAnnouncement = Self.announcementDuration
         }
+    }
+
+    /// An open panel takes the files itself.
+    public mutating func beginDrop() {
+        guard phase != .open else { return }
+        phase = .receiving
+        nextDeadline = nil
+        remainingAnnouncement = nil
+    }
+
+    public mutating func endDrop(accepted: Bool, at now: Double) {
+        guard phase == .receiving else { return }
+        needsExit = pointer != .outside
+        nextDeadline = now + (accepted ? Self.receiptDuration : Self.exitDelay)
     }
 
     public mutating func open() {

@@ -12,8 +12,8 @@ Read this file and `git log` first when resuming.
 | 3 Priority | done |
 | 4 Timer | done |
 | 5 Next event | done |
-| 6 Shelf | in progress |
-| 7 Claude Code status | |
+| 6 Shelf | done |
+| 7 Claude Code status | in progress |
 | 8 Sound, battery, system | |
 | 9 Music | |
 | 10 Panel, settings, first launch | |
@@ -42,3 +42,4 @@ Read this file and `git log` first when resuming.
 - Dragging, scrolling and arrow keys on the slider: written, not tried by hand. The width calculation is unit tested.
 - The notch is simulated with `-simulateNotch 200x32`; there is no Mac with a notch here.
 - The real calendar permission, real events and the Join button. The logic is unit tested with made-up events.
+- A real drag from Finder to the island, a drag from the shelf to another app, and AirDrop. The drop itself was tried through the same view with a stand-in drag session.

@@ -4,7 +4,7 @@ import IslandCore
 
 /// One state of the island worth a picture.
 struct SnapshotScene {
-    enum State { case closed, peek, announcement, open(IslandScreen) }
+    enum State { case closed, peek, announcement, receiving, open(IslandScreen) }
 
     enum Key: UInt16 {
         case tab = 48, down = 125, up = 126, right = 124, left = 123, escape = 53, enter = 36, space = 49
@@ -32,6 +32,8 @@ struct SnapshotScene {
     var state = State.closed
     /// Typed into the panel once it is open.
     var keys: [Key] = []
+    /// Dropped through the same view that a real drag reaches.
+    var droppedFiles: [URL] = []
 
     func prepare(_ model: IslandModel) {
         model.close()
@@ -41,6 +43,7 @@ struct SnapshotScene {
         switch state {
         case .closed, .peek: model.close()
         case .announcement: break
+        case .receiving: model.beginDrop()
         case .open(let screen): model.open(screen)
         }
     }
@@ -58,6 +61,10 @@ struct SnapshotScene {
         SnapshotScene(name: "home-empty", state: .open(.home)),
         SnapshotScene(name: "home-event", setUp: { $0.calendar.show([MockData.lecture], access: .allowed) }, state: .open(.home)),
         SnapshotScene(name: "home-denied", setUp: { $0.calendar.show([], access: .denied) }, state: .open(.home)),
+        SnapshotScene(name: "shelf-empty", setUp: { $0.shelf.removeAll() }, state: .open(.shelf)),
+        SnapshotScene(name: "drop", state: .receiving),
+        SnapshotScene(name: "drop-done", state: .receiving, droppedFiles: MockData.files),
+        SnapshotScene(name: "shelf", state: .open(.shelf)),
         SnapshotScene(name: "timer-new", setUp: { $0.timer.stop() }, state: .open(.timer)),
         SnapshotScene(name: "timer-running", setUp: { $0.timer.start(minutes: 25) }, state: .open(.timer)),
         SnapshotScene(name: "timer-paused", setUp: { $0.timer.pause() }, state: .open(.timer)),
