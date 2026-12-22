@@ -13,11 +13,7 @@ struct PeekView: View {
                     .transition(.blurReplace)
             } else {
                 HStack(spacing: 10) {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 14, weight: .medium))
-                        .frame(width: 28, height: 28)
-                        .background(.controlFill(.control), in: .circle)
-                        .accessibilityHidden(true)
+                    RowSymbol(symbol: "checkmark")
                     VStack(alignment: .leading, spacing: 0) {
                         Text("All clear")
                             .font(.islandTitle)

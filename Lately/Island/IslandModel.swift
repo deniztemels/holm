@@ -14,6 +14,7 @@ final class IslandModel {
     }
 
     let timer: TimerStore
+    let calendar: CalendarStore
 
     @ObservationIgnored let motion = FluidMotion(layout: .closed(isQuiet: true, notch: nil))
     @ObservationIgnored var onPhaseChange: (() -> Void)?
@@ -25,10 +26,13 @@ final class IslandModel {
     @ObservationIgnored private var clockTasks: [Task<Void, Never>] = []
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
 
-    init(timer: TimerStore = TimerStore()) {
+    init(timer: TimerStore = TimerStore(), calendar: CalendarStore = CalendarStore()) {
         self.timer = timer
+        self.calendar = calendar
         timer.onChange = { [weak self] in self?.publish($0, from: "timer") }
         publish(timer.timer?.activities() ?? [], from: "timer")
+        calendar.onChange = { [weak self] in self?.publish($0, from: "calendar") }
+        calendar.start()
         refreshAfterClockChanges()
     }
 

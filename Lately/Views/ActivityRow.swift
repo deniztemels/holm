@@ -8,7 +8,7 @@ struct ActivityRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            ActivityBadge(kind: activity.kind)
+            RowSymbol(symbol: activity.kind.symbol, tint: activity.kind.tint)
             VStack(alignment: .leading, spacing: 0) {
                 Text(activity.title)
                     .font(.islandTitle)

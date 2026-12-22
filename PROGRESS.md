@@ -11,8 +11,8 @@ Read this file and `git log` first when resuming.
 | 2 Hover peek and notch | done |
 | 3 Priority | done |
 | 4 Timer | done |
-| 5 Next event | in progress |
-| 6 Shelf | |
+| 5 Next event | done |
+| 6 Shelf | in progress |
 | 7 Claude Code status | |
 | 8 Sound, battery, system | |
 | 9 Music | |
@@ -33,8 +33,12 @@ Read this file and `git log` first when resuming.
 - An announcement lasts 4 seconds instead of 2.6, because it now carries an action.
 - After closing with the pointer on the island, it does not peek again until the pointer has left once.
 - The panel used to keep the keyboard after closing. It now hands it back.
+- An event is an activity from 10 minutes before its start until 5 minutes after, so a late join still works. Later events of the next 24 hours only show inside the open panel.
+- The shelf lives in memory. Restoring it after a relaunch would mean touching files in Downloads or Desktop without the user asking, which can open a permission window.
+- Files leave the shelf as copies only, so Finder never moves the original.
 
 ## Not verified
 
 - Dragging, scrolling and arrow keys on the slider: written, not tried by hand. The width calculation is unit tested.
 - The notch is simulated with `-simulateNotch 200x32`; there is no Mac with a notch here.
+- The real calendar permission, real events and the Join button. The logic is unit tested with made-up events.

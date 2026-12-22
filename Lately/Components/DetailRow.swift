@@ -12,11 +12,7 @@ struct DetailRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: item.symbol)
-                .font(.system(size: 14, weight: .medium))
-                .frame(width: 28, height: 28)
-                .background(.controlFill(.control), in: .circle)
-                .accessibilityHidden(true)
+            RowSymbol(symbol: item.symbol)
             VStack(alignment: .leading, spacing: 1) {
                 Text(item.title)
                     .font(.islandTitle)

@@ -15,6 +15,9 @@ enum MockData {
         id: "mock-event", kind: .eventSoon, title: "CS 300", detail: "FENS G077",
         start: .now - 60, end: .now + 1000, deadline: .now + 700, action: .join(URL(string: "https://zoom.us/j/1")!)
     )
+    static let lecture = CalendarEvent(
+        id: "lecture", title: "MATH 201", location: "FASS 1097", start: .now + 5400, end: .now + 9000
+    )
     static let agent = Activity(id: "mock-agent", kind: .agentWaiting, title: "Claude needs you", detail: "lately", start: .now)
     static let music = Activity(id: "mock-music", kind: .music, title: "Slow Horizon", detail: "Neon Harbor", action: .togglePlayback)
     static let film = SnapshotScene(name: "film", activities: [timer, music])

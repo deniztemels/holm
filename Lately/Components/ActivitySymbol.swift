@@ -39,16 +39,3 @@ extension Activity.Kind {
         }
     }
 }
-
-struct ActivityBadge: View {
-    var kind: Activity.Kind
-
-    var body: some View {
-        Image(systemName: kind.symbol)
-            .font(.system(size: 14, weight: .medium))
-            .foregroundStyle(kind.tint)
-            .frame(width: 28, height: 28)
-            .background(.controlFill(.control), in: .circle)
-            .accessibilityHidden(true)
-    }
-}

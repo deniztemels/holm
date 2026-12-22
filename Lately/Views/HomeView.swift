@@ -16,11 +16,13 @@ struct HomeView: View {
                     .reveal(0)
             }
             let next = model.activities.dropFirst().prefix(2)
-            if !next.isEmpty {
+            let showsCalendar = next.count < 2 && !CalendarRows.isEmpty(model.calendar)
+            if !next.isEmpty || showsCalendar {
                 VStack(spacing: 6) {
                     ForEach(next) { activity in
                         ActivityRow(activity: activity, perform: model.perform)
                     }
+                    if showsCalendar { CalendarRows(store: model.calendar) }
                 }
                 .reveal(1)
             }

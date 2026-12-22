@@ -56,6 +56,8 @@ struct SnapshotScene {
         SnapshotScene(name: "agent-announcement", activities: [MockData.agent], state: .announcement),
         SnapshotScene(name: "home", activities: [MockData.event, MockData.timer, MockData.music], state: .open(.home)),
         SnapshotScene(name: "home-empty", state: .open(.home)),
+        SnapshotScene(name: "home-event", setUp: { $0.calendar.show([MockData.lecture], access: .allowed) }, state: .open(.home)),
+        SnapshotScene(name: "home-denied", setUp: { $0.calendar.show([], access: .denied) }, state: .open(.home)),
         SnapshotScene(name: "timer-new", setUp: { $0.timer.stop() }, state: .open(.timer)),
         SnapshotScene(name: "timer-running", setUp: { $0.timer.start(minutes: 25) }, state: .open(.timer)),
         SnapshotScene(name: "timer-paused", setUp: { $0.timer.pause() }, state: .open(.timer)),

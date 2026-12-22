@@ -14,7 +14,7 @@ enum SnapshotRenderer {
         // A separate suite, so pictures never touch the user's own timer.
         let defaults = UserDefaults(suiteName: "com.deniztemel.Lately.snapshots") ?? .standard
         defaults.removePersistentDomain(forName: "com.deniztemel.Lately.snapshots")
-        let model = IslandModel(timer: TimerStore(defaults: defaults))
+        let model = IslandModel(timer: TimerStore(defaults: defaults), calendar: CalendarStore(isLive: false))
         let controller = IslandController(model: model)
         controller.closesOnOutsideClick = false
         controller.simulatedPointer = SnapshotScene.away
