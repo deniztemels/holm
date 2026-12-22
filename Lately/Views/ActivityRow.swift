@@ -5,8 +5,26 @@ import SwiftUI
 struct ActivityRow: View {
     var activity: Activity
     var perform: (Activity.Action) -> Void
+    /// Set where a click on the text may open the matching screen.
+    var open: ((IslandScreen) -> Void)?
 
     var body: some View {
+        HStack(spacing: 10) {
+            if let open, let screen = activity.kind.screen {
+                Button { open(screen) } label: { summary }
+                    .buttonStyle(PressableButtonStyle())
+                    .keyboardReachable(in: .rect(cornerRadius: 14)) { open(screen) }
+                    .accessibilityHint("Shows \(screen.title)")
+            } else {
+                summary
+            }
+            if let action = activity.action {
+                ActionButton(action: action, perform: perform)
+            }
+        }
+    }
+
+    private var summary: some View {
         HStack(spacing: 10) {
             RowSymbol(symbol: activity.kind.symbol, tint: activity.kind.tint)
             VStack(alignment: .leading, spacing: 0) {
@@ -17,11 +35,9 @@ struct ActivityRow: View {
                     .foregroundStyle(.secondary)
             }
             .lineLimit(1)
-            .accessibilityElement(children: .combine)
             Spacer(minLength: 0)
-            if let action = activity.action {
-                ActionButton(action: action, perform: perform)
-            }
         }
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
     }
 }

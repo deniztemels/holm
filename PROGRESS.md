@@ -14,8 +14,8 @@ Read this file and `git log` first when resuming.
 | 5 Next event | done |
 | 6 Shelf | done |
 | 7 Claude Code status | done |
-| 8 Sound, battery, system | in progress |
-| 9 Music | |
+| 8 Sound, battery, system | done |
+| 9 Music | in progress |
 | 10 Panel, settings, first launch | |
 | 11 Final check | |
 
@@ -39,11 +39,14 @@ Read this file and `git log` first when resuming.
 - Three hooks were added to the planned ones, after reading the current Claude Code docs: `PostToolUseFailure` (still working), `StopFailure` (done) and `Interrupt` (record removed). `Stop` does not run after Escape or an API error, so without them the island would keep saying that Claude is working.
 - A stop with background tasks still counts as working.
 - The hook test ran against a temporary home folder. The script was also run live while the app was watching a test folder, and the island followed it.
+- The System screen opens from a battery or system warning and from the menu bar icon (System Status). The panel itself has no button for it, because the plan lists four buttons.
+- Real volume, output, battery, processor, memory and disk were compared with `osascript`, `pmset` and `df`. They match.
 
 ## Not verified
 
-- Dragging, scrolling and arrow keys on the slider: written, not tried by hand. The width calculation is unit tested.
+- Dragging and scrolling on the slider: written, not tried by hand. Arrow keys were tried. The width calculation is unit tested.
 - The notch is simulated with `-simulateNotch 200x32`; there is no Mac with a notch here.
 - The real calendar permission, real events and the Join button. The logic is unit tested with made-up events.
 - A real drag from Finder to the island, a drag from the shelf to another app, and AirDrop. The drop itself was tried through the same view with a stand-in drag session.
 - The hook inside a real Claude Code session. `~/.claude/settings.json` was not touched.
+- Changing the real volume and the real output device. Only reading was tried, to leave the Mac as it was.

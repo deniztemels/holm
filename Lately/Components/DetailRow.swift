@@ -1,26 +1,17 @@
 import SwiftUI
 
-struct DetailItem {
-    var title: String
-    var subtitle: String
-    var symbol: String
-}
-
 struct DetailRow: View {
-    var item: DetailItem
+    var title: String
+    var symbol: String
     var isSelected = false
+    @State private var isHovered = false
 
     var body: some View {
         HStack(spacing: 10) {
-            RowSymbol(symbol: item.symbol)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(item.title)
-                    .font(.islandTitle)
-                Text(item.subtitle)
-                    .font(.islandDetail)
-                    .foregroundStyle(.secondary)
-            }
-            .lineLimit(1)
+            RowSymbol(symbol: symbol)
+            Text(title)
+                .font(.islandTitle)
+                .lineLimit(1)
             Spacer()
             if isSelected {
                 Image(systemName: "checkmark")
@@ -30,8 +21,8 @@ struct DetailRow: View {
         }
         .padding(.horizontal, 8)
         .frame(height: 40)
-        .background(.controlFill(isSelected ? .control : .clear), in: .rect(cornerRadius: 13))
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .background(.controlFill(isSelected ? .control : isHovered ? .row : .clear), in: .rect(cornerRadius: 13))
+        .contentShape(.rect)
+        .onHover { isHovered = $0 }
     }
 }

@@ -17,6 +17,7 @@ final class StatusMenuController: NSObject {
     private func makeMenu() -> NSMenu {
         let menu = NSMenu()
         add("Open Lately", #selector(openIsland), to: menu)
+        add("System Status", #selector(openSystem), to: menu)
         #if DEBUG
         let demo = NSMenu()
         for scene in SnapshotScene.all {
@@ -37,6 +38,8 @@ final class StatusMenuController: NSObject {
     }
 
     @objc private func openIsland() { model.open() }
+
+    @objc private func openSystem() { model.open(.system) }
 
     #if DEBUG
     @objc private func showScene(_ sender: NSMenuItem) {

@@ -15,6 +15,12 @@ enum MockData {
         id: "mock-event", kind: .eventSoon, title: "CS 300", detail: "FENS G077",
         start: .now - 60, end: .now + 1000, deadline: .now + 700, action: .join(URL(string: "https://zoom.us/j/1")!)
     )
+    static let outputs = [
+        AudioOutput(id: 1, name: "Headphones", symbol: "headphones"),
+        AudioOutput(id: 2, name: "MacBook Speakers", symbol: "laptopcomputer"),
+        AudioOutput(id: 3, name: "Studio Display", symbol: "display")
+    ]
+    static let reading = SystemReading(processor: 0.26, memory: 0.74, disk: 0.96)
     static let lecture = CalendarEvent(
         id: "lecture", title: "MATH 201", location: "FASS 1097", start: .now + 5400, end: .now + 9000
     )

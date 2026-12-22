@@ -46,8 +46,9 @@ struct LevelSlider: View {
             .focusable(isEnabled, interactions: .edit)
             .focused($isFocused)
             .focusEffectDisabled()
-            .onKeyPress(keys: [.leftArrow, .downArrow]) { _ in step(by: -0.05) }
-            .onKeyPress(keys: [.rightArrow, .upArrow]) { _ in step(by: 0.05) }
+            // Up and down keep moving between the controls.
+            .onKeyPress(keys: [.leftArrow]) { _ in step(by: -0.05) }
+            .onKeyPress(keys: [.rightArrow]) { _ in step(by: 0.05) }
             .accessibilityRepresentation {
                 Slider(value: $value) { Text(title) }
             }

@@ -16,6 +16,8 @@ final class IslandModel {
     let timer: TimerStore
     let calendar: CalendarStore
     let shelf = ShelfStore()
+    let audio: AudioStore
+    let system: SystemStore
 
     @ObservationIgnored private let agents: AgentStore
 
@@ -29,16 +31,24 @@ final class IslandModel {
     @ObservationIgnored private var clockTasks: [Task<Void, Never>] = []
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
 
-    init(timer: TimerStore = TimerStore(), calendar: CalendarStore = CalendarStore(), agents: AgentStore = AgentStore()) {
+    init(
+        timer: TimerStore = TimerStore(), calendar: CalendarStore = CalendarStore(), agents: AgentStore = AgentStore(),
+        audio: AudioStore = AudioStore(), system: SystemStore = SystemStore()
+    ) {
         self.timer = timer
         self.calendar = calendar
         self.agents = agents
+        self.audio = audio
+        self.system = system
         timer.onChange = { [weak self] in self?.publish($0, from: "timer") }
         publish(timer.timer?.activities() ?? [], from: "timer")
         calendar.onChange = { [weak self] in self?.publish($0, from: "calendar") }
         calendar.start()
         agents.onChange = { [weak self] in self?.publish($0, from: "agents") }
         agents.start()
+        system.onChange = { [weak self] in self?.publish($0, from: "system") }
+        system.start()
+        audio.start()
         refreshAfterClockChanges()
     }
 

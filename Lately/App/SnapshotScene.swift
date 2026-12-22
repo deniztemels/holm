@@ -70,6 +70,20 @@ struct SnapshotScene {
         SnapshotScene(name: "agent-running-peek", activities: [MockData.working], state: .peek),
         SnapshotScene(name: "agent-done", activities: [MockData.done], state: .announcement),
         SnapshotScene(name: "agent-files", state: .open(.home)),
+        SnapshotScene(name: "live-sound", state: .open(.sound)),
+        SnapshotScene(name: "live-system", state: .open(.system)),
+        SnapshotScene(name: "sound", setUp: { $0.audio.show(MockData.outputs, volume: 0.62) }, state: .open(.sound)),
+        SnapshotScene(name: "sound-fixed", setUp: { $0.audio.show(MockData.outputs.reversed(), volume: nil) }, state: .open(.sound)),
+        SnapshotScene(name: "key-slider", setUp: { $0.audio.show(MockData.outputs, volume: 0.5) }, state: .open(.sound), keys: [.tab, .tab, .right, .right]),
+        SnapshotScene(
+            name: "system", setUp: { $0.system.show(MockData.reading, battery: BatteryState(level: 0.68, isPluggedIn: true)) },
+            state: .open(.system)
+        ),
+        SnapshotScene(
+            name: "battery-peek", activities: BatteryState(level: 0.08, isPluggedIn: false).activities, state: .peek
+        ),
+        SnapshotScene(name: "battery", activities: BatteryState(level: 0.08, isPluggedIn: false).activities),
+        SnapshotScene(name: "disk", activities: MockData.reading.activities(processorIsStrained: false), state: .peek),
         SnapshotScene(name: "timer-new", setUp: { $0.timer.stop() }, state: .open(.timer)),
         SnapshotScene(name: "timer-running", setUp: { $0.timer.start(minutes: 25) }, state: .open(.timer)),
         SnapshotScene(name: "timer-paused", setUp: { $0.timer.pause() }, state: .open(.timer)),

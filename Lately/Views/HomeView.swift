@@ -7,7 +7,7 @@ struct HomeView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if let activity = model.activities.first {
-                ActivityRow(activity: activity, perform: model.perform)
+                ActivityRow(activity: activity, perform: model.perform) { model.open($0) }
                     .reveal(0)
             } else {
                 Text("All clear")
@@ -20,7 +20,7 @@ struct HomeView: View {
             if !next.isEmpty || showsCalendar {
                 VStack(spacing: 6) {
                     ForEach(next) { activity in
-                        ActivityRow(activity: activity, perform: model.perform)
+                        ActivityRow(activity: activity, perform: model.perform) { model.open($0) }
                     }
                     if showsCalendar { CalendarRows(store: model.calendar) }
                 }
@@ -31,6 +31,7 @@ struct HomeView: View {
                 QuickButton(title: model.shelf.files.isEmpty ? "Shelf" : "Shelf · \(model.shelf.files.count)", symbol: "tray.full") {
                     model.open(.shelf)
                 }
+                QuickButton(title: "Sound", symbol: "speaker.wave.2") { model.open(.sound) }
             }
             .reveal(2)
         }

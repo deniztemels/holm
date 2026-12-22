@@ -14,8 +14,11 @@ enum SnapshotRenderer {
         // A separate suite, so pictures never touch the user's own timer.
         let defaults = UserDefaults(suiteName: "com.deniztemel.Lately.snapshots") ?? .standard
         defaults.removePersistentDomain(forName: "com.deniztemel.Lately.snapshots")
+        // `-live YES` reads the real volume, battery and load. Reading needs no permission.
+        let isLive = UserDefaults.standard.bool(forKey: "live")
         let model = IslandModel(
-            timer: TimerStore(defaults: defaults), calendar: CalendarStore(isLive: false), agents: AgentStore(folder: folder.appending(path: "agents"))
+            timer: TimerStore(defaults: defaults), calendar: CalendarStore(isLive: false), agents: AgentStore(folder: folder.appending(path: "agents")),
+            audio: AudioStore(isLive: isLive), system: SystemStore(isLive: isLive)
         )
         let controller = IslandController(model: model)
         controller.closesOnOutsideClick = false

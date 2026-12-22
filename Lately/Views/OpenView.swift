@@ -13,6 +13,10 @@ struct OpenView: View {
                 detail { TimerScreen(store: model.timer) }
             case .shelf:
                 detail { ShelfScreen(store: model.shelf) }
+            case .sound:
+                detail { SoundScreen(store: model.audio) }
+            case .system:
+                detail { SystemScreen(store: model.system) }
             }
         }
         .fixedSize(horizontal: false, vertical: true)
