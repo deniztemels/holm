@@ -36,12 +36,7 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
             PlacementSection(preferences: model.preferences)
-            Section {
-                Toggle("Play a sound when a timer is over", isOn: Binding { model.preferences.playsSound } set: { isOn in
-                    model.preferences.playsSound = isOn
-                    if isOn { model.playEndSound() }
-                })
-            }
+            SoundSection(model: model)
             PermissionSection(calendar: model.calendar)
         }
         .formStyle(.grouped)

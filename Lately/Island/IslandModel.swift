@@ -35,6 +35,9 @@ final class IslandModel {
     let music: MusicStore
     let preferences: Preferences
     let shortcut: ShortcutStore
+    let volumeKeys = VolumeKeys()
+    /// Whether the island can be seen right now. It stays away from full-screen apps.
+    @ObservationIgnored var isOnScreen: () -> Bool = { false }
 
     @ObservationIgnored private let agents: AgentStore
 
@@ -91,7 +94,13 @@ final class IslandModel {
         system.onNotice = { [weak self] in self?.notify($0) }
         system.start()
         audio.onNotice = { [weak self] in self?.notify($0) }
+        audio.onVolumeChange = { [weak self] in
+            guard let self, preferences.showsVolume, !isHidden, !isOpen, phase != .receiving else { return }
+            showLevel()
+        }
         audio.start()
+        volumeKeys.onPress = { [weak self] in self?.press($0, isFine: $1) ?? false }
+        volumeKeys.isOn = preferences.showsVolume && preferences.hidesSystemVolume
         music.onChange = { [weak self] in self?.publish($0, from: "music") }
         music.onNewCover = { [weak self] color in
             // Barely there, and never on top of a light that means something.
@@ -252,6 +261,7 @@ final class IslandModel {
 
     private func applyPreferences() {
         hover.hoverAction = preferences.hoverAction
+        volumeKeys.isOn = preferences.showsVolume && preferences.hidesSystemVolume
         refresh()
         onPlacementChange?()
     }
@@ -337,11 +347,19 @@ final class IslandModel {
         }
     }
 
+    /// Takes a volume key only if the change can be seen here. Otherwise macOS does it and shows it.
+    private func press(_ key: VolumeKey, isFine: Bool) -> Bool {
+        let showsSlider = screen == .controls || (screen == .home && preferences.home.shown.contains(.sound))
+        guard !isHidden, isOnScreen(), phase != .receiving, !isOpen || showsSlider, audio.press(key, isFine: isFine) else { return false }
+        if !isOpen { showLevel() }
+        return true
+    }
+
     private func showLevel() {
         showsLevel = true
         // Without a quick look there is no room for the volume, so the island makes some.
-        let opensForLevel = phase == .closed
-        if opensForLevel {
+        // A key that is held keeps it.
+        if phase == .closed || (phase == .announcement && announced == nil) {
             announced = nil
             updateHover { $0.announce(at: $1, for: HoverMachine.noticeDuration) }
         }

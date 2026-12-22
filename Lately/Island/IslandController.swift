@@ -72,6 +72,7 @@ final class IslandController {
             self?.reposition()
             self?.updateFullScreen()
         }
+        model.isOnScreen = { [weak self] in self?.panel.occlusionState.contains(.visible) ?? false }
         installMonitors()
     }
 

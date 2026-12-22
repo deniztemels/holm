@@ -20,6 +20,8 @@ final class AudioStore {
 
     /// Another output took over the sound.
     @ObservationIgnored var onNotice: ((Activity) -> Void)?
+    /// Something else moved the volume, such as the keys.
+    @ObservationIgnored var onVolumeChange: (() -> Void)?
     @ObservationIgnored private var watch = OutputWatch()
     @ObservationIgnored private let isLive: Bool
     @ObservationIgnored private var watchedDevice: AudioDeviceID?
@@ -51,6 +53,29 @@ final class AudioStore {
         if value > 0 { unmute(current) }
     }
 
+    /// Does what macOS would have done. Returns false for an output that leaves its volume to something else.
+    func press(_ key: VolumeKey, isFine: Bool) -> Bool {
+        guard isLive, let current, volume != nil else { return false }
+        guard key != .mute else { return toggleMute(current) }
+        // `volume` is zero while muted, but the next step counts from the level behind it.
+        guard let level = Self.value(of: current, Self.volumeAddress, initial: Float32(0)) else { return false }
+        let next = VolumeKey.step(from: Double(level), up: key == .up, isFine: isFine)
+        setVolume(next)
+        unmute(current)
+        return true
+    }
+
+    private func toggleMute(_ device: AudioDeviceID) -> Bool {
+        var address = Self.muteAddress
+        var isSettable = DarwinBoolean(false)
+        guard AudioObjectHasProperty(device, &address), AudioObjectIsPropertySettable(device, &address, &isSettable) == noErr, isSettable.boolValue,
+              let old = Self.value(of: device, address, initial: UInt32(0)) else { return false }
+        var isMuted = UInt32(old == 1 ? 0 : 1)
+        guard AudioObjectSetPropertyData(device, &address, 0, nil, UInt32(MemoryLayout<UInt32>.size), &isMuted) == noErr else { return false }
+        volume = Self.volume(of: device)
+        return true
+    }
+
     func select(_ output: AudioOutput) {
         guard isLive else {
             current = output.id
@@ -78,9 +103,12 @@ final class AudioStore {
         let system = AudioObjectID(kAudioObjectSystemObject)
         let devices: [AudioDeviceID] = Self.list(of: system, Self.address(kAudioHardwarePropertyDevices))
         outputs = devices.compactMap(Self.output)
+        let before = (device: current, volume: volume)
         current = Self.value(of: system, Self.address(kAudioHardwarePropertyDefaultOutputDevice), initial: AudioDeviceID(0))
         watchVolume()
         volume = current.flatMap(Self.volume)
+        // Another output has another volume, and that is no change. Neither is a value the hardware rounded.
+        if before.device == current, let old = before.volume, let volume, abs(volume - old) > 0.008 { onVolumeChange?() }
         if let output = outputs.first(where: { $0.id == current }),
            let notice = watch.notice(for: output.id, name: output.name, symbol: output.symbol, isBuiltIn: output.isBuiltIn) {
             onNotice?(notice)

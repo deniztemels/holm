@@ -55,7 +55,7 @@ struct PeekView: View {
     }
 }
 
-/// The volume while two fingers change it.
+/// The volume while two fingers or the keys change it.
 private struct VolumePeek: View {
     var store: AudioStore
     @State private var width = 1.0
@@ -73,6 +73,8 @@ private struct VolumePeek: View {
                 }
                 .frame(height: 8)
                 .onGeometryChange(for: Double.self) { $0.size.width } action: { width = $0 }
+                // A key moves it by whole steps, which would jump.
+                .animation(IslandMotion.reduceMotion ? nil : .snappy(duration: 0.18), value: volume)
             Text(volume, format: .percent.precision(.fractionLength(0)))
                 .font(.islandTitle)
                 .monospacedDigit()

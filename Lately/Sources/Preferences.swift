@@ -34,6 +34,20 @@ final class Preferences {
     var usesGestures: Bool {
         didSet { defaults.set(usesGestures, forKey: Key.usesGestures) }
     }
+    /// The island shows the volume whenever it changes, not only for a swipe.
+    var showsVolume: Bool {
+        didSet {
+            defaults.set(showsVolume, forKey: Key.showsVolume)
+            onChange?()
+        }
+    }
+    /// The volume keys go to Lately, so macOS has nothing to show.
+    var hidesSystemVolume: Bool {
+        didSet {
+            defaults.set(hidesSystemVolume, forKey: Key.hidesSystemVolume)
+            onChange?()
+        }
+    }
     /// A soft sound when a timer or a phase is over.
     var playsSound: Bool {
         didSet { defaults.set(playsSound, forKey: Key.playsSound) }
@@ -55,6 +69,8 @@ final class Preferences {
         static let fullScreen = "fullScreen"
         static let usesGestures = "usesGestures"
         static let playsSound = "playsSound"
+        static let showsVolume = "showsVolume"
+        static let hidesSystemVolume = "hidesSystemVolume"
         static let home = "nowPage"
         static let hasSeenWelcome = "hasSeenWelcome"
     }
@@ -68,6 +84,8 @@ final class Preferences {
         fullScreen = defaults.string(forKey: Key.fullScreen).flatMap(FullScreen.init) ?? .never
         usesGestures = defaults.object(forKey: Key.usesGestures) as? Bool ?? true
         playsSound = defaults.bool(forKey: Key.playsSound)
+        showsVolume = defaults.object(forKey: Key.showsVolume) as? Bool ?? true
+        hidesSystemVolume = defaults.bool(forKey: Key.hidesSystemVolume)
         hasSeenWelcome = defaults.bool(forKey: Key.hasSeenWelcome)
     }
 
