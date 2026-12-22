@@ -66,33 +66,6 @@ private struct EventList: View {
     }
 }
 
-/// Offers to show the calendar, or explains how to allow it later.
-struct CalendarAccess: View {
-    var store: CalendarStore
-
-    var body: some View {
-        if store.access == .notAsked {
-            HStack(spacing: 12) {
-                RowSymbol(symbol: "calendar", tint: .islandCalendar)
-                Text("Show your events here")
-                    .font(.islandTitle)
-                Spacer(minLength: 0)
-                TextButton(title: "Allow", isMain: true, color: .islandCalendar, action: store.requestAccess)
-            }
-        } else {
-            Text("To see your events, allow Lately in System Settings › Privacy & Security › Calendars.")
-                .font(.islandDetail)
-                .foregroundStyle(Color.islandSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-}
-
-extension CalendarEvent {
-    var tint: Color { color.map { Color($0) } ?? .islandCalendar }
-}
-
 private struct DayButton: View {
     var day: Date
     var isChosen: Bool
@@ -138,45 +111,5 @@ private struct DayButton: View {
         .accessibilityLabel(day.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "en_US"))))
         .accessibilityValue(events.isEmpty ? "" : "\(events.count) events")
         .accessibilityAddTraits(isChosen ? .isSelected : [])
-    }
-}
-
-struct EventRow: View {
-    var event: CalendarEvent
-    var now: Date
-    /// Set where the day is not clear from the place.
-    var showsDay = false
-
-    private var isRunning: Bool { !event.isAllDay && event.start <= now }
-
-    var body: some View {
-        HStack(spacing: 11) {
-            Capsule()
-                .fill(event.tint)
-                .frame(width: 5, height: 36)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(event.title)
-                    .font(.islandTitle)
-                Text(event.place.isEmpty ? time : "\(time) · \(event.place)")
-                    .font(.islandDetail)
-                    .foregroundStyle(isRunning ? AnyShapeStyle(event.tint) : AnyShapeStyle(Color.islandSecondary))
-            }
-            .lineLimit(1)
-            .accessibilityElement(children: .combine)
-            Spacer(minLength: 0)
-            if let link = event.meetingLink, event.start - CalendarEvent.leadTime <= now {
-                TextButton(title: "Join", isMain: true, color: .islandBreak) { NSWorkspace.shared.open(link) }
-            }
-        }
-        .frame(minHeight: 40)
-    }
-
-    private var time: String {
-        if event.isAllDay { return "All day" }
-        let end = event.end.formatted(date: .omitted, time: .shortened)
-        if isRunning { return "Now, until \(end)" }
-        let isToday = Calendar.current.isDate(event.start, inSameDayAs: now)
-        let day = showsDay && !isToday ? event.start.formatted(.dateTime.weekday(.wide).locale(Locale(identifier: "en_US"))) + " " : ""
-        return "\(day)\(event.start.formatted(date: .omitted, time: .shortened)) – \(end)"
     }
 }

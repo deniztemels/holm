@@ -1,19 +1,6 @@
 import IslandCore
 import SwiftUI
 
-/// Volume, output and the state of the Mac, without another tap in between.
-struct ControlsScreen: View {
-    var model: IslandModel
-
-    var body: some View {
-        VStack(spacing: Card.spacing) {
-            SoundCard(store: model.audio)
-            SystemCards(store: model.system)
-        }
-        .padding([.horizontal, .top], -Card.outset)
-    }
-}
-
 /// Where the sound plays, how loud, and where else it could go.
 struct SoundCard: View {
     /// More than these no longer fit beside the name.
@@ -72,7 +59,7 @@ struct SoundCard: View {
     }
 }
 
-struct VolumeSlider: View {
+private struct VolumeSlider: View {
     var store: AudioStore
 
     var body: some View {
