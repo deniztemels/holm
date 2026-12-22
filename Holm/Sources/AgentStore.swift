@@ -3,7 +3,7 @@ import IslandCore
 
 /// Watches the folder that the Claude Code hook writes to. Only reports; it never answers for the user.
 final class AgentStore {
-    static let folder = URL.applicationSupportDirectory.appending(path: "Lately/agents", directoryHint: .isDirectory)
+    static let folder = URL.applicationSupportDirectory.appending(path: "Holm/agents", directoryHint: .isDirectory)
 
     var onChange: (([Activity]) -> Void)?
     private let folder: URL

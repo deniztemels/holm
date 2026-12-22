@@ -29,7 +29,7 @@ public struct PlayerState: Equatable, Sendable {
     public var canSkip = true
     public var canSeek = true
 
-    /// Set for the players that Lately talks to directly.
+    /// Set for the players that Holm talks to directly.
     public var player: MusicPlayer? { MusicPlayer(rawValue: app) }
 
     public init(

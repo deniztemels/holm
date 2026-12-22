@@ -10,7 +10,7 @@ final class StatusMenuController: NSObject {
         super.init()
         statusItem.button?.image = NSImage(
             systemSymbolName: "capsule.tophalf.filled",
-            accessibilityDescription: "Lately"
+            accessibilityDescription: "Holm"
         )
         statusItem.menu = makeMenu()
     }
@@ -18,7 +18,7 @@ final class StatusMenuController: NSObject {
     private func makeMenu() -> NSMenu {
         let menu = NSMenu()
         menu.delegate = self
-        add("Open Lately", #selector(openIsland), to: menu)
+        add("Open Holm", #selector(openIsland), to: menu)
         add("System Status", #selector(openSystem), to: menu)
         hideItem.target = self
         menu.addItem(hideItem)
@@ -33,7 +33,7 @@ final class StatusMenuController: NSObject {
         menu.addItem(.separator())
         add("Settings…", #selector(openSettings), key: ",", to: menu).allowsAutomaticKeyEquivalentLocalization = false
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Quit Lately", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(withTitle: "Quit Holm", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         return menu
     }
 

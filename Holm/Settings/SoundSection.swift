@@ -15,7 +15,7 @@ struct SoundSection: View {
                 LabeledContent {
                     Button("Allow…", action: model.volumeKeys.askForPermission)
                 } label: {
-                    SettingsNote(text: "Turn on Lately under Accessibility.", isWarning: true)
+                    SettingsNote(text: "Turn on Holm under Accessibility.", isWarning: true)
                 }
             }
             Toggle("Play a sound when a timer is over", isOn: Binding { model.preferences.playsSound } set: { isOn in
@@ -25,7 +25,7 @@ struct SoundSection: View {
         } header: {
             Text("Sound")
         } footer: {
-            Text("To hide it, Lately takes the volume keys itself. macOS shows its own display whenever the island cannot, such as over a full-screen app.")
+            Text("To hide it, Holm takes the volume keys itself. macOS shows its own display whenever the island cannot, such as over a full-screen app.")
                 .foregroundStyle(.secondary)
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in

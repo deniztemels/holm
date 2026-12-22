@@ -9,7 +9,7 @@ final class LoginItem {
     func refresh() {
         let status = SMAppService.mainApp.status
         isOn = status == .enabled || status == .requiresApproval
-        note = status == .requiresApproval ? "Allow Lately in System Settings › General › Login Items." : nil
+        note = status == .requiresApproval ? "Allow Holm in System Settings › General › Login Items." : nil
     }
 
     /// Only called from the switch in Settings.

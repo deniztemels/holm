@@ -1,4 +1,4 @@
-# Lately
+# Holm
 
 **A live island at the top of your Mac.** Black like the bezel above it, clear glass in its lower half. It shows the one thing that matters now and lets you act on it.
 
@@ -45,7 +45,7 @@ Settings has the shortcut, the hover behavior, opening at login, the screen, ful
 
 ## Permissions and privacy
 
-Lately has no account and no analytics. A new installation asks for nothing at launch. Every question belongs to something you turn on:
+Holm has no account and no analytics. A new installation asks for nothing at launch. Every question belongs to something you turn on:
 
 | Permission | Used for | Asked when |
 |---|---|---|
@@ -61,7 +61,7 @@ Now Playing from other apps relies on MediaRemote, an undocumented part of macOS
 
 ## Build
 
-Needs macOS 26 and Xcode 26. Open `Lately.xcodeproj`, choose your team under Signing & Capabilities, and run. With a team, macOS remembers your permissions from one build to the next.
+Needs macOS 26 and Xcode 26. Open `Holm.xcodeproj`, choose your team under Signing & Capabilities, and run. With a team, macOS remembers your permissions from one build to the next.
 
 The logic lives in the `IslandCore` package and has its own tests:
 

@@ -1,6 +1,6 @@
 // Runs in macOS's own osascript, because since macOS 15.4 only system programs may read what is playing.
 // Writes one line of JSON for every change. Reads commands as "<bundle identifier> <command> [seconds]".
-// Ends when its input closes, so it never outlives Lately.
+// Ends when its input closes, so it never outlives Holm.
 ObjC.import('Foundation')
 ObjC.bindFunction('poll', ['int', ['void *', 'unsigned int', 'int']])
 
@@ -10,7 +10,7 @@ const seekCommand = 24
 const calm = 1000
 const alert = 200
 const alertFor = 3000
-// Both report to Lately by themselves. For the cover of a new track Lately sends a line that is no command.
+// Both report to Holm by themselves. For the cover of a new track Holm sends a line that is no command.
 const reporters = ['com.spotify.client', 'com.apple.Music']
 const reporterPause = 2000
 // What a player allows changes with its track, and seldom without it. Asking is the dearest part of a look.

@@ -73,7 +73,7 @@ final class SystemPlayer {
             }
         }
         do { try process.run() } catch { return }
-        // Writing to a helper that just ended must not end Lately.
+        // Writing to a helper that just ended must not end Holm.
         _ = fcntl(commands.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
         input = commands.fileHandleForWriting
         var buffer = Data()

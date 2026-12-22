@@ -1,6 +1,6 @@
 # Claude Code in the island
 
-Lately can show whether Claude Code is working, waiting for you, or done. The island only tells you. It never approves anything, because a permission should not be granted without reading the whole command in the terminal.
+Holm can show whether Claude Code is working, waiting for you, or done. The island only tells you. It never approves anything, because a permission should not be granted without reading the whole command in the terminal.
 
 ## Set up
 
@@ -8,8 +8,8 @@ Lately can show whether Claude Code is working, waiting for you, or done. The is
 
    ```sh
    mkdir -p ~/.claude/hooks
-   cp Integrations/lately-hook.sh ~/.claude/hooks/lately-hook.sh
-   chmod +x ~/.claude/hooks/lately-hook.sh
+   cp Integrations/holm-hook.sh ~/.claude/hooks/holm-hook.sh
+   chmod +x ~/.claude/hooks/holm-hook.sh
    ```
 
 2. Add this to `~/.claude/settings.json`. If the file already has a `hooks` section, add these events to it.
@@ -17,14 +17,14 @@ Lately can show whether Claude Code is working, waiting for you, or done. The is
    ```json
    {
      "hooks": {
-       "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "~/.claude/hooks/lately-hook.sh", "timeout": 5 }] }],
-       "PostToolUse": [{ "hooks": [{ "type": "command", "command": "~/.claude/hooks/lately-hook.sh", "timeout": 5 }] }],
-       "PostToolUseFailure": [{ "hooks": [{ "type": "command", "command": "~/.claude/hooks/lately-hook.sh", "timeout": 5 }] }],
-       "PermissionRequest": [{ "hooks": [{ "type": "command", "command": "~/.claude/hooks/lately-hook.sh", "timeout": 5 }] }],
-       "Stop": [{ "hooks": [{ "type": "command", "command": "~/.claude/hooks/lately-hook.sh", "timeout": 5 }] }],
-       "StopFailure": [{ "hooks": [{ "type": "command", "command": "~/.claude/hooks/lately-hook.sh", "timeout": 5 }] }],
-       "Interrupt": [{ "hooks": [{ "type": "command", "command": "~/.claude/hooks/lately-hook.sh", "timeout": 5 }] }],
-       "SessionEnd": [{ "hooks": [{ "type": "command", "command": "~/.claude/hooks/lately-hook.sh", "timeout": 5 }] }]
+       "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "~/.claude/hooks/holm-hook.sh", "timeout": 5 }] }],
+       "PostToolUse": [{ "hooks": [{ "type": "command", "command": "~/.claude/hooks/holm-hook.sh", "timeout": 5 }] }],
+       "PostToolUseFailure": [{ "hooks": [{ "type": "command", "command": "~/.claude/hooks/holm-hook.sh", "timeout": 5 }] }],
+       "PermissionRequest": [{ "hooks": [{ "type": "command", "command": "~/.claude/hooks/holm-hook.sh", "timeout": 5 }] }],
+       "Stop": [{ "hooks": [{ "type": "command", "command": "~/.claude/hooks/holm-hook.sh", "timeout": 5 }] }],
+       "StopFailure": [{ "hooks": [{ "type": "command", "command": "~/.claude/hooks/holm-hook.sh", "timeout": 5 }] }],
+       "Interrupt": [{ "hooks": [{ "type": "command", "command": "~/.claude/hooks/holm-hook.sh", "timeout": 5 }] }],
+       "SessionEnd": [{ "hooks": [{ "type": "command", "command": "~/.claude/hooks/holm-hook.sh", "timeout": 5 }] }]
      }
    }
    ```
@@ -44,10 +44,10 @@ After you approve a command, the island keeps saying that Claude needs you until
 
 ## Privacy
 
-The script writes one small file per session to `~/Library/Application Support/Lately/agents`. It holds the state, the name of the project folder and the time. Prompts, commands and file contents are not stored. The script needs `jq`, which is part of macOS 15 and later.
+The script writes one small file per session to `~/Library/Application Support/Holm/agents`. It holds the state, the name of the project folder and the time. Prompts, commands and file contents are not stored. The script needs `jq`, which is part of macOS 15 and later.
 
 `Integrations/test-hook.sh` checks the script against a temporary home folder.
 
 ## Remove
 
-Delete the entries from `~/.claude/settings.json`, then delete `~/.claude/hooks/lately-hook.sh` and the `agents` folder.
+Delete the entries from `~/.claude/settings.json`, then delete `~/.claude/hooks/holm-hook.sh` and the `agents` folder.

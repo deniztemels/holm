@@ -1,5 +1,5 @@
 #!/bin/sh
-# Tells Lately whether Claude Code is working, waiting for you, or done.
+# Tells Holm whether Claude Code is working, waiting for you, or done.
 # Called by Claude Code hooks with JSON on standard input.
 #
 # Two promises:
@@ -41,7 +41,7 @@ session=$(printf '%s\n' "$answer" | sed -n 1p)
 record=$(printf '%s\n' "$answer" | sed -n 2p)
 [ -n "$session" ] && [ -n "$record" ] || exit 0
 
-folder="$HOME/Library/Application Support/Lately/agents"
+folder="$HOME/Library/Application Support/Holm/agents"
 file="$folder/$session.json"
 
 if [ "$record" = "remove" ]; then
@@ -49,7 +49,7 @@ if [ "$record" = "remove" ]; then
   exit 0
 fi
 
-# Written next to its final place and then renamed, so Lately never reads half a file.
+# Written next to its final place and then renamed, so Holm never reads half a file.
 mkdir -p "$folder" || exit 0
 draft="$folder/.$session.$$"
 printf '%s\n' "$record" > "$draft" && mv -f "$draft" "$file" || rm -f "$draft"

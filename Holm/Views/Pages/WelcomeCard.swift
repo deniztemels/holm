@@ -30,7 +30,7 @@ struct WelcomeCard: View {
         VStack(spacing: 14) {
             WelcomeIsland()
             VStack(spacing: 4) {
-                Text("Welcome to Lately")
+                Text("Welcome to Holm")
                     .font(.system(size: 22, weight: .bold))
                     .accessibilityAddTraits(.isHeader)
                 Text("One place at the top of your screen\nfor the one thing that matters now.")

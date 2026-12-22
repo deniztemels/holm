@@ -26,7 +26,7 @@ enum IslandScreen: Int {
         case .controls: "Controls"
         case .timer: "Timer"
         case .edit: "Edit Now"
-        case .welcome: "Welcome to Lately"
+        case .welcome: "Welcome to Holm"
         }
     }
 }

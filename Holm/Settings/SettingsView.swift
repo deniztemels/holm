@@ -8,7 +8,7 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section {
-                Toggle("Open Lately at login", isOn: Binding { loginItem.isOn } set: { loginItem.set($0) })
+                Toggle("Open Holm at login", isOn: Binding { loginItem.isOn } set: { loginItem.set($0) })
                 if let note = loginItem.note { SettingsNote(text: note) }
                 LabeledContent("Introduction") { Button("Show Again") { model.open(.welcome) } }
             }

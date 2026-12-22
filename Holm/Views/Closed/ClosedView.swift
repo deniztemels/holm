@@ -34,7 +34,7 @@ struct ClosedView: View {
             .contentShape(.rect)
         }
         .buttonStyle(SquishyButtonStyle(motion: model.motion))
-        .accessibilityLabel("Lately")
+        .accessibilityLabel("Holm")
         .accessibilityValue(model.activities.first.map { "\($0.title), \($0.detail)" } ?? "All clear")
         .accessibilityHint("Opens the island")
     }

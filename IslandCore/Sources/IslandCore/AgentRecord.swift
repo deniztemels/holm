@@ -1,6 +1,6 @@
 import Foundation
 
-/// What `Integrations/lately-hook.sh` writes about one Claude Code session.
+/// What `Integrations/holm-hook.sh` writes about one Claude Code session.
 public struct AgentRecord: Equatable, Sendable {
     public enum State: String, Codable, Sendable {
         case running

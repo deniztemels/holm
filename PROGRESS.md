@@ -22,7 +22,7 @@ Read this file and `git log` first when resuming.
 ## Decisions
 
 - `OVERNIGHT.md` stays untracked: it is a private instruction file, not part of the product.
-- `IslandCore` sits at the repo root, because `Lately/` is a synchronized group and would compile it into the app.
+- `IslandCore` sits at the repo root, because `Holm/` is a synchronized group and would compile it into the app.
 - Snapshots use four backdrops instead of three: dark, light, color with dark appearance, color with light appearance. The forced dark scheme is gone, so the colorful backdrop needs both.
 - Glass: `.regular` everywhere. Compared `.regular`, `.clear` and `NSVisualEffectView`, key and not key. `.clear` lets the menu bar text show through. The dullness of a panel that is not key is real: the rim and the shadow disappear, and over #F2F2F2 the closed island is almost invisible. `NSVisualEffectView` is visible there but switches material when the island opens. Chosen: keep `.regular` and draw one 0.5 pt hairline only while the panel is not key.
 - Slider and "on" buttons use the primary color with an inverted symbol, so they work in light and dark.
@@ -41,12 +41,12 @@ Read this file and `git log` first when resuming.
 - The hook test ran against a temporary home folder. The script was also run live while the app was watching a test folder, and the island followed it.
 - The System screen opens from a battery or system warning and from the menu bar icon (System Status). The panel itself has no button for it, because the plan lists four buttons.
 - Real volume, output, battery, processor, memory and disk were compared with `osascript`, `pmset` and `df`. They match.
-- Players only speak when something changes. Music that already plays when Lately starts shows up with the next track, pause or play.
+- Players only speak when something changes. Music that already plays when Holm starts shows up with the next track, pause or play.
 - Commands go to the running process of the player, so a player that was closed is not started again.
 - The album cover is only loaded once the Automation permission is there. For Spotify that is one download from Spotify's image server. Checking the permission never shows a dialog.
 - Typed throws crashed the Swift 6.3 compiler in `PlayerRemote`, so it uses plain `throws`.
 - Playing, paused and stopped were tried live with test notifications in Spotify's format.
-- Shortcut: macOS only reports a conflict when both apps ask for exclusive use, which was tested with two processes. Lately tests exclusively, then registers normally, so it never silences another app. Shortcuts of macOS itself are checked separately. A conflict with an app that registers normally cannot be detected, and Settings says so.
+- Shortcut: macOS only reports a conflict when both apps ask for exclusive use, which was tested with two processes. Holm tests exclusively, then registers normally, so it never silences another app. Shortcuts of macOS itself are checked separately. A conflict with an app that registers normally cannot be detected, and Settings says so.
 - "Open fully on hover" is one choice of the hover setting, next to a quick look and nothing. A panel opened by hovering closes with the pointer and leaves the keyboard with the other app.
 - Hiding an activity in Settings hides it everywhere in the island. The Timer button stays.
 - The settings window is a plain window. The first launch card counts as seen when it closes in any way.
@@ -102,12 +102,12 @@ Read this file and `git log` first when resuming.
 
 ## Everything macOS plays
 
-- Since macOS 15.4 only system programs may read Now Playing. `NowPlaying.js` therefore runs in `/usr/bin/osascript` and talks to Lately over its input and output. It sends no Apple events, so macOS asks for nothing. Tried on macOS 26.4.1.
+- Since macOS 15.4 only system programs may read Now Playing. `NowPlaying.js` therefore runs in `/usr/bin/osascript` and talks to Holm over its input and output. It sends no Apple events, so macOS asks for nothing. Tried on macOS 26.4.1.
 - MediaRemote is undocumented, so this would not pass App Store review and may stop with a macOS update. After three quick failures the helper is left alone, and Spotify and Music go on as before.
 - Spotify and Music are ignored on this path, because they already report for themselves.
 - The player that is not on screen is remembered (`PlayerSources`). A song that goes on behind a video sends no message, so it would be missing once the video ends.
 - A command names the app that was on screen. The helper drops it if another app plays by then.
-- The helper ends when its input closes, so it does not outlive Lately. It used about 0.6 seconds of processor time in 18 seconds.
+- The helper ends when its input closes, so it does not outlive Holm. It used about 0.6 seconds of processor time in 18 seconds.
 - Reading was tried with a real video in Safari. Play, pause, next, previous and jumping were tried through the helper with a small player made for the test, not with a real video, and not by pressing the buttons in the island.
 
 ## Polish
@@ -123,7 +123,7 @@ Read this file and `git log` first when resuming.
 
 ### Not verified
 
-Lately was in use while this was written, so the app itself was never started. Views were drawn into files by a separate tool without a window. Not seen in the real island:
+Holm was in use while this was written, so the app itself was never started. Views were drawn into files by a separate tool without a window. Not seen in the real island:
 
 - every movement: the light at the end of a phase, the press, the sliding title, the faint light of a new cover
 - swipes and haptics on a real trackpad, the sound
@@ -159,7 +159,7 @@ Lately was in use while this was written, so the app itself was never started. V
 
 - The closed island was half empty for everything without a clock, such as a finished timer. Every activity now has a word or a number, and the island is only as wide as that needs. The width depends on the kind of text and not on the digits, so a countdown does not move the edge. A paused timer looks like the running one standing still.
 - The volume shows up whenever it changes on the same output. Another output is a notice of its own.
-- macOS has no switch for its volume display. It stays away only if it never gets the key, so Lately can take the volume keys with an event tap. It takes a key only if the change can be seen in the island. Hidden, over a full-screen app or with an output that has no volume, the key goes on to macOS.
+- macOS has no switch for its volume display. It stays away only if it never gets the key, so Holm can take the volume keys with an event tap. It takes a key only if the change can be seen in the island. Hidden, over a full-screen app or with an output that has no volume, the key goes on to macOS.
 - The clipboard has no message for a new copy. A counter is read about once a second, and not while the screen sleeps. The names of the formats decide before any content is read.
 - At launch the clipboard only starts to look at the counter. If macOS is set to ask about every copy, it stays off and says so.
 - Screenshots are recognized by the mark macOS puts on them, because their name depends on the language. The kernel reports changes of the folder, so waiting costs nothing. At most eight stay, and they make room for files the user put on the shelf.
@@ -187,7 +187,7 @@ Lately was in use while this was written, so the app itself was never started. V
 - The dots along the lower edge are gone. Every page is a small round tab below the island with a symbol, and the current one also shows its name. One click reaches any page.
 - The tabs come out from behind the lower edge one after another, the middle ones first, and slip back together when the island closes. They ride on the edge while the height of the page changes.
 - The pointer may cross the space between the island and its tabs. A click that leads to a lower page moves the tabs away from the pointer, and that does not count as leaving.
-- The clear glass carries 26% black everywhere. Lately cannot know what lies behind it without the permission to record the screen, and the appearance of macOS says little about the window below. Over white it is clearly darker, over something dark it is hardly seen. The black part is as large as before.
+- The clear glass carries 26% black everywhere. Holm cannot know what lies behind it without the permission to record the screen, and the appearance of macOS says little about the window below. Over white it is clearly darker, over something dark it is hardly seen. The black part is as large as before.
 - Controls has no cards anymore. The state of the Mac is four round gauges with a dark ground of their own.
 
 - The tab of the shelf counts its files.
@@ -212,3 +212,9 @@ Lately was in use while this was written, so the app itself was never started. V
 ### Not verified
 
 - Only compiled. The load of the open island was not measured again, and none of the freezes was provoked.
+
+## Lately is now Holm
+
+- A holm is a small island. The app, the project, the target, the source folder and the hook for Claude Code carry the new name.
+- The bundle identifier is still `com.deniztemel.Lately`. Settings, permissions and the login item hang on it, and nobody sees it. The log and the settings of the snapshots use the same one.
+- The hook writes to `~/Library/Application Support/Holm/agents`. Nobody had it installed, so nothing is moved there.

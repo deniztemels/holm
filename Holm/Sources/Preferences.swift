@@ -41,7 +41,7 @@ final class Preferences {
             onChange?()
         }
     }
-    /// The volume keys go to Lately, so macOS has nothing to show.
+    /// The volume keys go to Holm, so macOS has nothing to show.
     var hidesSystemVolume: Bool {
         didSet {
             defaults.set(hidesSystemVolume, forKey: Key.hidesSystemVolume)

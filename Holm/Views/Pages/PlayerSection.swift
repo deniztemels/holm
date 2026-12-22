@@ -47,7 +47,7 @@ struct PlayerSection: View {
                 }
                 .readableOnGlass()
                 if music.isBlocked, state.player != nil {
-                    Text("To control music, allow Lately in System Settings › Privacy & Security › Automation.")
+                    Text("To control music, allow Holm in System Settings › Privacy & Security › Automation.")
                         .font(.islandDetail)
                         .foregroundStyle(Color.islandSecondary)
                         .fixedSize(horizontal: false, vertical: true)

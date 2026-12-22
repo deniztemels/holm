@@ -18,7 +18,7 @@ struct ClipboardScreen: View {
                 } else {
                     EmptyNote(
                         title: "Find what you copied before",
-                        detail: "The last 20 copies stay here until Lately quits. Passwords from password managers stay out."
+                        detail: "The last 20 copies stay here until Holm quits. Passwords from password managers stay out."
                     )
                 }
                 switch store.state {

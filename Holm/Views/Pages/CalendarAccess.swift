@@ -14,7 +14,7 @@ struct CalendarAccess: View {
                 TextButton(title: "Allow", isMain: true, color: .islandCalendar, action: store.requestAccess)
             }
         } else {
-            Text("To see your events, allow Lately in System Settings › Privacy & Security › Calendars.")
+            Text("To see your events, allow Holm in System Settings › Privacy & Security › Calendars.")
                 .font(.islandDetail)
                 .foregroundStyle(Color.islandSecondary)
                 .fixedSize(horizontal: false, vertical: true)

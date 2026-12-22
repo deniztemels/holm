@@ -53,9 +53,9 @@ enum MockData {
         return pomodoro
     }
 
-    static let agent = AgentRecord(session: "mock", state: .waiting, folder: "lately", updated: .now).activity
-    static let working = AgentRecord(session: "mock", state: .running, folder: "lately", updated: .now).activity
-    static let done = AgentRecord(session: "mock", state: .finished, folder: "lately", updated: .now).activity
+    static let agent = AgentRecord(session: "mock", state: .waiting, folder: "holm", updated: .now).activity
+    static let working = AgentRecord(session: "mock", state: .running, folder: "holm", updated: .now).activity
+    static let done = AgentRecord(session: "mock", state: .finished, folder: "holm", updated: .now).activity
     static let song = PlayerState(player: .spotify, title: "Slow Horizon", artist: "Neon Harbor", isPlaying: true, duration: 251, position: 26)
     static let nextSong = PlayerState(player: .spotify, title: "Paper Lanterns", artist: "Mira Vale", isPlaying: true, duration: 214, position: 0)
     static let covers = [cover([.systemOrange, .systemPurple], "sun.horizon.fill"), cover([.systemTeal, .systemIndigo], "moon.stars.fill")]
