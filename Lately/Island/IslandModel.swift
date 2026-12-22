@@ -17,6 +17,8 @@ final class IslandModel {
     let calendar: CalendarStore
     let shelf = ShelfStore()
 
+    @ObservationIgnored private let agents: AgentStore
+
     @ObservationIgnored let motion = FluidMotion(layout: .closed(isQuiet: true, notch: nil))
     @ObservationIgnored var onPhaseChange: (() -> Void)?
     @ObservationIgnored private var hover = HoverMachine()
@@ -27,13 +29,16 @@ final class IslandModel {
     @ObservationIgnored private var clockTasks: [Task<Void, Never>] = []
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
 
-    init(timer: TimerStore = TimerStore(), calendar: CalendarStore = CalendarStore()) {
+    init(timer: TimerStore = TimerStore(), calendar: CalendarStore = CalendarStore(), agents: AgentStore = AgentStore()) {
         self.timer = timer
         self.calendar = calendar
+        self.agents = agents
         timer.onChange = { [weak self] in self?.publish($0, from: "timer") }
         publish(timer.timer?.activities() ?? [], from: "timer")
         calendar.onChange = { [weak self] in self?.publish($0, from: "calendar") }
         calendar.start()
+        agents.onChange = { [weak self] in self?.publish($0, from: "agents") }
+        agents.start()
         refreshAfterClockChanges()
     }
 

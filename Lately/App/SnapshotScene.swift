@@ -65,6 +65,11 @@ struct SnapshotScene {
         SnapshotScene(name: "drop", state: .receiving),
         SnapshotScene(name: "drop-done", state: .receiving, droppedFiles: MockData.files),
         SnapshotScene(name: "shelf", state: .open(.shelf)),
+        // Uses whatever the hook script left in `<folder>/agents`.
+        SnapshotScene(name: "agent-running", activities: [MockData.working]),
+        SnapshotScene(name: "agent-running-peek", activities: [MockData.working], state: .peek),
+        SnapshotScene(name: "agent-done", activities: [MockData.done], state: .announcement),
+        SnapshotScene(name: "agent-files", state: .open(.home)),
         SnapshotScene(name: "timer-new", setUp: { $0.timer.stop() }, state: .open(.timer)),
         SnapshotScene(name: "timer-running", setUp: { $0.timer.start(minutes: 25) }, state: .open(.timer)),
         SnapshotScene(name: "timer-paused", setUp: { $0.timer.pause() }, state: .open(.timer)),

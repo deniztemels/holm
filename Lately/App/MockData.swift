@@ -18,7 +18,9 @@ enum MockData {
     static let lecture = CalendarEvent(
         id: "lecture", title: "MATH 201", location: "FASS 1097", start: .now + 5400, end: .now + 9000
     )
-    static let agent = Activity(id: "mock-agent", kind: .agentWaiting, title: "Claude needs you", detail: "lately", start: .now)
+    static let agent = AgentRecord(session: "mock", state: .waiting, folder: "lately", updated: .now).activity
+    static let working = AgentRecord(session: "mock", state: .running, folder: "lately", updated: .now).activity
+    static let done = AgentRecord(session: "mock", state: .finished, folder: "lately", updated: .now).activity
     static let music = Activity(id: "mock-music", kind: .music, title: "Slow Horizon", detail: "Neon Harbor", action: .togglePlayback)
     /// Real files of this app, plus one that does not exist.
     static let files = [
