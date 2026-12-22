@@ -11,13 +11,14 @@ The images show the real panel with sample data over a test backdrop.
 ## What it does
 
 - **A first page of your own**: music, timer, next event, system, sound and shelf, in the order you like.
-- **Timer** with presets, and **Pomodoro** with four rounds of focus and break. Nothing starts by itself: the island calls when a phase is over. Both survive sleep and a relaunch.
+- **Timer** with presets, and **Pomodoro** with four rounds of focus and break. Nothing starts by itself: the island lights up when a phase is over, with a soft sound if you turn it on. Both survive sleep and a relaunch.
 - **Calendar**: the next seven days, and the next event ten minutes ahead with a Join button for Zoom, Meet and Teams links.
 - **Shelf** for files and folders. Drop them on the island and drag them out later or send them with AirDrop. It keeps references, never copies, and is empty after a relaunch.
 - **Claude Code** status: working, needs you, done. It needs a small hook, see [Integrations](Integrations/README.md).
-- **Music** from Spotify and Music, with controls and a bar to jump inside the track. The cover turns over when the song changes. Music that already plays when Lately starts shows up with the next change.
+- **Music** from Spotify and Music, with controls and a bar to jump inside the track. The cover turns over when the song changes, and a small icon on it says which app plays.
 - **Everything else that plays**, such as YouTube in a browser: whatever macOS itself shows as Now Playing, with the same picture, bar and buttons. This needs no permission.
 - **Controls**: volume, output device, processor, memory, disk and battery on one page.
+- **Charger and headphones** say hello for a moment when they connect.
 - **Warnings** only when there is a problem: battery at 10% or less, processor above 90% for two minutes, disk above 95%.
 
 When several things happen at once, the most urgent one gets the island and the second one splits off into a small bubble beside it.
@@ -25,10 +26,12 @@ When several things happen at once, the most urgent one gets the island and the 
 ## Use it
 
 - Rest the pointer on the island for a quick look. Click it, or press ⌥Space, to open the page of what it shows.
+- Swipe on the closed island with two fingers: sideways changes the track, up and down the volume.
+- Right-click the island to start or stop a timer, or to hide it for an hour. A finished timer or another urgent thing brings it back.
 - The open island has five pages: Now, Timer, Calendar, Shelf and Controls. Swipe sideways with two fingers or click a dot. The dot of the current page shows its name.
 - The slider button in the corner of Now edits that page: plus and minus add and remove, the handle on the right moves a row.
 - Tab and the arrow keys move between controls, Return presses them, Escape closes the island.
-- Settings has the shortcut, the hover behavior, opening at login and what the island may show.
+- Settings has the shortcut, the hover behavior, opening at login, the screen, full-screen apps, the sound and what the island may show.
 
 <img src="docs/settings.png" width="460" alt="The settings window">
 
@@ -39,9 +42,9 @@ Lately asks for nothing at launch.
 | Permission | Used for | Asked when |
 |---|---|---|
 | Calendar | your events | you press Allow |
-| Automation | controls and album covers of Spotify and Music | you press a music button |
+| Automation | the buttons of Spotify and Music | you press a music button |
 
-Without them, the rest keeps working. Lately has no account and no analytics. Its only network request loads a Spotify album cover, once music control is allowed.
+Without them, the rest keeps working. Lately has no account and no analytics. Its only network request loads a Spotify album cover, once music control is allowed. Before that, the cover comes from macOS.
 
 Reading Now Playing from other apps relies on MediaRemote, an undocumented part of macOS. A macOS update may break it. Spotify and Music take another path and would keep working.
 

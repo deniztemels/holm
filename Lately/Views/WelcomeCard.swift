@@ -46,7 +46,7 @@ struct WelcomeCard: View {
             title("Around the island")
             row("cursorarrow.rays", .islandTimer, "Rest the pointer on it", "A quick look at what matters now")
             row("cursorarrow.click", .islandCalendar, "Click it", "Opens everything. A right click has shortcuts")
-            row("hand.draw", .islandSound, "Swipe on it", "Sideways changes the track, up and down the volume")
+            row("hand.draw", .islandSound, "Swipe on it", "Sideways for the track, up for more volume")
             if model.shortcut.isActive, let shortcut = model.shortcut.shortcut {
                 row("keyboard", .islandShelf, "Press \(shortcut.title)", "Opens it from any app")
             } else {
@@ -59,7 +59,7 @@ struct WelcomeCard: View {
         VStack(alignment: .leading, spacing: 12) {
             title("Make it yours")
             HStack(spacing: 12) {
-                row("calendar", .islandCalendar, "Calendar", "Your next event and its Join button")
+                row("calendar", .islandCalendar, "Calendar", "Next event, Join button")
                 switch model.calendar.access {
                 case .allowed:
                     Image(systemName: "checkmark")
@@ -75,7 +75,7 @@ struct WelcomeCard: View {
                 TextButton(title: "Edit") { model.open(.edit) }
             }
             HStack(spacing: 12) {
-                row("gearshape.fill", .islandShelf, "Everything else", "Sound, screen, opening at login")
+                row("gearshape.fill", .islandShelf, "Everything else", "Sound, screen, login")
                 TextButton(title: "Settings…", action: model.openSettings)
             }
         }

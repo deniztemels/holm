@@ -109,3 +109,26 @@ Read this file and `git log` first when resuming.
 - A command names the app that was on screen. The helper drops it if another app plays by then.
 - The helper ends when its input closes, so it does not outlive Lately. It used about 0.6 seconds of processor time in 18 seconds.
 - Reading was tried with a real video in Safari. Play, pause, next, previous and jumping were tried through the helper with a small player made for the test, not with a real video, and not by pressing the buttons in the island.
+
+## Polish
+
+- Charger, headphones and volume are short notices. They are not on the activity board, because there they would take the place of a timer and be silenced for ten minutes after the first one.
+- The first charger state and the first output after launch are no news. An output chosen in the island is none either.
+- Spotify and Music that already play at launch are taken from macOS, but only until they report for themselves. A late word from macOS cannot revive a player that stopped.
+- A swipe on the closed island decides its direction in the first points and keeps it. It never opens the Automation dialog: without the permission the command goes through macOS.
+- The press is a channel of `FluidMotion`, not of the layout, because the layout decides which clicks reach the island.
+- Digits of the closed countdown still do not roll every second. That costs 9% of a processor core.
+- The light around the island leaves the view tree when it is out. It is off with Reduce Transparency and Increase Contrast.
+- The icon is drawn by code, once, and stored as pictures.
+
+### Not verified
+
+Lately was in use while this was written, so the app itself was never started. Views were drawn into files by a separate tool without a window. Not seen in the real island:
+
+- every movement: the light at the end of a phase, the press, the sliding title, the faint light of a new cover
+- swipes and haptics on a real trackpad, the sound
+- a real charger and real headphones
+- the right-click menu, hiding, and coming back
+- full-screen apps and a second screen
+- skipping in Spotify through macOS without the Automation permission
+- the introduction inside the island
