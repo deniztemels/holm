@@ -1,21 +1,31 @@
 import SwiftUI
 
-/// Clear glass bends light at the rim while a frosted core keeps the content readable.
+/// The only glass layer in the app. Everything on top of it uses translucent fills.
 struct IslandGlass: View {
     var motion: FluidMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.controlActiveState) private var activeState
 
     var body: some View {
         let shape = motion.shape
 
-        Color.clear
-            .background {
-                Rectangle()
-                    .fill(.ultraThinMaterial)
-                    .overlay(.black.opacity(0.14))
-                    .mask { shape.blur(radius: 7) }
-                    .clipShape(shape)
+        Group {
+            if reduceTransparency || DebugOptions.isOpaque {
+                shape
+                    .fill(Color(nsColor: .windowBackgroundColor))
+                    .stroke(Color(nsColor: .separatorColor))
+            } else {
+                Color.clear
+                    .glassEffect(.regular, in: shape)
+                    .overlay {
+                        // Glass drops its rim and shadow while the panel is not key, which is most of the time.
+                        // Without a hairline the island would vanish over a light menu bar.
+                        if activeState != .key {
+                            shape.stroke(.primary.opacity(0.16), lineWidth: 0.5)
+                        }
+                    }
             }
-            .glassEffect(.clear, in: shape)
-            .accessibilityHidden(true)
+        }
+        .accessibilityHidden(true)
     }
 }

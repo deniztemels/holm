@@ -15,11 +15,11 @@ struct NowPlayingRow: View {
                     .font(.islandBody)
                     .foregroundStyle(.secondary)
                 Capsule()
-                    .fill(.white.opacity(0.2))
+                    .fill(.controlFill(.control))
                     .frame(height: 3)
                     .overlay(alignment: .leading) {
                         Rectangle()
-                            .fill(.white)
+                            .fill(.primary)
                             .scaleEffect(x: model.elapsed / model.track.duration, anchor: .leading)
                     }
                     .clipShape(.capsule)

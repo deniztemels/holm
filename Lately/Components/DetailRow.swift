@@ -31,7 +31,7 @@ struct DetailRow: View {
         }
         .padding(.horizontal, 8)
         .frame(height: 40)
-        .background(.white.opacity(isSelected ? 0.12 : 0), in: .rect(cornerRadius: 13))
+        .background(.primary.opacity(isSelected ? 0.1 : 0), in: .rect(cornerRadius: 13))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }

@@ -11,7 +11,6 @@ struct IslandView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .ignoresSafeArea()
-        .environment(\.colorScheme, .dark)
         // The interface is English only, so numbers follow the same convention.
         .environment(\.locale, Locale(identifier: "en_US"))
     }

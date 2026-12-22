@@ -11,9 +11,9 @@ struct SystemMetric: Identifiable {
     /// Color only appears when a value needs attention.
     var tint: Color {
         if warnsWhenHigh {
-            value > 0.95 ? .red : value > 0.85 ? .orange : .white
+            value > 0.95 ? .red : value > 0.85 ? .orange : .primary
         } else {
-            value < 0.1 ? .red : value < 0.2 ? .orange : .white
+            value < 0.1 ? .red : value < 0.2 ? .orange : .primary
         }
     }
 }

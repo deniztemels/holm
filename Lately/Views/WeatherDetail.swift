@@ -37,7 +37,7 @@ struct WeatherDetail: View {
                 }
             }
             .padding(.vertical, 9)
-            .background(.white.opacity(0.1), in: .rect(cornerRadius: 16))
+            .background(.controlFill(.control), in: .rect(cornerRadius: 16))
         }
     }
 }

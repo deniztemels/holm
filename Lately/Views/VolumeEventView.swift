@@ -8,11 +8,11 @@ struct VolumeEventView: View {
             Image(systemName: "speaker.wave.3.fill", variableValue: volume)
                 .font(.islandTitle)
             Capsule()
-                .fill(.white.opacity(0.22))
+                .fill(.controlFill(.control))
                 .frame(height: 5)
                 .overlay(alignment: .leading) {
                     Rectangle()
-                        .fill(.white)
+                        .fill(.primary)
                         .scaleEffect(x: volume, anchor: .leading)
                 }
                 .clipShape(.capsule)

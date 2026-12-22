@@ -1,22 +1,25 @@
 import SwiftUI
 
+/// A filled circle means "on". Buttons that only open a screen stay translucent.
 struct CircleButton: View {
     var title: String
     var symbol: String
     var isOn = false
     var action: () -> Void
+    @State private var isHovered = false
 
     var body: some View {
         Button(action: action) {
             Label(title, systemImage: symbol)
                 .labelStyle(.iconOnly)
                 .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(isOn ? .black : .white)
+                .foregroundStyle(isOn ? AnyShapeStyle(.background) : AnyShapeStyle(.primary))
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 36, height: 36)
-                .background(.white.opacity(isOn ? 0.92 : 0.16), in: .circle)
+                .background(.controlFill(isOn ? .strong : isHovered ? .hovered : .control), in: .circle)
         }
         .buttonStyle(PressableButtonStyle())
+        .onHover { hovering in withAnimation(.easeOut(duration: 0.12)) { isHovered = hovering } }
         .help(title)
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }

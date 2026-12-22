@@ -1,0 +1,28 @@
+import SwiftUI
+
+/// Reports scroll wheel movement and leaves every other event to the views below.
+struct ScrollWheelReader: NSViewRepresentable {
+    var onScroll: (Double) -> Void
+
+    func makeNSView(context: Context) -> ScrollWheelView { ScrollWheelView() }
+
+    func updateNSView(_ view: ScrollWheelView, context: Context) { view.onScroll = onScroll }
+}
+
+final class ScrollWheelView: NSView {
+    var onScroll: ((Double) -> Void)?
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        NSApp.currentEvent?.type == .scrollWheel ? super.hitTest(point) : nil
+    }
+
+    override func scrollWheel(with event: NSEvent) {
+        let isVertical = abs(event.scrollingDeltaY) > abs(event.scrollingDeltaX)
+        let delta = isVertical ? event.scrollingDeltaY : -event.scrollingDeltaX
+        // Wheels report whole lines, trackpads report points.
+        let points = event.hasPreciseScrollingDeltas ? delta : delta * 8
+        // With natural scrolling the content follows the fingers; a level should rise with them.
+        let direction = event.isDirectionInvertedFromDevice ? -1.0 : 1
+        if points != 0 { onScroll?(points * direction) }
+    }
+}

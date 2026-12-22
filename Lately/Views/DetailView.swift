@@ -11,7 +11,7 @@ struct DetailView: View {
                     .labelStyle(.iconOnly)
                     .font(.islandTitle)
                     .frame(width: 26, height: 26)
-                    .background(.white.opacity(0.16), in: .circle)
+                    .background(.controlFill(.control), in: .circle)
                     .buttonStyle(PressableButtonStyle())
                 Spacer()
             }

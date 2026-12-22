@@ -70,7 +70,7 @@ final class IslandController {
 
     private func modeDidChange() {
         updateHitTesting()
-        if model.mode.isOpen {
+        if model.mode.isOpen, !DebugOptions.staysInactive {
             panel.makeKey()
         }
     }

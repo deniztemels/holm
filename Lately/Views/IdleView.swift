@@ -8,7 +8,7 @@ struct IdleView: View {
 
         Button(action: model.expand) {
             HStack(spacing: 10) {
-                WaveformView(colors: [.white, .white], isPlaying: model.isPlaying)
+                WaveformView(isPlaying: model.isPlaying)
                     .frame(width: 14, height: 10)
                 Text("8°")
                     .font(.islandBody)

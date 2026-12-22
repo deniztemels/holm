@@ -12,7 +12,7 @@ struct EventView: View {
                     EventRow(title: model.track.title, subtitle: model.track.artist) {
                         ArtworkView(track: model.track, cornerRadius: 9)
                     } trailing: {
-                        WaveformView(colors: [.white, .white], isPlaying: model.isPlaying)
+                        WaveformView(isPlaying: model.isPlaying)
                             .frame(width: 18, height: 14)
                     }
                 case .fileDownloaded:
