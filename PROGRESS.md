@@ -62,6 +62,8 @@ Read this file and `git log` first when resuming.
 - One thing per page. Dots along the lower edge lead to Now, Timer, Calendar, Shelf and Tools; the current one opens into its name. A dot takes the color of what goes on there.
 - Every subject has one light color: timer orange, break green, calendar red, Claude violet, shelf blue, sound pink. Buttons filled with them have black labels.
 - The second activity splits off into a bubble. Both are one shape, so glass, fade and clipping follow by themselves. Resting on the bubble shows what is in it.
+- `TimelineView` never draws the last date of a schedule. An open timer therefore stood at 0:01 forever, so `CountdownSchedule` ends one second after the deadline.
+- The album cover flies between the bubble and the player. The bubble keeps its place while the island grows over it; tied to the moving edge it stuck out like an ear.
 - A pomodoro phase never starts the next one by itself. A Mac that slept through a break would otherwise wake up rounds later. The session is stored beside the timer, so timers saved by older versions still load.
 - Digits roll every second only while the island is open or looked at. In the closed island that cost 9% of a processor core; with only the minutes rolling a debug build needs 0.3%. For the same reason the closed symbol does not shake, only the announcement does. The open timer page needs about 17% while it is on screen.
 - `IslandModel` never uses `withAnimation`. Two animated changes in one turn made SwiftUI draw the first in the middle of writing the second, which then never reached the screen: the island was open but still showed its closed content. The views animate the values instead. Before the change 11 redraws hit that moment, afterwards none.
