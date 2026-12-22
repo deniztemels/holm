@@ -5,6 +5,7 @@ final class IslandController {
     private let model: IslandModel
     private let panel = IslandPanel(size: IslandLayout.panelSize)
     private var monitors: [Any] = []
+    var closesOnOutsideClick = true
 
     init(model: IslandModel) {
         self.model = model
@@ -27,7 +28,7 @@ final class IslandController {
             self?.updateHitTesting()
         }
         let clicked = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
-            guard let self, model.mode.isOpen else { return }
+            guard let self, closesOnOutsideClick, model.mode.isOpen else { return }
             model.collapse()
         }
         monitors = [moved, clicked].compactMap(\.self)

@@ -12,6 +12,7 @@ enum SnapshotRenderer {
     static func run(in folder: URL) async {
         let model = IslandModel()
         let controller = IslandController(model: model)
+        controller.closesOnOutsideClick = false
         let backdrop = makeBackdrop()
         backdrop.orderFrontRegardless()
         controller.show()

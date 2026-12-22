@@ -107,7 +107,8 @@ final class IslandModel {
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled else { return }
             if elapsed + 1 >= track.duration { skipTrack(by: 1) }
-            withAnimation(.linear(duration: 1)) { elapsed += 1 }
+            // One second moves the bar by less than a point, so animating it would only burn CPU.
+            elapsed += 1
         }
     }
 
