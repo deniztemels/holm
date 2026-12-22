@@ -4,7 +4,6 @@ import SwiftUI
 /// Elapsed time, a bar to drag, and the time left.
 struct TrackBar: View {
     var progress: TrackProgress
-    var tint: Color
     var seek: (Double) -> Void
     @State private var width = 1.0
     /// Set while the pointer holds the bar.
@@ -32,7 +31,7 @@ struct TrackBar: View {
         Text(text)
             .font(.islandDetail)
             .monospacedDigit()
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.islandSecondary)
             .fixedSize()
     }
 
@@ -41,7 +40,7 @@ struct TrackBar: View {
             .fill(.controlFill(.hovered))
             .overlay(alignment: .leading) {
                 Capsule()
-                    .fill(tint)
+                    .fill(.controlFill(.strong))
                     .frame(width: LevelGeometry(length: width, thickness: height).fillLength(for: value))
             }
             .frame(height: height)

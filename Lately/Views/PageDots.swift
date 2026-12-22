@@ -13,7 +13,24 @@ struct PageDots: View {
                 PageDot(page: page, isCurrent: model.page == page, news: model.news(on: page)?.kind.tint) { model.open(page) }
             }
         }
+        .padding(.horizontal, 6)
         .frame(height: Self.height)
+        // Dark enough to read on clear glass, whatever lies behind it.
+        .smoked(in: .capsule)
+        .frame(width: IslandLayout.openWidth - 2 * IslandLayout.openPadding)
+        .overlay(alignment: .trailing) {
+            ZStack {
+                if model.page == .home {
+                    CircleButton(title: "Edit this page", symbol: "slider.horizontal.3", size: 28) { model.open(.edit) }
+                        .smoked(in: .circle)
+                        .transition(.blurReplace)
+                } else if model.page == .controls {
+                    CircleButton(title: "Settings", symbol: "gearshape.fill", size: 28, action: model.openSettings)
+                        .smoked(in: .circle)
+                        .transition(.blurReplace)
+                }
+            }
+        }
         .animation(IslandMotion.page, value: model.page)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Pages")
@@ -64,6 +81,6 @@ struct AtLowerEdge: ViewModifier {
 
     func body(content: Content) -> some View {
         // Padding instead of an offset, because Tab walks through the layout and has to reach the content first.
-        content.padding(.top, max(motion.bottom - PageDots.height - 7, 0))
+        content.padding(.top, max(motion.bottom - PageDots.height - 10, 0))
     }
 }

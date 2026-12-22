@@ -38,7 +38,7 @@ struct WelcomeCard: View {
                     .font(.islandTitle)
                 Text(detail)
                     .font(.islandDetail)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.islandSecondary)
             }
         }
         .accessibilityElement(children: .combine)

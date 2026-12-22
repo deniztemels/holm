@@ -11,9 +11,9 @@ struct ShelfScreen: View {
             VStack(spacing: 4) {
                 Text("Nothing here yet")
                     .font(.islandTitle)
-                Text("Drag files to the top of the screen to keep them at hand.")
+                Text("Drag files or folders here to keep them at hand.")
                     .font(.islandDetail)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.islandSecondary)
             }
             .frame(maxWidth: .infinity, minHeight: 72)
         } else {
@@ -22,7 +22,10 @@ struct ShelfScreen: View {
                     VStack(spacing: 0) {
                         ForEach(store.files, id: \.self) { url in
                             ShelfRow(url: url, isMissing: store.missing.contains(url), store: store)
-                                .frame(height: Self.rowHeight)
+                                .padding(.horizontal, 8)
+                                .frame(height: Self.rowHeight - 4)
+                                .smoked(in: .rect(cornerRadius: 18))
+                                .padding(.vertical, 2)
                         }
                     }
                 }
@@ -32,7 +35,10 @@ struct ShelfScreen: View {
                     Text("Originals stay put")
                         .lineLimit(1)
                         .font(.islandDetail)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.islandSecondary)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .smoked(in: .capsule)
                     Spacer(minLength: 0)
                     TextButton(title: "Remove All", action: store.removeAll)
                     TextButton(title: "AirDrop", isMain: true, color: .islandShelf, action: store.sendWithAirDrop)
@@ -68,7 +74,7 @@ private struct ShelfRow: View {
                         .truncationMode(.middle)
                     Text(isMissing ? "Moved or deleted" : url.deletingLastPathComponent().lastPathComponent)
                         .font(.islandDetail)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.islandSecondary)
                 }
                 .lineLimit(1)
                 Spacer(minLength: 0)

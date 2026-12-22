@@ -44,7 +44,7 @@ final class StatusMenuController: NSObject {
 
     @objc private func openSettings() { model.openSettings() }
 
-    @objc private func openSystem() { model.open(.system) }
+    @objc private func openSystem() { model.open(.controls) }
 
     #if DEBUG
     @objc private func showScene(_ sender: NSMenuItem) {

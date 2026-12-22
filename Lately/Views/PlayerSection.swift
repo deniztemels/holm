@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The whole Home screen while a player has something to play.
+/// The player of the Now page. Leaves room for the cover, which travels above all states.
 struct PlayerSection: View {
     var model: IslandModel
 
@@ -14,10 +14,13 @@ struct PlayerSection: View {
                         model.close()
                     } label: {
                         Color.clear
-                            .frame(width: model.layout.cover.size, height: model.layout.cover.size)
+                            .frame(width: IslandLayout.openCover, height: IslandLayout.openCover)
                             .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
+                    .onGeometryChange(for: Double.self) { $0.frame(in: .named(OpenView.space)).minY } action: { top in
+                        Task { model.coverMoved(to: top) }
+                    }
                     .help("Show \(state.player.name)")
                     .keyboardReachable(in: .rect(cornerRadius: 20), action: music.openPlayer)
                     .accessibilityLabel("Show \(state.player.name)")
@@ -26,7 +29,7 @@ struct PlayerSection: View {
                             .font(.islandHeadline)
                         Text(state.artist)
                             .font(.system(size: 16, weight: .medium))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.islandSecondary)
                     }
                     .lineLimit(1)
                     .id(state.title + state.artist)
@@ -39,12 +42,12 @@ struct PlayerSection: View {
                 if music.isBlocked {
                     Text("To control music, allow Lately in System Settings › Privacy & Security › Automation.")
                         .font(.islandDetail)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.islandSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 if let progress = music.progress {
-                    TrackBar(progress: progress, tint: music.tint.map { Color(nsColor: $0) } ?? .primary, seek: music.seek)
+                    TrackBar(progress: progress, seek: music.seek)
                 }
                 HStack(spacing: 34) {
                     GlyphButton(title: "Previous", symbol: "backward.fill", glyph: 25, size: 48) { music.send(.previous) }
@@ -52,6 +55,12 @@ struct PlayerSection: View {
                         music.send(.toggle)
                     }
                     GlyphButton(title: "Next", symbol: "forward.fill", glyph: 25, size: 48) { music.send(.next) }
+                }
+                .frame(maxWidth: .infinity)
+                .overlay(alignment: .trailing) {
+                    let output = model.audio.outputs.first { $0.id == model.audio.current }
+                    GlyphButton(title: "Sound", symbol: output?.symbol ?? "speaker.wave.2.fill", glyph: 16, size: 36) { model.open(.controls) }
+                        .foregroundStyle(Color.islandSecondary)
                 }
             }
             .animation(IslandMotion.contentIn, value: state.title + state.artist)

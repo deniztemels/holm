@@ -31,6 +31,7 @@ final class IslandPanel: NSPanel {
 
     /// Two fingers sideways turn the page wherever the pointer rests. The views still get the event for scrolling.
     override func sendEvent(_ event: NSEvent) {
+        KeyboardUse.shared.note(event)
         if event.type == .scrollWheel, event.momentumPhase.isEmpty {
             if event.phase == .began { swipe.begin() }
             if !event.phase.isEmpty, let turn = swipe.move(x: event.scrollingDeltaX, y: event.scrollingDeltaY) { onSwipe?(turn) }
@@ -43,6 +44,10 @@ final class IslandPanel: NSPanel {
 
     override var canBecomeKey: Bool { true }
 
+    /// Glass turns into a milky pane that hides what lies behind it while its window is not key, and this panel seldom is.
+    /// AppKit has no public switch for that, so this answers its internal question. Without the method the glass is only less clear.
+    @objc(_hasActiveAppearance) func hasActiveAppearance() -> Bool { true }
+
     // AppKit would otherwise push the panel below the menu bar.
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
         frameRect
@@ -53,6 +58,7 @@ final class IslandPanel: NSPanel {
     func returnKeyboard() {
         // The next visit starts without a focus ring.
         makeFirstResponder(nil)
+        KeyboardUse.shared.end()
         guard isKeyWindow else { return }
         orderOut(nil)
         orderFrontRegardless()

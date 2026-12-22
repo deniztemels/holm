@@ -15,6 +15,10 @@ final class Preferences {
             onChange?()
         }
     }
+    /// What the Now page shows.
+    var home: HomeList {
+        didSet { defaults.set(home.names, forKey: Key.home) }
+    }
     var hasSeenWelcome: Bool {
         didSet { defaults.set(hasSeenWelcome, forKey: Key.hasSeenWelcome) }
     }
@@ -24,6 +28,7 @@ final class Preferences {
     private enum Key {
         static let hoverAction = "hoverAction"
         static let hiddenGroups = "hiddenActivities"
+        static let home = "nowPage"
         static let hasSeenWelcome = "hasSeenWelcome"
     }
 
@@ -31,6 +36,7 @@ final class Preferences {
         self.defaults = defaults
         hoverAction = defaults.string(forKey: Key.hoverAction).flatMap(HoverMachine.Action.init) ?? .peek
         hiddenGroups = Set((defaults.stringArray(forKey: Key.hiddenGroups) ?? []).compactMap(ActivityGroup.init))
+        home = defaults.stringArray(forKey: Key.home).map(HomeList.init(names:)) ?? .standard
         hasSeenWelcome = defaults.bool(forKey: Key.hasSeenWelcome)
     }
 

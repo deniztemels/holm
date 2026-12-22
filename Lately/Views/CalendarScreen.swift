@@ -3,8 +3,6 @@ import SwiftUI
 
 /// Seven days along the top and the plan of the chosen one below.
 struct CalendarScreen: View {
-    private static let visibleRows = 3
-
     var store: CalendarStore
     @State private var chosenDay = Calendar.current.startOfDay(for: .now)
 
@@ -19,39 +17,12 @@ struct CalendarScreen: View {
                 }
             }
             ZStack(alignment: .top) {
-                switch store.access {
-                case .notAsked:
-                    HStack(spacing: 12) {
-                        RowSymbol(symbol: "calendar", tint: .islandCalendar)
-                        Text("Show your events here")
-                            .font(.islandTitle)
-                        Spacer(minLength: 0)
-                        TextButton(title: "Allow", isMain: true, color: .islandCalendar, action: store.requestAccess)
-                    }
-                case .denied:
-                    Text("To see your events, allow Lately in System Settings › Privacy & Security › Calendars.")
-                        .font(.islandDetail)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                case .allowed:
-                    VStack(spacing: 10) {
-                        ForEach(agenda.prefix(Self.visibleRows)) { EventRow(event: $0, now: now) }
-                        if agenda.isEmpty {
-                            Text("Nothing planned")
-                                .font(.islandTitle)
-                                .foregroundStyle(.secondary)
-                                .frame(maxWidth: .infinity, minHeight: 40)
-                        } else if agenda.count > Self.visibleRows {
-                            Text("\(agenda.count - Self.visibleRows) more")
-                                .font(.islandDetail)
-                                .foregroundStyle(.secondary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.leading, 16)
-                        }
-                    }
-                    .id(chosenDay)
-                    .transition(.blurReplace)
+                if store.access == .allowed {
+                    EventList(events: agenda, now: now)
+                        .id(chosenDay)
+                        .transition(.blurReplace)
+                } else {
+                    CalendarAccess(store: store)
                 }
             }
         }
@@ -60,6 +31,61 @@ struct CalendarScreen: View {
 
     private func agenda(on day: Date, now: Date) -> [CalendarEvent] {
         CalendarEvent.agenda(on: day, in: store.events, now: now, calendar: .current)
+    }
+}
+
+private struct EventList: View {
+    private static let rowHeight = 50.0
+    /// The cut row at the end says that there is more to scroll to.
+    private static let visibleRows = 3.5
+
+    var events: [CalendarEvent]
+    var now: Date
+
+    var body: some View {
+        if events.isEmpty {
+            Text("Nothing planned")
+                .font(.islandTitle)
+                .foregroundStyle(Color.islandSecondary)
+                .frame(maxWidth: .infinity, minHeight: 40)
+        } else {
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    ForEach(events) { event in
+                        EventRow(event: event, now: now)
+                            .padding(.horizontal, 10)
+                            .frame(height: Self.rowHeight - 4)
+                            .smoked(in: .rect(cornerRadius: 16))
+                            .padding(.vertical, 2)
+                    }
+                }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(height: min(Double(events.count), Self.visibleRows) * Self.rowHeight)
+        }
+    }
+}
+
+/// Offers to show the calendar, or explains how to allow it later.
+struct CalendarAccess: View {
+    var store: CalendarStore
+
+    var body: some View {
+        if store.access == .notAsked {
+            HStack(spacing: 12) {
+                RowSymbol(symbol: "calendar", tint: .islandCalendar)
+                Text("Show your events here")
+                    .font(.islandTitle)
+                Spacer(minLength: 0)
+                TextButton(title: "Allow", isMain: true, color: .islandCalendar, action: store.requestAccess)
+            }
+        } else {
+            Text("To see your events, allow Lately in System Settings › Privacy & Security › Calendars.")
+                .font(.islandDetail)
+                .foregroundStyle(Color.islandSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 }
 
@@ -82,7 +108,7 @@ private struct DayButton: View {
                 // The interface is English only.
                 Text(day.formatted(.dateTime.weekday(.abbreviated).locale(Locale(identifier: "en_US"))))
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(isToday ? AnyShapeStyle(Color.islandCalendar) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(isToday ? AnyShapeStyle(Color.islandCalendar) : AnyShapeStyle(Color.islandSecondary))
                 Text("\(Calendar.current.component(.day, from: day))")
                     .font(.system(size: 17, weight: .semibold, design: .rounded))
                     .foregroundStyle(isChosen ? .black : isToday ? .islandCalendar : .primary)
@@ -115,9 +141,11 @@ private struct DayButton: View {
     }
 }
 
-private struct EventRow: View {
+struct EventRow: View {
     var event: CalendarEvent
     var now: Date
+    /// Set where the day is not clear from the place.
+    var showsDay = false
 
     private var isRunning: Bool { !event.isAllDay && event.start <= now }
 
@@ -131,7 +159,7 @@ private struct EventRow: View {
                     .font(.islandTitle)
                 Text(event.place.isEmpty ? time : "\(time) · \(event.place)")
                     .font(.islandDetail)
-                    .foregroundStyle(isRunning ? AnyShapeStyle(event.tint) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(isRunning ? AnyShapeStyle(event.tint) : AnyShapeStyle(Color.islandSecondary))
             }
             .lineLimit(1)
             .accessibilityElement(children: .combine)
@@ -146,6 +174,9 @@ private struct EventRow: View {
     private var time: String {
         if event.isAllDay { return "All day" }
         let end = event.end.formatted(date: .omitted, time: .shortened)
-        return isRunning ? "Now, until \(end)" : "\(event.start.formatted(date: .omitted, time: .shortened)) – \(end)"
+        if isRunning { return "Now, until \(end)" }
+        let isToday = Calendar.current.isDate(event.start, inSameDayAs: now)
+        let day = showsDay && !isToday ? event.start.formatted(.dateTime.weekday(.wide).locale(Locale(identifier: "en_US"))) + " " : ""
+        return "\(day)\(event.start.formatted(date: .omitted, time: .shortened)) – \(end)"
     }
 }

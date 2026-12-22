@@ -8,9 +8,9 @@ final class SystemStore {
     private(set) var battery: BatteryState?
     private(set) var reading = SystemReading(processor: 0, memory: 0, disk: 0)
 
-    /// Set while the System screen is open.
-    var isWatched = false {
-        didSet { if isWatched != oldValue { poll() } }
+    /// Pages overlap while they slide, so everyone who looks is counted.
+    private var watchers = 0 {
+        didSet { if (watchers > 0) != (oldValue > 0) { poll() } }
     }
     @ObservationIgnored var onChange: (([Activity]) -> Void)?
     @ObservationIgnored private var watch = LoadWatch(threshold: SystemReading.processorLimit, duration: 120)
@@ -30,6 +30,9 @@ final class SystemStore {
         poll()
     }
 
+    func beginWatching() { watchers += 1 }
+    func endWatching() { watchers -= 1 }
+
     #if DEBUG
     func show(_ reading: SystemReading, battery: BatteryState?) {
         self.reading = reading
@@ -40,7 +43,7 @@ final class SystemStore {
     private func poll() {
         guard isLive else { return }
         pollTask?.cancel()
-        let interval = isWatched ? 2.0 : 30
+        let interval = watchers > 0 ? 2.0 : 30
         pollTask = Task { [weak self] in
             while !Task.isCancelled {
                 self?.measure()

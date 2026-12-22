@@ -12,13 +12,21 @@ nonisolated struct IslandLayout: Equatable {
     var gap = 0.0
     /// Space at the top that the camera housing covers.
     var topInset = 0.0
-    /// Where an album cover rests, measured from the upper left corner.
-    var cover = CoverPlace(size: 20, inset: 7, top: 5)
+    /// Where an album cover rests.
+    var cover: CoverPlace
 
     struct CoverPlace: Equatable {
         var size: Double
-        var inset: Double
+        /// Measured from the center of the island, so it does not depend on an edge that moves.
+        var center: Double
+        /// Measured from the upper edge of the island.
         var top: Double
+
+        init(size: Double, inset: Double, top: Double, in width: Double) {
+            self.size = size
+            center = inset + size / 2 - width / 2
+            self.top = top
+        }
     }
 
     /// One while a second activity has split off into a bubble of its own, zero while there is none.
@@ -33,17 +41,18 @@ nonisolated struct IslandLayout: Equatable {
         width / 2 - bubbleWidth / 2 + (bubbleGap + bubbleWidth) * split
     }
 
-    static let panelSize = CGSize(width: 640, height: 540)
+    static let panelSize = CGSize(width: 640, height: 760)
     /// Width and corners of an expanded Live Activity on the largest iPhone.
     static let openWidth = 408.0
     static let openRadius = 44.0
     static let openPadding = 22.0
+    static let openCover = 72.0
     static let floatingGap = 8.0
     /// The closed island can always be found here, even while it is empty.
     static let minimumTarget = CGSize(width: 104, height: 30)
 
     /// Room for the page dots below the content.
-    static let pagePadding = 44.0
+    static let pagePadding = 52.0
 
     var topRadius: Double { gap > 0 ? cornerRadius : -flare }
     var bottom: Double { gap + height }
@@ -51,50 +60,59 @@ nonisolated struct IslandLayout: Equatable {
     static func closed(isQuiet: Bool, hasSecond: Bool = false, notch: NotchGeometry?) -> IslandLayout {
         if let notch {
             let sides = isQuiet ? 0 : NotchGeometry.sideWidth * 2
+            let width = notch.width + sides
             return IslandLayout(
-                width: notch.width + sides, height: notch.height, cornerRadius: 14, flare: isQuiet ? 0 : 6,
-                cover: CoverPlace(size: 20, inset: (NotchGeometry.sideWidth - 20) / 2, top: (notch.height - 20) / 2),
+                width: width, height: notch.height, cornerRadius: 14, flare: isQuiet ? 0 : 6,
+                cover: CoverPlace(size: 20, inset: (NotchGeometry.sideWidth - 20) / 2, top: (notch.height - 20) / 2, in: width),
                 split: hasSecond ? 1 : 0
             )
         }
-        if isQuiet { return IslandLayout(width: 96, height: 18, cornerRadius: 9, flare: 6) }
-        return IslandLayout(width: minimumTarget.width, height: minimumTarget.height, cornerRadius: 15, flare: 7, split: hasSecond ? 1 : 0)
+        let small = CoverPlace(size: 20, inset: 7, top: 5, in: minimumTarget.width)
+        if isQuiet { return IslandLayout(width: 96, height: 18, cornerRadius: 9, flare: 6, cover: small) }
+        return IslandLayout(width: minimumTarget.width, height: minimumTarget.height, cornerRadius: 15, flare: 7, cover: small, split: hasSecond ? 1 : 0)
     }
 
     /// The cover rests in the bubble while something more important has the island.
     var withCoverInBubble: IslandLayout {
         var layout = self
-        layout.cover.inset = width / 2 + Self.bubbleCenter(width: width, split: split) - cover.size / 2
+        layout.cover.center = Self.bubbleCenter(width: width, split: split)
         return layout
     }
 
     static func peek(notch: NotchGeometry?) -> IslandLayout {
-        floating(width: 300, height: 60, cornerRadius: 30, cover: CoverPlace(size: 40, inset: 10, top: 10), notch: notch)
+        floating(width: 300, height: 60, cornerRadius: 30, coverSize: 40, coverInset: 10, notch: notch)
     }
 
     /// A larger target than the peek, because aiming while dragging is harder.
     static func receiving(notch: NotchGeometry?) -> IslandLayout {
-        floating(width: 320, height: 76, cornerRadius: 34, cover: CoverPlace(size: 40, inset: 10, top: 10), notch: notch)
+        floating(width: 320, height: 76, cornerRadius: 34, coverSize: 40, coverInset: 10, notch: notch)
     }
 
-    static func open(contentHeight: Double, notch: NotchGeometry?) -> IslandLayout {
+    static func open(contentHeight: Double, coverTop: Double, notch: NotchGeometry?) -> IslandLayout {
         let room = panelSize.height - floatingGap - 20
         return floating(
             width: openWidth, height: min(contentHeight, room - (notch?.height ?? 0)), cornerRadius: openRadius,
-            cover: CoverPlace(size: 72, inset: openPadding, top: openPadding), notch: notch
+            coverSize: openCover, coverInset: openPadding, coverTop: coverTop, notch: notch
         )
     }
 
     /// Next to a camera housing the island cannot leave the edge, so it stays attached and grows around it.
-    private static func floating(width: Double, height: Double, cornerRadius: Double, cover: CoverPlace, notch: NotchGeometry?) -> IslandLayout {
+    private static func floating(
+        width: Double, height: Double, cornerRadius: Double, coverSize: Double, coverInset: Double, coverTop: Double? = nil,
+        notch: NotchGeometry?
+    ) -> IslandLayout {
+        let top = coverTop ?? coverInset
         guard let notch else {
-            return IslandLayout(width: width, height: height, cornerRadius: cornerRadius, gap: floatingGap, cover: cover)
+            return IslandLayout(
+                width: width, height: height, cornerRadius: cornerRadius, gap: floatingGap,
+                cover: CoverPlace(size: coverSize, inset: coverInset, top: top, in: width)
+            )
         }
-        var cover = cover
-        cover.top += notch.height
+        let attached = max(width, notch.width + NotchGeometry.sideWidth * 2)
+        // The content keeps its own width in the middle of a wider outline.
         return IslandLayout(
-            width: max(width, notch.width + NotchGeometry.sideWidth * 2), height: height + notch.height,
-            cornerRadius: cornerRadius, flare: 12, topInset: notch.height, cover: cover
+            width: attached, height: height + notch.height, cornerRadius: cornerRadius, flare: 12, topInset: notch.height,
+            cover: CoverPlace(size: coverSize, inset: coverInset, top: top + notch.height, in: attached)
         )
     }
 }

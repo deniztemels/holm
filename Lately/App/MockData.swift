@@ -60,10 +60,11 @@ enum MockData {
     static let nextSong = PlayerState(player: .spotify, title: "Paper Lanterns", artist: "Mira Vale", isPlaying: true, duration: 214, position: 0)
     static let covers = [cover([.systemOrange, .systemPurple], "sun.horizon.fill"), cover([.systemTeal, .systemIndigo], "moon.stars.fill")]
     static let music = song.activities[0]
-    /// Real files of this app, plus one that does not exist.
+    /// A real app, file and folder, plus one that does not exist.
     static let files = [
         Bundle.main.bundleURL,
         Bundle.main.bundleURL.appending(path: "Contents/Info.plist"),
+        Bundle.main.bundleURL.appending(path: "Contents/MacOS", directoryHint: .isDirectory),
         URL(filePath: "/tmp/Lecture Notes Week 12 Final Version.pdf")
     ]
     private static func cover(_ colors: [NSColor], _ symbol: String) -> NSImage {
@@ -79,6 +80,11 @@ enum MockData {
     static func play(on model: IslandModel) {
         model.audio.show(outputs, volume: 0.62)
         model.music.show(song, image: covers[0])
+    }
+
+    static func fillControls(on model: IslandModel) {
+        model.audio.show(outputs, volume: 0.62)
+        model.system.show(reading, battery: BatteryState(level: 0.68, isPluggedIn: true))
     }
 
     static let film = SnapshotScene(name: "film")

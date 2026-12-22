@@ -33,7 +33,7 @@ struct PeekView: View {
                             .font(.islandTitle)
                         Text("Click to open")
                             .font(.islandDetail)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.islandSecondary)
                     }
                     Spacer(minLength: 0)
                 }

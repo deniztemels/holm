@@ -44,7 +44,7 @@ struct ActivityText: View {
                 .font(.islandTitle)
             ActivityDetailText(activity: activity)
                 .font(.islandDetail)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.islandSecondary)
         }
         .lineLimit(1)
         .frame(maxWidth: .infinity, alignment: .leading)
