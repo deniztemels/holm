@@ -155,11 +155,17 @@ final class AudioStore {
         guard AudioObjectGetPropertyData(device, &nameAddress, 0, nil, &size, &name) == noErr,
               let title = name?.takeRetainedValue() as String? else { return nil }
         let transport = value(of: device, address(kAudioDevicePropertyTransportType), initial: UInt32(0))
-        return AudioOutput(id: device, name: title, symbol: symbol(for: transport), isBuiltIn: transport == kAudioDeviceTransportTypeBuiltIn)
+        return AudioOutput(id: device, name: title, symbol: symbol(for: transport, name: title), isBuiltIn: transport == kAudioDeviceTransportTypeBuiltIn)
     }
 
-    private static func symbol(for transport: UInt32?) -> String {
-        switch transport {
+    private static func symbol(for transport: UInt32?, name: String) -> String {
+        let isBluetooth = transport == kAudioDeviceTransportTypeBluetooth || transport == kAudioDeviceTransportTypeBluetoothLE
+        // Their owner may have given them another name, and then they are headphones like all others.
+        if isBluetooth, name.contains("AirPods") {
+            return name.contains("Max") ? "airpods.max" : name.contains("Pro") ? "airpods.pro" : name.contains("AirPods 4") ? "airpods.gen4" : "airpods.gen3"
+        }
+        if isBluetooth, name.contains("Beats") { return "beats.headphones" }
+        return switch transport {
         case kAudioDeviceTransportTypeBuiltIn: "laptopcomputer"
         case kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE: "headphones"
         case kAudioDeviceTransportTypeHDMI, kAudioDeviceTransportTypeDisplayPort: "display"
