@@ -20,5 +20,8 @@ struct IslandView: View {
         .ignoresSafeArea()
         // The interface is English only, so numbers follow the same convention.
         .environment(\.locale, Locale(identifier: "en_US"))
+        #if DEBUG
+        .transformEnvironment(\._colorSchemeContrast) { if DebugOptions.hasHighContrast { $0 = .increased } }
+        #endif
     }
 }

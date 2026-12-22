@@ -8,6 +8,7 @@ struct IslandGlass: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.controlActiveState) private var activeState
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         let shape = motion.shape
@@ -23,7 +24,9 @@ struct IslandGlass: View {
                     .overlay {
                         // Glass drops its rim and shadow while the panel is not key, which is most of the time.
                         // Without a hairline the island would vanish over a light menu bar.
-                        if activeState != .key {
+                        if contrast == .increased {
+                            shape.stroke(.primary.opacity(0.7), lineWidth: 1)
+                        } else if activeState != .key {
                             shape.stroke(.primary.opacity(0.16), lineWidth: 0.5)
                         }
                     }

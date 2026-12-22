@@ -10,6 +10,8 @@ enum DebugOptions {
     static let staysInactive = flag("stayInactive")
     /// `-reduceMotion YES` behaves as if Reduce Motion was on.
     static let reducesMotion = flag("reduceMotion")
+    /// `-highContrast YES` draws the island as it looks with Increase Contrast.
+    static let hasHighContrast = flag("highContrast")
 
     /// `-simulateNotch 200x32` behaves as if the screen had a camera housing of that size.
     static let simulatedNotch: NotchGeometry? = {

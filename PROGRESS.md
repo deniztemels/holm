@@ -16,8 +16,8 @@ Read this file and `git log` first when resuming.
 | 7 Claude Code status | done |
 | 8 Sound, battery, system | done |
 | 9 Music | done |
-| 10 Panel, settings, first launch | in progress |
-| 11 Final check | |
+| 10 Panel, settings, first launch | done |
+| 11 Final check | in progress |
 
 ## Decisions
 
@@ -46,6 +46,12 @@ Read this file and `git log` first when resuming.
 - The album cover is only loaded once the Automation permission is there. For Spotify that is one download from Spotify's image server. Checking the permission never shows a dialog.
 - Typed throws crashed the Swift 6.3 compiler in `PlayerRemote`, so it uses plain `throws`.
 - Playing, paused and stopped were tried live with test notifications in Spotify's format.
+- Shortcut: macOS only reports a conflict when both apps ask for exclusive use, which was tested with two processes. Lately tests exclusively, then registers normally, so it never silences another app. Shortcuts of macOS itself are checked separately. A conflict with an app that registers normally cannot be detected, and Settings says so.
+- "Open fully on hover" is one choice of the hover setting, next to a quick look and nothing. A panel opened by hovering closes with the pointer and leaves the keyboard with the other app.
+- Hiding an activity in Settings hides it everywhere in the island. The Timer button stays.
+- The settings window is a plain window. The first launch card counts as seen when it closes in any way.
+- Menu shortcuts are not localized, because a Turkish keyboard turned Command-comma into another letter.
+- Increase Contrast, Reduce Transparency and Reduce Motion were forced through debug options and looked at.
 
 ## Not verified
 
@@ -56,3 +62,7 @@ Read this file and `git log` first when resuming.
 - The hook inside a real Claude Code session. `~/.claude/settings.json` was not touched.
 - Changing the real volume and the real output device. Only reading was tried, to leave the Mac as it was.
 - Play, pause, skip and album covers. They need the Automation permission, so no Apple event was sent. The format of Apple Music's notification was not seen live either.
+- Opening at login. The switch was not pressed, because it changes a system setting.
+- The shortcut on a real keyboard. The handler was tried with a synthetic hot key event, recording a new shortcut was not tried by hand.
+- Whether the settings window becomes active when it is opened from the island. In the test, started from a terminal, it was visible but not active.
+- VoiceOver. Names, values and states are set, but nobody listened to them.

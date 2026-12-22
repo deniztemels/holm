@@ -1,26 +1,50 @@
 # Lately
 
-A Dynamic Island for the Mac. It keeps music, controls and system status in one place at the top of the screen.
+A live island at the top of your Mac. It shows the one thing that matters now and lets you act on it: join the next call, pause the timer, answer Claude Code, drop a file for later.
 
-> Design prototype. Everything in the island is mock data; no control changes the Mac yet.
+![The closed island, a quick look and an announcement](docs/island.png)
+![The open panel over two backdrops](docs/panel.png)
+![Timer, shelf, sound and the first launch](docs/screens.png)
 
-![Idle state and announcements](docs/events.png)
-![Expanded panel and detail views](docs/panels.png)
-![Opening animation, frame by frame](docs/opening.png)
+The images show the real panel with sample data over a test backdrop.
 
-The images show the real panel over a test backdrop. To capture them again, run a debug build with `-snapshots <folder>`.
+## What it does
 
-## Try it
+- **Timer** with presets. It survives sleep and a relaunch.
+- **Next event** from Calendar, with a Join button for Zoom, Meet, Teams and Webex links.
+- **Shelf** for files. Drop them on the island and drag them out later or send them with AirDrop. It keeps references, never copies, and is empty after a relaunch.
+- **Claude Code** status: working, needs you, done. It needs a small hook, see [Integrations](Integrations/README.md).
+- **Music** from Spotify and Music, with controls. Music that already plays when Lately starts shows up with the next change.
+- **Sound**: volume and output device.
+- **Warnings** only when there is a problem: battery at 10% or less, processor above 90% for two minutes, disk above 95%.
 
-- Click the island to open it. Click outside or press Escape to close it.
-- Click a tile, the gauges or the files to see details.
-- Use the menu bar icon to play the demo or trigger a single announcement.
+When several things happen at once, the most urgent one wins.
 
-## Requirements
+## Use it
 
-- macOS 26 or later
-- Xcode 26 or later
+- Rest the pointer on the island for a quick look. Click it, or press ⌥Space, to open it.
+- Tab and the arrow keys move between controls, Return presses them, Escape closes the island.
+- Settings has the shortcut, the hover behavior, opening at login and what the island may show.
+
+## Permissions
+
+Lately asks for nothing at launch.
+
+| Permission | Used for | Asked when |
+|---|---|---|
+| Calendar | the next event | you press Allow |
+| Automation | music controls and album covers | you press a music button |
+
+Without them, the rest keeps working. Lately has no account and no analytics. Its only network request loads a Spotify album cover, once music control is allowed.
 
 ## Build
 
-Open `Lately.xcodeproj` in Xcode, choose your team under Signing & Capabilities, and run.
+Needs macOS 26 and Xcode 26. Open `Lately.xcodeproj`, choose your team under Signing & Capabilities, and run.
+
+The logic lives in the `IslandCore` package:
+
+```sh
+cd IslandCore && swift test
+```
+
+A debug build with `-snapshots <folder>` takes the pictures again. `-only home,timer` limits the scenes, `-settings YES` adds the settings window.
