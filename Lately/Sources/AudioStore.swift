@@ -25,8 +25,12 @@ final class AudioStore {
     @ObservationIgnored private var watch = OutputWatch()
     @ObservationIgnored private let isLive: Bool
     @ObservationIgnored private var watchedDevice: AudioDeviceID?
-    @ObservationIgnored private lazy var listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+    @ObservationIgnored private lazy var deviceListener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
         MainActor.assumeIsolated { self?.refresh() }
+    }
+    /// Speaks with every step of the volume, so it must not go through all devices.
+    @ObservationIgnored private lazy var volumeListener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+        MainActor.assumeIsolated { self?.readVolume() }
     }
 
     init(isLive: Bool = true) {
@@ -37,7 +41,7 @@ final class AudioStore {
         guard isLive else { return }
         for selector in [kAudioHardwarePropertyDefaultOutputDevice, kAudioHardwarePropertyDevices] {
             var address = Self.address(selector)
-            AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, .main, listener)
+            AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, .main, deviceListener)
         }
         refresh()
     }
@@ -101,18 +105,28 @@ final class AudioStore {
 
     private func refresh() {
         let system = AudioObjectID(kAudioObjectSystemObject)
-        let devices: [AudioDeviceID] = Self.list(of: system, Self.address(kAudioHardwarePropertyDevices))
-        outputs = devices.compactMap(Self.output)
-        let before = (device: current, volume: volume)
-        current = Self.value(of: system, Self.address(kAudioHardwarePropertyDefaultOutputDevice), initial: AudioDeviceID(0))
-        watchVolume()
-        volume = current.flatMap(Self.volume)
-        // Another output has another volume, and that is no change. Neither is a value the hardware rounded.
-        if before.device == current, let old = before.volume, let volume, abs(volume - old) > 0.008 { onVolumeChange?() }
+        let found = Self.list(of: system, Self.address(kAudioHardwarePropertyDevices)).compactMap(Self.output)
+        if found != outputs { outputs = found }
+        let device = Self.value(of: system, Self.address(kAudioHardwarePropertyDefaultOutputDevice), initial: AudioDeviceID(0))
+        if device == current {
+            readVolume()
+        } else {
+            // Another output has another volume, and that is no change.
+            current = device
+            watchVolume()
+            volume = current.flatMap(Self.volume)
+        }
         if let output = outputs.first(where: { $0.id == current }),
            let notice = watch.notice(for: output.id, name: output.name, symbol: output.symbol, isBuiltIn: output.isBuiltIn) {
             onNotice?(notice)
         }
+    }
+
+    private func readVolume() {
+        let old = volume
+        volume = current.flatMap(Self.volume)
+        // A value the hardware rounded is no change either.
+        if let old, let volume, abs(volume - old) > 0.008 { onVolumeChange?() }
     }
 
     private func watchVolume() {
@@ -122,9 +136,9 @@ final class AudioStore {
             for base in [Self.volumeAddress, Self.muteAddress] {
                 var address = base
                 if isNew {
-                    AudioObjectAddPropertyListenerBlock(device, &address, .main, listener)
+                    AudioObjectAddPropertyListenerBlock(device, &address, .main, volumeListener)
                 } else {
-                    AudioObjectRemovePropertyListenerBlock(device, &address, .main, listener)
+                    AudioObjectRemovePropertyListenerBlock(device, &address, .main, volumeListener)
                 }
             }
         }
