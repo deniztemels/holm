@@ -39,13 +39,16 @@ final class SystemPlayer {
         case .previous: "previous"
         case .seek(let position): "seek \(position)"
         }
-        try? input?.write(contentsOf: Data("\(app) \(text)\n".utf8))
+        write("\(app) \(text)")
     }
 
     /// Something changed, so the helper should not wait for its next look. No app has this name, so nobody gets a command.
-    func look() {
-        try? input?.write(contentsOf: Data("- look\n".utf8))
-    }
+    func look() { write("- look") }
+
+    /// Nobody sees what plays, so the helper waits until it is asked to look again.
+    func rest() { write("- rest") }
+
+    private func write(_ line: String) { try? input?.write(contentsOf: Data("\(line)\n".utf8)) }
 
     private func run(_ receive: (SystemPlayback) -> Void) async {
         guard let script = Bundle.main.url(forResource: "NowPlaying", withExtension: "js") else { return }

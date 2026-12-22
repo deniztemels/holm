@@ -84,6 +84,13 @@ final class MusicStore {
         tasks.append(Task { [weak self] in
             for await update in updates { self?.receive(update) }
         })
+        let workspace = NSWorkspace.shared.notificationCenter
+        tasks.append(Task { [weak self] in
+            for await _ in workspace.notifications(named: NSWorkspace.screensDidSleepNotification).map({ _ in () }) { self?.system.rest() }
+        })
+        tasks.append(Task { [weak self] in
+            for await _ in workspace.notifications(named: NSWorkspace.screensDidWakeNotification).map({ _ in () }) { self?.system.look() }
+        })
         let quits = NSWorkspace.shared.notificationCenter
             .notifications(named: NSWorkspace.didTerminateApplicationNotification)
             .map { ($0.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier }
