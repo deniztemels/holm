@@ -13,10 +13,7 @@ struct IslandContent: View {
                 case .closed:
                     ClosedView(model: model)
                         .readableOnGlass()
-                        .frame(
-                            width: max(layout.width, IslandLayout.minimumTarget.width),
-                            height: max(layout.height, IslandLayout.minimumTarget.height)
-                        )
+                        .frame(width: layout.target.width, height: layout.target.height)
                         .transition(.liquid)
                 case .announcement, .peek:
                     PeekView(model: model)

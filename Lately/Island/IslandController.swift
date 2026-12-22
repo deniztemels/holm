@@ -193,8 +193,8 @@ final class IslandController {
     /// The island as it will rest, without its bubble.
     private var outline: CGRect {
         let layout = model.layout
-        let width = max(layout.width, IslandLayout.minimumTarget.width)
-        let height = max(layout.bottom, IslandLayout.minimumTarget.height)
+        let width = layout.target.width
+        let height = layout.gap + layout.target.height
         // The pointer can rest on the very top row of the screen.
         return CGRect(x: panel.frame.midX - width / 2, y: panel.frame.maxY - height, width: width, height: height + 1)
     }

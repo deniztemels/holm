@@ -77,10 +77,13 @@ public struct CountdownTimer: Codable, Equatable, Sendable {
             ]
         case .paused(let remaining):
             let left = Int((remaining / 60).rounded(.up))
+            let seconds = Int(remaining.rounded(.up))
             return [
                 Activity(
                     id: "timer", kind: kind, title: title, detail: "Paused, \(left) min left",
-                    badge: "\(left)m", action: .resumeTimer
+                    // The same clock as while it runs, only standing still.
+                    badge: seconds < 3600 ? "\(seconds / 60):\(seconds % 60 < 10 ? "0" : "")\(seconds % 60)" : "\(left)m",
+                    action: .resumeTimer, progress: duration > 0 ? remaining / duration : 0
                 )
             ]
         }
@@ -90,13 +93,15 @@ public struct CountdownTimer: Codable, Equatable, Sendable {
         // The end is part of the identifier, so every finished timer is announced.
         var activity = Activity(
             id: "timer-finished-\(end.timeIntervalSinceReferenceDate)", kind: .timerFinished,
-            title: "Time is up", detail: title, start: end, end: end + 3600, action: .stopTimer
+            title: "Time is up", detail: title, badge: "Done", start: end, end: end + 3600, action: .stopTimer
         )
         if let pomodoro {
             let isBreakNext = pomodoro.next.isBreak
             activity.title = isBreakNext ? "Time for a break" : "Back to focus"
             activity.detail = "\(pomodoro.plan.minutes(for: pomodoro.next)) min"
             activity.action = isBreakNext ? .startBreak : .startFocus
+            activity.badge = isBreakNext ? "Break" : "Focus"
+            activity.symbol = isBreakNext ? "cup.and.saucer.fill" : "timer"
         }
         return activity
     }

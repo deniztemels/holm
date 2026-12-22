@@ -55,7 +55,7 @@ final class IslandModel {
     /// Remembered for every screen, so the outline sets off for the right size at once.
     @ObservationIgnored private var contentHeights: [IslandScreen: Double] = [:]
     @ObservationIgnored private var coverTop = IslandLayout.openPadding
-    @ObservationIgnored private var lastCover: (phase: HoverMachine.Phase, place: IslandLayout.CoverPlace)?
+    @ObservationIgnored private var lastCover: (phase: HoverMachine.Phase, isInBubble: Bool)?
     /// Only a change between pages slides. Opening and closing fade.
     @ObservationIgnored private(set) var isTurningPage = false
     @ObservationIgnored private var hoverTask: Task<Void, Never>?
@@ -156,7 +156,8 @@ final class IslandModel {
     var layout: IslandLayout {
         switch phase {
         case .closed:
-            let closed = IslandLayout.closed(isQuiet: activities.isEmpty, hasSecond: second != nil, notch: notch)
+            let width = activities.first.map(ClosedMetrics.width) ?? 0
+            let closed = IslandLayout.closed(isQuiet: activities.isEmpty, width: width, hasSecond: second != nil, notch: notch)
             return second?.kind == .music ? closed.withCoverInBubble : closed
         case .announcement, .peek: return .peek(notch: notch)
         case .receiving: return .receiving(notch: notch)
@@ -433,10 +434,11 @@ final class IslandModel {
             motion.move(to: layout, cover: .stays)
             return
         }
+        let isInBubble = phase == .closed && second?.kind == .music
         // Between the closed island and its bubble the cover would cross the text.
-        let changesSides = lastCover?.phase == .closed && phase == .closed && lastCover?.place != layout.cover
+        let changesSides = lastCover?.phase == .closed && phase == .closed && lastCover?.isInBubble != isInBubble
         let isNew = lastCover == nil || changesSides
-        lastCover = (phase, layout.cover)
+        lastCover = (phase, isInBubble)
         motion.move(to: layout, cover: isNew ? .appears : .travels)
     }
 }

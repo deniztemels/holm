@@ -54,4 +54,24 @@ struct CountdownTimerTests {
         #expect(board.nextChange(after: now + 1) == now + 300)
         #expect(board.ranked(at: now + 300).map(\.kind) == [.timerFinished])
     }
+
+    @Test func aPausedTimerStandsStillWhereItWas() {
+        var timer = CountdownTimer(minutes: 25, startingAt: now)
+        timer.pause(at: now + 41)
+        #expect(timer.activities()[0].badge == "24:19")
+        #expect(abs((timer.activities()[0].progress ?? 0) - 1459.0 / 1500) < 0.001)
+    }
+
+    @Test func theClosedIslandAlwaysHasSomethingToSay() {
+        var pomodoro = Pomodoro(plan: .classic)
+        let timer = CountdownTimer(minutes: 25, startingAt: now)
+        #expect(timer.activities()[1].badge == "Done")
+        #expect(timer.activities(in: pomodoro)[1].badge == "Break")
+        pomodoro.advance()
+        #expect(timer.activities(in: pomodoro)[1].badge == "Focus")
+        for state in [AgentRecord.State.running, .waiting, .finished] {
+            #expect(AgentRecord(session: "a", state: state, folder: "b", updated: now).activity.badge != nil)
+        }
+        #expect(SystemReading(processor: 1, memory: 0, disk: 1).activities(processorIsStrained: true).allSatisfy { $0.badge != nil })
+    }
 }

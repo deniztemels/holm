@@ -6,6 +6,7 @@ struct ClosedView: View {
     var model: IslandModel
 
     var body: some View {
+        let width = model.layout.width
         Button { model.open() } label: {
             HStack(spacing: 0) {
                 if let activity = model.activities.first {
@@ -19,15 +20,15 @@ struct ClosedView: View {
                             .frame(width: NotchGeometry.sideWidth)
                     } else {
                         leading(activity)
-                        Spacer(minLength: 8)
+                        Spacer(minLength: 0)
                         trailing(activity)
-                            .modifier(ClearOfCover(model: model, leading: 0, trailing: IslandLayout.minimumTarget.width / 2 - 11, distance: 10))
+                            .modifier(ClearOfCover(model: model, leading: ClosedMetrics.leading + ClosedMetrics.symbol + ClosedMetrics.spacing - width / 2, trailing: width / 2 - ClosedMetrics.trailing, distance: ClosedMetrics.spacing - 1))
                     }
                 }
             }
             .lineLimit(1)
-            .padding(.leading, model.notch == nil ? 7 : 0)
-            .padding(.trailing, model.notch == nil ? 11 : 0)
+            .padding(.leading, model.notch == nil ? ClosedMetrics.leading : 0)
+            .padding(.trailing, model.notch == nil ? ClosedMetrics.trailing : 0)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(.rect)
         }
@@ -44,7 +45,7 @@ struct ClosedView: View {
     @ViewBuilder private func trailing(_ activity: Activity) -> some View {
         if activity.kind == .music {
             WaveformView(isPlaying: true, color: model.music.tint)
-                .frame(width: 18, height: 12)
+                .frame(width: ClosedMetrics.waveform.width, height: ClosedMetrics.waveform.height)
         } else {
             ClosedText(activity: activity, isNarrow: model.notch != nil)
         }

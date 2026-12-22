@@ -59,8 +59,10 @@ public struct Activity: Identifiable, Equatable, Sendable {
     public var kind: Kind
     public var title: String
     public var detail: String
-    /// A few characters for the closed island. A deadline provides its own text.
+    /// A word or a number for the closed island, which would otherwise be half empty. A deadline provides its own text.
     public var badge: String?
+    /// How much of something is left, from zero to one, while no clock moves it.
+    public var progress: Double?
     /// Replaces the symbol of the kind.
     public var symbol: String?
     /// Visible from `start` until `end`. A missing date leaves that side open.
@@ -73,7 +75,7 @@ public struct Activity: Identifiable, Equatable, Sendable {
     public init(
         id: String, kind: Kind, title: String, detail: String = "", badge: String? = nil,
         start: Date? = nil, end: Date? = nil, deadline: Date? = nil, action: Action? = nil,
-        symbol: String? = nil
+        symbol: String? = nil, progress: Double? = nil
     ) {
         self.id = id
         self.kind = kind
@@ -85,6 +87,7 @@ public struct Activity: Identifiable, Equatable, Sendable {
         self.deadline = deadline
         self.action = action
         self.symbol = symbol
+        self.progress = progress
     }
 
     /// After a relaunch or a long sleep the beginning is no news anymore.

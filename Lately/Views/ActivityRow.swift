@@ -26,7 +26,7 @@ struct ActivityRow: View {
 
     private var summary: some View {
         HStack(spacing: 12) {
-            RowSymbol(symbol: activity.symbol ?? activity.kind.symbol, tint: activity.kind.tint, isCalling: activity.kind.isCalling)
+            RowSymbol(symbol: activity.symbol ?? activity.kind.symbol, tint: activity.tint, isCalling: activity.kind.isCalling)
             ActivityText(activity: activity)
         }
         .contentShape(.rect)

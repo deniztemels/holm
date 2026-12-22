@@ -57,7 +57,14 @@ nonisolated struct IslandLayout: Equatable {
     var topRadius: Double { gap > 0 ? cornerRadius : -flare }
     var bottom: Double { gap + height }
 
-    static func closed(isQuiet: Bool, hasSecond: Bool = false, notch: NotchGeometry?) -> IslandLayout {
+    /// Where a click reaches the island. The empty one is too low to hit.
+    var target: CGSize {
+        height < Self.minimumTarget.height
+            ? CGSize(width: max(width, Self.minimumTarget.width), height: Self.minimumTarget.height)
+            : CGSize(width: width, height: height)
+    }
+
+    static func closed(isQuiet: Bool, width: Double = minimumTarget.width, hasSecond: Bool = false, notch: NotchGeometry?) -> IslandLayout {
         if let notch {
             let sides = isQuiet ? 0 : NotchGeometry.sideWidth * 2
             let width = notch.width + sides
@@ -67,9 +74,9 @@ nonisolated struct IslandLayout: Equatable {
                 split: hasSecond ? 1 : 0
             )
         }
-        let small = CoverPlace(size: 20, inset: 7, top: 5, in: minimumTarget.width)
+        let small = CoverPlace(size: 20, inset: ClosedMetrics.leading, top: 5, in: isQuiet ? 96 : width)
         if isQuiet { return IslandLayout(width: 96, height: 18, cornerRadius: 9, flare: 6, cover: small) }
-        return IslandLayout(width: minimumTarget.width, height: minimumTarget.height, cornerRadius: 15, flare: 7, cover: small, split: hasSecond ? 1 : 0)
+        return IslandLayout(width: width, height: minimumTarget.height, cornerRadius: 15, flare: 7, cover: small, split: hasSecond ? 1 : 0)
     }
 
     /// The cover rests in the bubble while something more important has the island.

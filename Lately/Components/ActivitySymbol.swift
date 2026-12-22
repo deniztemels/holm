@@ -1,6 +1,11 @@
 import IslandCore
 import SwiftUI
 
+extension Activity {
+    /// The end of a focus already has the color of the break it leads to.
+    var tint: Color { action == .startBreak ? .islandBreak : kind.tint }
+}
+
 extension Activity.Kind {
     var symbol: String {
         switch self {

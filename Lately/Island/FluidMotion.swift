@@ -16,7 +16,8 @@ final class FluidMotion: NSObject {
     private(set) var press = SpringChannel(0)
 
     @ObservationIgnored private var destination: IslandLayout
-    @ObservationIgnored private var closedWidth: Double
+    /// The bubble keeps its distance when the island next to it says something longer.
+    private var closedWidth: SpringChannel
     @ObservationIgnored private var isGrowing = false
     /// A tall island comes down first. The bubble would otherwise tear off its side.
     @ObservationIgnored private var splitsWhenLow = false
@@ -29,12 +30,12 @@ final class FluidMotion: NSObject {
     @ObservationIgnored private var lastTimestamp: Double?
 
     private static let channels: [ReferenceWritableKeyPath<FluidMotion, SpringChannel>] = [
-        \.width, \.height, \.gap, \.topRadius, \.cornerRadius, \.split, \.press
+        \.width, \.closedWidth, \.height, \.gap, \.topRadius, \.cornerRadius, \.split, \.press
     ]
 
     init(layout: IslandLayout) {
         destination = layout
-        closedWidth = layout.width
+        closedWidth = SpringChannel(layout.width)
         width = SpringChannel(layout.width)
         height = SpringChannel(layout.height)
         gap = SpringChannel(layout.gap)
@@ -53,7 +54,7 @@ final class FluidMotion: NSObject {
     }
 
     /// Measured from the closed island. Tied to the moving edge, the bubble would stick out of a growing island like an ear.
-    var bubbleCenter: Double { IslandLayout.bubbleCenter(width: closedWidth, split: split.value / 100) }
+    var bubbleCenter: Double { IslandLayout.bubbleCenter(width: closedWidth.value, split: split.value / 100) }
 
     /// Lower edge of the island, measured from the top of the screen.
     var bottom: Double { max(gap.value, 0) + height.value }
@@ -99,7 +100,10 @@ final class FluidMotion: NSObject {
         case .appears: cover = CoverMotion(layout.cover, waitsForBubble: isInBubble)
         case .stays: break
         }
-        if layout.split > 0 { closedWidth = layout.width }
+        if layout.split > 0 {
+            // Without a bubble there is nothing to move, only a place to start from.
+            if split.value == 0 { closedWidth = SpringChannel(layout.width) } else { closedWidth.move(to: layout.width, spring: spring) }
+        }
         destination = layout
         // The view that was pressed may be gone before it can let go.
         press.move(to: 0, spring: spring)

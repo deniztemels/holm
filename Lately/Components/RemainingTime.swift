@@ -8,7 +8,8 @@ enum RemainingTime {
 
     /// Seconds only fit beside the closed island during the last hour.
     static func ticking(_ seconds: TimeInterval) -> String {
-        seconds > 3600 ? "\(Int((seconds / 60).rounded(.up)))m" : clock(seconds)
+        // A full hour would need a third number.
+        seconds > 3599 ? "\(Int((seconds / 60).rounded(.up)))m" : clock(seconds)
     }
 
     static func compact(until deadline: Date, from now: Date) -> String {

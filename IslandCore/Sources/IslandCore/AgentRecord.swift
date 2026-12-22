@@ -46,18 +46,18 @@ public struct AgentRecord: Equatable, Sendable {
         switch state {
         case .waiting:
             return Activity(
-                id: id, kind: .agentWaiting, title: "Claude needs you", detail: folder,
+                id: id, kind: .agentWaiting, title: "Claude needs you", detail: folder, badge: "Waiting",
                 start: updated, end: updated + Self.waitingLifetime
             )
         case .running:
             // One identifier for the whole turn. Every tool call updates the record, and none of that is news.
             return Activity(
-                id: "agent-\(session)", kind: .agentRunning, title: "Claude is working", detail: folder,
+                id: "agent-\(session)", kind: .agentRunning, title: "Claude is working", detail: folder, badge: "Working",
                 end: updated + Self.runningLifetime
             )
         case .finished:
             return Activity(
-                id: id, kind: .agentFinished, title: "Claude is done", detail: folder,
+                id: id, kind: .agentFinished, title: "Claude is done", detail: folder, badge: "Done",
                 start: updated, end: updated + Self.finishedLifetime
             )
         }
