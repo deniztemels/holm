@@ -14,8 +14,10 @@ final class IslandModel {
     private(set) var page = IslandScreen.home
     /// Which way the content slides when the screen changes.
     private(set) var movesForward = true
-    /// Everything worth showing right now, most important first.
-    private(set) var activities: [Activity] = []
+    /// Only a change between pages slides. Opening and closing fade.
+    @ObservationIgnored private(set) var isTurningPage = false
+    /// The island was opened from the music, so its player shows even if the Now page goes without it.
+    private(set) var callsPlayer = false
     private(set) var announced: Activity?
     /// The volume stands in the quick look while two fingers change it.
     private(set) var showsLevel = false {
@@ -23,9 +25,16 @@ final class IslandModel {
     }
     /// Light around the island for a moment.
     private(set) var glow: Glow?
+    /// Sent away for a while from the menu. Something important brings the island back.
+    private(set) var isHidden = false {
+        didSet { if isHidden != oldValue { onHiddenChange?() } }
+    }
+    /// Resting on the bubble shows what is in it. Decided while the island is closed, because then the bubble is there.
+    @ObservationIgnored var pointsAtSecond = false
     var notch: NotchGeometry? {
         didSet { if notch != oldValue { moveOutline() } }
     }
+    let motion = FluidMotion(layout: .closed(isQuiet: true, notch: nil))
 
     let timer: TimerStore
     let calendar: CalendarStore
@@ -38,36 +47,27 @@ final class IslandModel {
     let preferences: Preferences
     let shortcut: ShortcutStore
     let volumeKeys = VolumeKeys()
+    private let agents: AgentStore
+    private let feed = ActivityFeed()
+
+    // Answered and heard by whoever owns the window.
     /// Whether the island can be seen right now. It stays away from full-screen apps.
     @ObservationIgnored var isOnScreen: () -> Bool = { false }
-
-    @ObservationIgnored private let agents: AgentStore
-
-    @ObservationIgnored let motion = FluidMotion(layout: .closed(isQuiet: true, notch: nil))
     @ObservationIgnored var onPhaseChange: (() -> Void)?
-    /// Sent away for a while from the menu. Something important brings the island back.
-    private(set) var isHidden = false {
-        didSet { if isHidden != oldValue { onHiddenChange?() } }
-    }
     @ObservationIgnored var onHiddenChange: (() -> Void)?
     /// The screen or the place among full-screen apps may be another one now.
     @ObservationIgnored var onPlacementChange: (() -> Void)?
-    @ObservationIgnored private var hideTask: Task<Void, Never>?
     @ObservationIgnored var onOpenSettings: (() -> Void)?
+
     @ObservationIgnored private var hover = HoverMachine()
-    @ObservationIgnored private var board = ActivityBoard()
-    @ObservationIgnored private var limiter = AnnouncementLimiter()
     /// Remembered for every screen, so the outline sets off for the right size at once.
     @ObservationIgnored private var contentHeights: [IslandScreen: Double] = [:]
     @ObservationIgnored private var coverTop = IslandLayout.openPadding
     @ObservationIgnored private var lastCover: (phase: HoverMachine.Phase, isInBubble: Bool)?
-    /// Only a change between pages slides. Opening and closing fade.
-    @ObservationIgnored private(set) var isTurningPage = false
-    @ObservationIgnored private var hoverTask: Task<Void, Never>?
-    @ObservationIgnored private var clockTasks: [Task<Void, Never>] = []
-    @ObservationIgnored private var refreshTask: Task<Void, Never>?
-    @ObservationIgnored private var levelTask: Task<Void, Never>?
-    @ObservationIgnored private var glowTask: Task<Void, Never>?
+    private let hoverDeadline = Schedule()
+    private let endOfHiding = Schedule()
+    private let endOfLevel = Schedule()
+    private let endOfGlow = Schedule()
 
     init(
         timer: TimerStore = TimerStore(), calendar: CalendarStore = CalendarStore(), agents: AgentStore = AgentStore(),
@@ -85,39 +85,57 @@ final class IslandModel {
         self.shortcut = shortcut
         self.clipboard = clipboard
         self.screenshots = screenshots
-        hover.hoverAction = preferences.hoverAction
-        preferences.onChange = { [weak self] in self?.applyPreferences() }
         motion.onSettle = { [weak self] in self?.swipeDidSettle() }
+        feed.onRefresh = { [weak self] in self?.feedDidRefresh(news: $0, at: $1) }
+        preferences.onChange = { [weak self] in
+            self?.adoptPreferences()
+            self?.feed.refresh()
+            self?.onPlacementChange?()
+        }
+        adoptPreferences()
+        connectSources()
+        startSources()
+    }
+
+    private func connectSources() {
         shortcut.onPress = { [weak self] in self?.toggle() }
-        shortcut.start()
+        volumeKeys.onPress = { [weak self] in self?.press($0, isFine: $1) ?? false }
         timer.onChange = { [weak self] in self?.publish($0, from: "timer") }
-        publish(timer.activities, from: "timer")
         calendar.onChange = { [weak self] in self?.publish($0, from: "calendar") }
-        calendar.start()
         agents.onChange = { [weak self] in self?.publish($0, from: "agents") }
-        agents.start()
         system.onChange = { [weak self] in self?.publish($0, from: "system") }
         system.onNotice = { [weak self] in self?.notify($0) }
-        system.start()
         audio.onNotice = { [weak self] in self?.notify($0) }
         audio.onVolumeChange = { [weak self] in
             guard let self, preferences.showsVolume, !isHidden, !isOpen, phase != .receiving else { return }
             showLevel()
         }
-        audio.start()
-        volumeKeys.onPress = { [weak self] in self?.press($0, isFine: $1) ?? false }
-        volumeKeys.isOn = preferences.showsVolume && preferences.hidesSystemVolume
         music.onChange = { [weak self] in self?.publish($0, from: "music") }
         music.onNewCover = { [weak self] color in
             // Barely there, and never on top of a light that means something.
             guard let self, preferences.shows(.music), showsCover, glow == nil else { return }
             shine(Glow(color: Color(nsColor: color), strength: 0.12))
         }
+        screenshots.onNew = { [weak self] url in Task { await self?.collect(url) } }
+    }
+
+    private func startSources() {
+        shortcut.start()
+        publish(timer.activities, from: "timer")
+        calendar.start()
+        agents.start()
+        system.start()
+        audio.start()
         music.start()
         if preferences.keepsClipboard { clipboard.resume() }
-        screenshots.onNew = { [weak self] url in Task { await self?.collect(url) } }
         if preferences.collectsScreenshots { screenshots.start() }
-        refreshAfterClockChanges()
+        feed.followClock()
+    }
+
+    private func adoptPreferences() {
+        hover.hoverAction = preferences.hoverAction
+        volumeKeys.isOn = preferences.showsVolume && preferences.hidesSystemVolume
+        feed.hidden = ActivityGroup.kinds(in: preferences.hiddenGroups)
     }
 
     // MARK: What the user turns on
@@ -140,56 +158,13 @@ final class IslandModel {
         )
     }
 
+    // MARK: What the island looks like
+
     var isOpen: Bool { phase == .open }
+    var activities: [Activity] { feed.activities }
 
     /// Typing stays with the other app while the panel is only open because of the pointer.
     var wantsKeyboard: Bool { isOpen && !hover.closesOnExit }
-
-    /// The one thing the island talks about while it is not open.
-    var focus: Activity? {
-        switch phase {
-        case .announcement: announced ?? activities.first
-        case .closed where pointsAtSecond, .peek where pointsAtSecond: second ?? activities.first
-        default: activities.first
-        }
-    }
-
-    /// Sits in the bubble beside the closed island.
-    var second: Activity? { activities.count > 1 ? activities[1] : nil }
-
-    /// Resting on the bubble shows what is in it. Decided while the island is closed, because then the bubble is there.
-    @ObservationIgnored var pointsAtSecond = false
-
-    /// The most important thing without a page of its own. The player leaves it one line.
-    var homeless: Activity? {
-        activities.first { $0.kind.screen.map { !$0.isPage } ?? true }
-    }
-
-    var pages: [IslandScreen] {
-        IslandScreen.pages.filter { $0 != .calendar || preferences.shows(.calendar) }
-    }
-
-    /// What goes on behind the dot of a page.
-    func news(on page: IslandScreen) -> Activity? {
-        activities.first { $0.kind != .music && $0.kind.screen == page }
-    }
-
-    var showsPages: Bool { isOpen && screen.isPage }
-
-    /// The island was opened from the music, so its player shows even if the Now page goes without it.
-    private(set) var callsPlayer = false
-
-    var showsPlayer: Bool { music.state != nil && preferences.shows(.music) && (callsPlayer || preferences.home.shown.contains(.music)) }
-
-    /// The cover is one view that travels between all sizes of the island.
-    var showsCover: Bool {
-        switch phase {
-        case .closed: activities.prefix(2).contains { $0.kind == .music }
-        case .announcement, .peek: focus?.kind == .music && !showsLevel
-        case .receiving: false
-        case .open: mounted.contains(.home) && showsPlayer
-        }
-    }
 
     var layout: IslandLayout {
         switch phase {
@@ -205,10 +180,7 @@ final class IslandModel {
 
     // MARK: Activities
 
-    func publish(_ list: [Activity], from source: String) {
-        board.publish(list, from: source)
-        refresh()
-    }
+    func publish(_ list: [Activity], from source: String) { feed.publish(list, from: source) }
 
     func perform(_ action: Activity.Action) {
         switch action {
@@ -221,31 +193,19 @@ final class IslandModel {
         }
     }
 
-    private func refresh() {
-        let now = Date.now
-        let ranked = board.ranked(at: now, hiding: ActivityGroup.kinds(in: preferences.hiddenGroups))
-        if ranked != activities {
-            activities = ranked
-        }
-        if let activity = limiter.next(in: ranked, at: now) {
-            if activity.kind.isImportant { unhide() }
-            if activity.kind == .timerFinished, activity.hasJustBegun(at: now) { celebrateEnd(of: activity) }
-            if !isOpen, phase != .peek {
-                announced = activity
-                updateHover { $0.announce(at: $1) }
-                // A short notice may have been there already, and then the phase does not change.
-                onPlacementChange?()
-            }
-        }
+    private func feedDidRefresh(news: Activity?, at now: Date) {
+        if let news { announce(news, at: now) }
         moveOutline()
-        refreshTask?.cancel()
-        guard let next = board.nextChange(after: now) else { return }
-        refreshTask = Task { [weak self] in
-            // The wall clock keeps counting while the Mac sleeps.
-            try? await Task.sleep(for: .seconds(max(next.timeIntervalSinceNow, 0) + 0.05), clock: .continuous)
-            guard !Task.isCancelled else { return }
-            self?.refresh()
-        }
+    }
+
+    private func announce(_ activity: Activity, at now: Date) {
+        if activity.kind.isImportant { unhide() }
+        if activity.kind == .timerFinished, activity.hasJustBegun(at: now) { celebrateEnd(of: activity) }
+        guard !isOpen, phase != .peek else { return }
+        announced = activity
+        updateHover { $0.announce(at: $1) }
+        // A short notice may have been there already, and then the phase does not change.
+        onPlacementChange?()
     }
 
     /// Shows what was connected, unless the island already has something to say.
@@ -269,32 +229,7 @@ final class IslandModel {
 
     func shine(_ glow: Glow) {
         self.glow = glow
-        glowTask?.cancel()
-        glowTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(Glow.duration + 0.2))
-            guard !Task.isCancelled else { return }
-            self?.glow = nil
-        }
-    }
-
-    /// Waking up and setting the clock both move the wall time under a sleeping task.
-    private func refreshAfterClockChanges() {
-        let sources: [(NotificationCenter, Notification.Name)] = [
-            (NSWorkspace.shared.notificationCenter, NSWorkspace.didWakeNotification),
-            (.default, .NSSystemClockDidChange)
-        ]
-        for (center, name) in sources {
-            clockTasks.append(Task { [weak self] in
-                for await _ in center.notifications(named: name).map({ _ in () }) { self?.refresh() }
-            })
-        }
-    }
-
-    private func applyPreferences() {
-        hover.hoverAction = preferences.hoverAction
-        volumeKeys.isOn = preferences.showsVolume && preferences.hidesSystemVolume
-        refresh()
-        onPlacementChange?()
+        endOfGlow.once(after: Glow.duration + 0.2) { [weak self] in self?.glow = nil }
     }
 
     // MARK: Hiding
@@ -302,17 +237,11 @@ final class IslandModel {
     func hide() {
         close()
         isHidden = true
-        hideTask?.cancel()
-        hideTask = Task { [weak self] in
-            // The wall clock keeps counting while the Mac sleeps.
-            try? await Task.sleep(for: .seconds(3600), clock: .continuous)
-            guard !Task.isCancelled else { return }
-            self?.isHidden = false
-        }
+        endOfHiding.once(after: 3600) { [weak self] in self?.isHidden = false }
     }
 
     func unhide() {
-        hideTask?.cancel()
+        endOfHiding.cancel()
         isHidden = false
     }
 
@@ -387,7 +316,7 @@ final class IslandModel {
         let width = IslandLayout.openWidth
         var offset = swipeStart + translation
         let neighbor = offset == 0 ? nil : page(offset < 0 ? .next : .previous)
-        offset = neighbor == nil ? PageDrag.resisted(offset, limit: 56) : min(max(offset, -width), width)
+        offset = neighbor == nil ? PageDrag.resisted(offset, limit: 56) : offset.clamped(to: -width...width)
         if let neighbor, !neighbors.contains(neighbor) {
             neighbors.insert(neighbor)
             // The cover may have come with it.
@@ -481,10 +410,8 @@ final class IslandModel {
             announced = nil
             updateHover { $0.announce(at: $1, for: HoverMachine.noticeDuration) }
         }
-        levelTask?.cancel()
-        levelTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(1.2))
-            guard !Task.isCancelled, let self else { return }
+        endOfLevel.once(after: 1.2) { [weak self] in
+            guard let self else { return }
             showsLevel = false
             if phase == .announcement, announced == nil { close() }
         }
@@ -537,8 +464,11 @@ final class IslandModel {
     }
 
     private func updateHover(_ change: (inout HoverMachine, Double) -> Void) {
+        let before = hover
         change(&hover, ProcessInfo.processInfo.systemUptime)
-        scheduleTick()
+        // Most movements of the pointer end here.
+        guard hover != before else { return }
+        if hover.nextDeadline != before.nextDeadline { scheduleTick() }
         guard hover.phase != phase else { return }
         if isOpen, screen == .welcome { preferences.hasSeenWelcome = true }
         if hover.phase == .open, hover.closesOnExit {
@@ -555,11 +485,8 @@ final class IslandModel {
 
     /// The pointer may rest without sending another event, so deadlines need their own wake-up.
     private func scheduleTick() {
-        hoverTask?.cancel()
-        guard let deadline = hover.nextDeadline else { return }
-        hoverTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(max(deadline - ProcessInfo.processInfo.systemUptime, 0)))
-            guard !Task.isCancelled else { return }
+        guard let deadline = hover.nextDeadline else { return hoverDeadline.cancel() }
+        hoverDeadline.once(after: max(deadline - ProcessInfo.processInfo.systemUptime, 0)) { [weak self] in
             self?.updateHover { $0.tick(at: max($1, deadline)) }
         }
     }

@@ -19,6 +19,7 @@ final class ShelfStore {
         let rejected = list.add(urls)
         // A screenshot may have made room, so the number of files says nothing.
         let added = files.count { !before.contains($0) }
+        Task { [files] in await FileIcon.prepare(files) }
         receipt = if rejected > 0 {
             "Shelf is full, \(rejected) left out"
         } else if added == 0 {

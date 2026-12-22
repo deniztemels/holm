@@ -1,0 +1,94 @@
+import IslandCore
+import SwiftUI
+
+struct TimerScreen: View {
+    var store: TimerStore
+
+    var body: some View {
+        ZStack {
+            if let timer = store.timer {
+                TimerTicker(timer: timer) { remaining in
+                    ZStack {
+                        if remaining > 0 {
+                            RunningTimer(store: store, timer: timer, remaining: remaining)
+                                .transition(.blurReplace)
+                        } else {
+                            FinishedTimer(store: store)
+                                .transition(.blurReplace)
+                        }
+                    }
+                    .animation(IslandMotion.contentIn, value: remaining > 0)
+                }
+                .transition(.blurReplace)
+            } else {
+                NewTimer(store: store)
+                    .transition(.blurReplace)
+            }
+        }
+        .animation(IslandMotion.contentIn, value: store.timer == nil)
+        .animation(IslandMotion.contentIn, value: store.pomodoro)
+    }
+}
+
+/// Buttons on the left and the time large on the right, like the timer of an iPhone.
+private struct RunningTimer: View {
+    var store: TimerStore
+    var timer: CountdownTimer
+    var remaining: TimeInterval
+
+    var body: some View {
+        VStack(spacing: 16) {
+            HStack(spacing: 10) {
+                TimerRingButton(timer: timer, remaining: remaining, color: store.color, size: 72, action: store.toggle)
+                CircleButton(title: "End", symbol: "xmark", size: 48, action: store.stop)
+                if let pomodoro = store.pomodoro {
+                    CircleButton(title: "Skip to \(pomodoro.next.name.lowercased())", symbol: "forward.end.fill", size: 48, action: store.startNextPhase)
+                } else {
+                    CircleButton(title: "Add 5 minutes", symbol: "goforward.5", size: 48, action: store.extend)
+                }
+                Spacer(minLength: 0)
+                VStack(alignment: .trailing, spacing: -4) {
+                    Text(label)
+                        .font(.islandBody)
+                        .lineLimit(1)
+                    RollingClock(remaining: remaining, size: 50)
+                        .opacity(timer.isPaused ? 0.55 : 1)
+                        .animation(IslandMotion.control, value: timer.isPaused)
+                }
+                .foregroundStyle(store.color)
+                .accessibilityElement(children: .combine)
+            }
+            if let pomodoro = store.pomodoro {
+                PomodoroTrack(plan: pomodoro.plan, step: pomodoro.step, progress: 1 - remaining / max(timer.duration, 1))
+            }
+        }
+    }
+
+    private var label: String {
+        if timer.isPaused { return "Paused" }
+        guard let pomodoro = store.pomodoro else { return "Timer" }
+        return pomodoro.phase.isBreak ? pomodoro.phase.name : "Focus \(pomodoro.round) of \(Pomodoro.rounds)"
+    }
+}
+
+private struct FinishedTimer: View {
+    var store: TimerStore
+
+    var body: some View {
+        HStack(spacing: 14) {
+            RowSymbol(symbol: "bell.fill", tint: store.color, size: 64, isCalling: true)
+            Text(store.pomodoro.map { $0.phase.isBreak ? "Break is over" : "Round \($0.round) done" } ?? "Time is up")
+                .font(.islandHeadline)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Spacer(minLength: 0)
+            CircleButton(title: "End", symbol: "xmark", action: store.stop)
+            if let pomodoro = store.pomodoro {
+                TextButton(title: pomodoro.next.name, isMain: true, color: pomodoro.next.color, action: store.startNextPhase)
+            } else {
+                TextButton(title: "+5 min", isMain: true, color: store.color, action: store.extend)
+            }
+        }
+        .frame(minHeight: 72)
+    }
+}

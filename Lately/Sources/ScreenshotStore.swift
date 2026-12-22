@@ -1,7 +1,7 @@
 import AppKit
 import IslandCore
 
-/// Notices new screenshots in the folder macOS saves them to. The kernel reports changes, so waiting costs nothing.
+/// Notices new screenshots in the folder macOS saves them to. Off until the user turns it on.
 @Observable
 final class ScreenshotStore {
     enum State { case off, on, blocked }
@@ -12,7 +12,7 @@ final class ScreenshotStore {
     @ObservationIgnored private let fixedFolder: URL?
     @ObservationIgnored private var folder: URL?
     @ObservationIgnored private var watch = FolderWatch(names: [])
-    @ObservationIgnored private var source: (any DispatchSourceFileSystemObject)?
+    @ObservationIgnored private var monitor: FolderMonitor?
     @ObservationIgnored private var startTask: Task<Void, Never>?
 
     init(folder: URL? = nil) { fixedFolder = folder }
@@ -40,11 +40,7 @@ final class ScreenshotStore {
                 return
             }
             watch = FolderWatch(names: names)
-            let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: descriptor, eventMask: .write, queue: .main)
-            source.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.look() } }
-            source.setCancelHandler { close(descriptor) }
-            source.resume()
-            self.source = source
+            monitor = FolderMonitor(descriptor: descriptor) { [weak self] in self?.look() }
             state = .on
         }
     }
@@ -56,8 +52,8 @@ final class ScreenshotStore {
 
     func stop() {
         startTask?.cancel()
-        source?.cancel()
-        source = nil
+        monitor?.stop()
+        monitor = nil
         folder = nil
         state = .off
     }

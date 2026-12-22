@@ -1,3 +1,4 @@
+import IslandCore
 import SwiftUI
 
 /// The last few values as one soft line.
@@ -23,7 +24,7 @@ struct Sparkline: View {
     private func path(in size: CGSize) -> Path {
         guard values.count > 1 else { return Path() }
         let points = values.enumerated().map { index, value in
-            CGPoint(x: size.width * Double(index) / Double(values.count - 1), y: size.height * (1 - min(max(value, 0), 1)))
+            CGPoint(x: size.width * Double(index) / Double(values.count - 1), y: size.height * (1 - value.clamped(to: 0...1)))
         }
         var path = Path()
         path.move(to: points[0])

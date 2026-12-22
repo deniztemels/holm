@@ -13,6 +13,8 @@ const alertFor = 3000
 // Both report to Lately by themselves. For the cover of a new track Lately sends a line that is no command.
 const reporters = ['com.spotify.client', 'com.apple.Music']
 const reporterPause = 2000
+// What a player allows changes with its track, and seldom without it. Asking is the dearest part of a look.
+const looksPerCommands = 5
 const text = value => (value && !value.isNil() ? String(ObjC.unwrap(value)) : '')
 const number = value => (value && !value.isNil() ? Number(ObjC.unwrap(value)) : null)
 
@@ -35,20 +37,28 @@ function run() {
   let pending = ''
   let pause = alert
   let alertUntil = Date.now() + alertFor
+  let looks = 0
+  let last = null
+  let rests = false
   while (true) {
-    if ($.poll(waiting.mutableBytes, 1, pause) > 0) {
+    // Nobody looks while the screen is dark, so it waits for the next line.
+    if ($.poll(waiting.mutableBytes, 1, rests ? -1 : pause) > 0) {
       const data = input.availableData
       if (Number(data.length) === 0) return
       pending += text($.NSString.alloc.initWithDataEncoding(data, $.NSUTF8StringEncoding))
       const lines = pending.split('\n')
       pending = lines.pop()
       lines.forEach(line => perform(line, appOf(controller)))
+      if (lines.length > 0) rests = lines[lines.length - 1] === '- rest'
+      if (rests) continue
       alertUntil = Date.now() + alertFor
     }
     $.NSRunLoop.currentRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(0.005))
 
-    const found = read(controller)
-    pause = Date.now() < alertUntil ? alert : found && reporters.includes(found.message.app) ? reporterPause : calm
+    const isAlert = Date.now() < alertUntil
+    const found = read(controller, isAlert || looks++ % looksPerCommands === 0 ? null : last)
+    last = found
+    pause = isAlert ? alert : found && reporters.includes(found.message.app) ? reporterPause : calm
     const key = found ? found.key : ''
     if (key !== lastState) {
       lastState = key
@@ -103,7 +113,8 @@ function appOf(controller) {
   return text(path.client.parentApplicationBundleIdentifier) || text(path.client.bundleIdentifier)
 }
 
-function read(controller) {
+/// Takes the commands from `last` as long as nothing else has changed since.
+function read(controller, last) {
   const response = controller.response
   if (response.isNil() || response.playbackQueue.isNil()) return null
   const items = response.playbackQueue.contentItems
@@ -121,15 +132,14 @@ function read(controller) {
   const stamp = value('Timestamp')
   const since = stamp.isNil() ? null : Number(stamp.timeIntervalSince1970)
   const rate = number(value('PlaybackRate')) || 1
-  const enabled = enabledCommands(response.supportedCommands)
-  const message = {
-    app, title, artist: text(value('Artist')), isPlaying, rate,
-    duration: number(value('Duration')),
-    canSkip: enabled.includes(commands.next), canSeek: enabled.includes(seekCommand)
-  }
-  const key = JSON.stringify([message, elapsed, since])
+  const message = { app, title, artist: text(value('Artist')), isPlaying, rate, duration: number(value('Duration')) }
+  const basics = JSON.stringify([message, elapsed, since])
+  const enabled = last && last.basics === basics ? last.enabled : enabledCommands(response.supportedCommands)
+  message.canSkip = enabled.includes(commands.next)
+  message.canSeek = enabled.includes(seekCommand)
+  const key = basics + enabled
   message.position = elapsed === null ? null : elapsed + (isPlaying && since ? Math.max(Date.now() / 1000 - since, 0) * rate : 0)
-  return { message, key, item, track: [app, title, message.artist].join('\n') }
+  return { message, key, basics, enabled, item, track: [app, title, message.artist].join('\n') }
 }
 
 function enabledCommands(list) {

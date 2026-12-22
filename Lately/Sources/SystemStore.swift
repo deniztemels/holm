@@ -23,7 +23,9 @@ final class SystemStore {
     @ObservationIgnored private var watch = LoadWatch(threshold: SystemReading.processorLimit, duration: 120)
     @ObservationIgnored private var lastTicks: ProcessorTicks?
     @ObservationIgnored private var lastActivities: [Activity] = []
-    @ObservationIgnored private var pollTask: Task<Void, Never>?
+    @ObservationIgnored private var processorIsStrained = false
+    private let measurements = Schedule()
+    private let diskMeasurements = Schedule()
     @ObservationIgnored private let isLive: Bool
 
     init(isLive: Bool = true) {
@@ -51,13 +53,13 @@ final class SystemStore {
 
     private func poll() {
         guard isLive else { return }
-        pollTask?.cancel()
-        let interval = watchers > 0 ? 2.0 : 30
-        pollTask = Task { [weak self] in
-            while !Task.isCancelled {
-                self?.measure()
-                try? await Task.sleep(for: .seconds(interval), tolerance: .seconds(interval / 5))
-            }
+        let isWatched = watchers > 0
+        let interval = isWatched ? 2.0 : 30
+        measurements.every(interval, tolerance: interval / 5) { [weak self] in self?.measure() }
+        // A disk fills slowly, and macOS thinks for a while about what it could make room for.
+        let diskInterval = isWatched ? 30.0 : 300
+        diskMeasurements.every(diskInterval, tolerance: diskInterval / 5) { [weak self] in
+            if let disk = await Self.disk(), !Task.isCancelled { self?.show(disk) }
         }
     }
 
@@ -72,15 +74,18 @@ final class SystemStore {
             lastTicks = ticks
         }
         next.memory = Self.memoryUse() ?? next.memory
-        if let disk = Self.disk() {
-            next.disk = 1 - Double(disk.free) / Double(disk.total)
-            if diskFree != disk.free { diskFree = disk.free }
-        }
         if next != reading { reading = next }
-        publish(processorIsStrained: watch.isStrained(by: next.processor, at: .now))
+        processorIsStrained = watch.isStrained(by: next.processor, at: .now)
+        publish()
     }
 
-    private func publish(processorIsStrained: Bool) {
+    private func show(_ disk: Disk) {
+        reading.disk = 1 - Double(disk.free) / Double(disk.total)
+        diskFree = disk.free
+        publish()
+    }
+
+    private func publish() {
         let list = (battery?.activities ?? []) + reading.activities(processorIsStrained: processorIsStrained)
         guard list != lastActivities else { return }
         lastActivities = list
@@ -117,7 +122,7 @@ final class SystemStore {
                 )
             }
         if let notice = power.notice(for: battery) { onNotice?(notice) }
-        publish(processorIsStrained: lastActivities.contains { $0.id == "processor" })
+        publish()
     }
 
     // MARK: Measurements
@@ -151,11 +156,14 @@ final class SystemStore {
         return Double(pages) * Double(getpagesize()) / Double(ProcessInfo.processInfo.physicalMemory)
     }
 
-    private static func disk() -> (free: Int64, total: Int)? {
+    private nonisolated struct Disk { var free: Int64, total: Int }
+
+    /// Takes several milliseconds, so the island must not wait for it.
+    @concurrent private nonisolated static func disk() async -> Disk? {
         let keys: Set<URLResourceKey> = [.volumeTotalCapacityKey, .volumeAvailableCapacityForImportantUsageKey]
         guard let values = try? URL(filePath: "/").resourceValues(forKeys: keys),
               let total = values.volumeTotalCapacity, total > 0,
               let available = values.volumeAvailableCapacityForImportantUsage else { return nil }
-        return (available, total)
+        return Disk(free: available, total: total)
     }
 }

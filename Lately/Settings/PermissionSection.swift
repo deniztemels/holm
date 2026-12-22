@@ -12,14 +12,14 @@ struct PermissionSection: View {
                 switch calendar.access {
                 case .allowed: Text("Allowed")
                 case .notAsked: Button("Allow…", action: calendar.requestAccess)
-                case .denied: settingsButton("Privacy_Calendars")
+                case .denied: settingsButton(.calendars)
                 }
             }
             ForEach(MusicPlayer.allCases, id: \.self) { player in
                 LabeledContent("Control \(player.name)") {
                     switch players[player] {
                     case .allowed: Text("Allowed")
-                    case .denied: settingsButton("Privacy_Automation")
+                    case .denied: settingsButton(.automation)
                     case .notAsked: Text("Asked at the first button press")
                     case .notRunning, nil: Text("Known once \(player.name) is open")
                     }
@@ -37,13 +37,10 @@ struct PermissionSection: View {
         for player in MusicPlayer.allCases { players[player] = await PlayerRemote.permission(for: player) }
     }
 
-    private func settingsButton(_ pane: String) -> some View {
+    private func settingsButton(_ pane: SystemSettings.Pane) -> some View {
         HStack {
             Text("Not allowed")
-            Button("Open System Settings…") {
-                guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)") else { return }
-                NSWorkspace.shared.open(url)
-            }
+            Button("Open System Settings…") { SystemSettings.open(pane) }
         }
     }
 }

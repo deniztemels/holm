@@ -25,8 +25,12 @@ final class AudioStore {
     @ObservationIgnored private var watch = OutputWatch()
     @ObservationIgnored private let isLive: Bool
     @ObservationIgnored private var watchedDevice: AudioDeviceID?
-    @ObservationIgnored private lazy var listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+    @ObservationIgnored private lazy var deviceListener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
         MainActor.assumeIsolated { self?.refresh() }
+    }
+    /// Speaks with every step of the volume, so it must not go through all devices.
+    @ObservationIgnored private lazy var volumeListener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+        MainActor.assumeIsolated { self?.readVolume() }
     }
 
     init(isLive: Bool = true) {
@@ -37,7 +41,7 @@ final class AudioStore {
         guard isLive else { return }
         for selector in [kAudioHardwarePropertyDefaultOutputDevice, kAudioHardwarePropertyDevices] {
             var address = Self.address(selector)
-            AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, .main, listener)
+            AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, .main, deviceListener)
         }
         refresh()
     }
@@ -46,9 +50,7 @@ final class AudioStore {
         guard let current, volume != nil else { return }
         volume = value
         guard isLive else { return }
-        var level = Float32(value)
-        var address = Self.volumeAddress
-        AudioObjectSetPropertyData(current, &address, 0, nil, UInt32(MemoryLayout<Float32>.size), &level)
+        Self.set(Float32(value), of: current, Self.volumeAddress)
         // Moving the slider up while muted should be heard, as with the volume keys.
         if value > 0 { unmute(current) }
     }
@@ -66,12 +68,9 @@ final class AudioStore {
     }
 
     private func toggleMute(_ device: AudioDeviceID) -> Bool {
-        var address = Self.muteAddress
-        var isSettable = DarwinBoolean(false)
-        guard AudioObjectHasProperty(device, &address), AudioObjectIsPropertySettable(device, &address, &isSettable) == noErr, isSettable.boolValue,
-              let old = Self.value(of: device, address, initial: UInt32(0)) else { return false }
-        var isMuted = UInt32(old == 1 ? 0 : 1)
-        guard AudioObjectSetPropertyData(device, &address, 0, nil, UInt32(MemoryLayout<UInt32>.size), &isMuted) == noErr else { return false }
+        guard Self.canSet(Self.muteAddress, of: device),
+              let old = Self.value(of: device, Self.muteAddress, initial: UInt32(0)),
+              Self.set(UInt32(old == 1 ? 0 : 1), of: device, Self.muteAddress) else { return false }
         volume = Self.volume(of: device)
         return true
     }
@@ -82,11 +81,7 @@ final class AudioStore {
             return
         }
         if output.id != current { watch.choose(output.id) }
-        var device = output.id
-        var address = Self.address(kAudioHardwarePropertyDefaultOutputDevice)
-        AudioObjectSetPropertyData(
-            AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, UInt32(MemoryLayout<AudioDeviceID>.size), &device
-        )
+        Self.set(output.id, of: AudioObjectID(kAudioObjectSystemObject), Self.address(kAudioHardwarePropertyDefaultOutputDevice))
     }
 
     #if DEBUG
@@ -101,18 +96,28 @@ final class AudioStore {
 
     private func refresh() {
         let system = AudioObjectID(kAudioObjectSystemObject)
-        let devices: [AudioDeviceID] = Self.list(of: system, Self.address(kAudioHardwarePropertyDevices))
-        outputs = devices.compactMap(Self.output)
-        let before = (device: current, volume: volume)
-        current = Self.value(of: system, Self.address(kAudioHardwarePropertyDefaultOutputDevice), initial: AudioDeviceID(0))
-        watchVolume()
-        volume = current.flatMap(Self.volume)
-        // Another output has another volume, and that is no change. Neither is a value the hardware rounded.
-        if before.device == current, let old = before.volume, let volume, abs(volume - old) > 0.008 { onVolumeChange?() }
+        let found = Self.list(of: system, Self.address(kAudioHardwarePropertyDevices)).compactMap(Self.output)
+        if found != outputs { outputs = found }
+        let device = Self.value(of: system, Self.address(kAudioHardwarePropertyDefaultOutputDevice), initial: AudioDeviceID(0))
+        if device == current {
+            readVolume()
+        } else {
+            // Another output has another volume, and that is no change.
+            current = device
+            watchVolume()
+            volume = current.flatMap(Self.volume)
+        }
         if let output = outputs.first(where: { $0.id == current }),
            let notice = watch.notice(for: output.id, name: output.name, symbol: output.symbol, isBuiltIn: output.isBuiltIn) {
             onNotice?(notice)
         }
+    }
+
+    private func readVolume() {
+        let old = volume
+        volume = current.flatMap(Self.volume)
+        // A value the hardware rounded is no change either.
+        if let old, let volume, abs(volume - old) > 0.008 { onVolumeChange?() }
     }
 
     private func watchVolume() {
@@ -122,9 +127,9 @@ final class AudioStore {
             for base in [Self.volumeAddress, Self.muteAddress] {
                 var address = base
                 if isNew {
-                    AudioObjectAddPropertyListenerBlock(device, &address, .main, listener)
+                    AudioObjectAddPropertyListenerBlock(device, &address, .main, volumeListener)
                 } else {
-                    AudioObjectRemovePropertyListenerBlock(device, &address, .main, listener)
+                    AudioObjectRemovePropertyListenerBlock(device, &address, .main, volumeListener)
                 }
             }
         }
@@ -133,17 +138,11 @@ final class AudioStore {
 
     private func unmute(_ device: AudioDeviceID) {
         guard Self.value(of: device, Self.muteAddress, initial: UInt32(0)) == 1 else { return }
-        var address = Self.muteAddress
-        var isMuted = UInt32(0)
-        AudioObjectSetPropertyData(device, &address, 0, nil, UInt32(MemoryLayout<UInt32>.size), &isMuted)
+        Self.set(UInt32(0), of: device, Self.muteAddress)
     }
 
     private static func volume(of device: AudioDeviceID) -> Double? {
-        var address = volumeAddress
-        var isSettable = DarwinBoolean(false)
-        guard AudioObjectHasProperty(device, &address),
-              AudioObjectIsPropertySettable(device, &address, &isSettable) == noErr, isSettable.boolValue,
-              let level = value(of: device, address, initial: Float32(0)) else { return nil }
+        guard canSet(volumeAddress, of: device), let level = value(of: device, volumeAddress, initial: Float32(0)) else { return nil }
         return value(of: device, muteAddress, initial: UInt32(0)) == 1 ? 0 : Double(level)
     }
 
@@ -187,6 +186,20 @@ final class AudioStore {
         var value = initial
         var size = UInt32(MemoryLayout<Value>.size)
         return AudioObjectGetPropertyData(object, &address, 0, nil, &size, &value) == noErr ? value : nil
+    }
+
+    private static func canSet(_ address: AudioObjectPropertyAddress, of object: AudioObjectID) -> Bool {
+        var address = address
+        var isSettable = DarwinBoolean(false)
+        return AudioObjectHasProperty(object, &address)
+            && AudioObjectIsPropertySettable(object, &address, &isSettable) == noErr && isSettable.boolValue
+    }
+
+    @discardableResult
+    private static func set<Value: BitwiseCopyable>(_ value: Value, of object: AudioObjectID, _ address: AudioObjectPropertyAddress) -> Bool {
+        var address = address
+        var value = value
+        return AudioObjectSetPropertyData(object, &address, 0, nil, UInt32(MemoryLayout<Value>.size), &value) == noErr
     }
 
     private static func list(of object: AudioObjectID, _ address: AudioObjectPropertyAddress) -> [AudioObjectID] {

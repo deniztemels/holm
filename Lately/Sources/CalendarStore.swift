@@ -1,5 +1,5 @@
-import EventKit
 import AppKit
+import EventKit
 import IslandCore
 
 /// Reads the calendar once the user allowed it, and never asks on its own.
@@ -13,7 +13,7 @@ final class CalendarStore {
     }
     @ObservationIgnored var onChange: (([Activity]) -> Void)?
     @ObservationIgnored private let store = EKEventStore()
-    @ObservationIgnored private var tasks: [Task<Void, Never>] = []
+    private let refreshes = Schedule()
     @ObservationIgnored private let isLive: Bool
 
     /// Without `isLive` the real calendar is never touched. Pictures use that.
@@ -24,17 +24,9 @@ final class CalendarStore {
     func start() {
         guard isLive else { return }
         updateAccess()
-        refresh()
-        tasks.append(Task { [weak self] in
-            for await _ in NotificationCenter.default.notifications(named: .EKEventStoreChanged).map({ _ in () }) { self?.refresh() }
-        })
-        tasks.append(Task { [weak self] in
-            // Edits arrive as notifications. This only moves the window along.
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(1800), tolerance: .seconds(300), clock: .continuous)
-                self?.refresh()
-            }
-        })
+        NotificationCenter.default.listen(for: .EKEventStoreChanged) { [weak self] in self?.refresh() }
+        // Edits arrive as notifications. This only moves the window along.
+        refreshes.every(1800, tolerance: 300) { [weak self] in self?.refresh() }
     }
 
     /// Runs only after the user pressed Allow.

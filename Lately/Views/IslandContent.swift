@@ -86,7 +86,7 @@ private struct OnCoverPath: ViewModifier {
             // The edge comes closer under a click. The bubble stays where it is.
             .offset(x: cover.center.value * (motion.split.value == 0 ? motion.pressScale : 1) + besidePage, y: max(motion.gap.value, 0) + cover.top.value)
             .scaleEffect(motion.pressScale)
-            .opacity(cover.waitsForBubble ? min(max((motion.split.value - 60) / 30, 0), 1) : model.isOpen ? PageTransition.opacity(at: besidePage) : 1)
+            .opacity(cover.waitsForBubble ? ((motion.split.value - 60) / 30).clamped(to: 0...1) : model.isOpen ? PageTransition.opacity(at: besidePage) : 1)
     }
 
     /// The cover stands above all pages, but it belongs to the first one.

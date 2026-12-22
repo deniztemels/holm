@@ -33,6 +33,6 @@ public struct HomeList: Equatable, Sendable {
     public mutating func move(_ module: Module, to position: Int) {
         guard let index = shown.firstIndex(of: module) else { return }
         shown.remove(at: index)
-        shown.insert(module, at: min(max(position, 0), shown.count))
+        shown.insert(module, at: position.clamped(to: 0...shown.count))
     }
 }

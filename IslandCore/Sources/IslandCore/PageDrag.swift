@@ -37,7 +37,7 @@ public struct PageDrag: Equatable, Sendable {
     /// In points per second at the moment the fingers lift.
     public func velocity(at time: Double) -> Double {
         guard let lastTime, time - lastTime < Self.rest else { return 0 }
-        return min(max(speed, -4000), 4000)
+        return speed.clamped(to: -4000...4000)
     }
 
     public func turn(at time: Double) -> SwipeTracker.Turn? {
