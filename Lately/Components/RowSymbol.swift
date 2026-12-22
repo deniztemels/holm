@@ -9,6 +9,8 @@ struct RowSymbol: View {
 
     var body: some View {
         Image(systemName: symbol)
+            // A symbol of several layers stays black if it is first drawn inside of a blurred transition.
+            .symbolRenderingMode(.monochrome)
             .font(.system(size: size * 0.43, weight: .medium))
             .foregroundStyle(tint ?? .primary)
             .symbolEffect(.wiggle, options: .repeat(.periodic(delay: 1.2)), isActive: isCalling && !IslandMotion.reduceMotion)
