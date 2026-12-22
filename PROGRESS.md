@@ -17,7 +17,7 @@ Read this file and `git log` first when resuming.
 | 8 Sound, battery, system | done |
 | 9 Music | done |
 | 10 Panel, settings, first launch | done |
-| 11 Final check | in progress |
+| 11 Final check | done |
 
 ## Decisions
 
@@ -52,6 +52,7 @@ Read this file and `git log` first when resuming.
 - The settings window is a plain window. The first launch card counts as seen when it closes in any way.
 - Menu shortcuts are not localized, because a Turkish keyboard turned Command-comma into another letter.
 - Increase Contrast, Reduce Transparency and Reduce Motion were forced through debug options and looked at.
+- Final check on the release build: no warnings, 62 tests and the hook test pass, no sample data in the binary. Idle for 120 s: 0.14 s of processor time (0.12%), 78.5 MB resident, 19 MB footprint. With the music waveform moving: 0.08 s in 60 s.
 
 ## Not verified
 

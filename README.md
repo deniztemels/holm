@@ -11,7 +11,7 @@ The images show the real panel with sample data over a test backdrop.
 ## What it does
 
 - **Timer** with presets. It survives sleep and a relaunch.
-- **Next event** from Calendar, with a Join button for Zoom, Meet, Teams and Webex links.
+- **Next event** from Calendar, with a Join button for Zoom, Meet and Teams links.
 - **Shelf** for files. Drop them on the island and drag them out later or send them with AirDrop. It keeps references, never copies, and is empty after a relaunch.
 - **Claude Code** status: working, needs you, done. It needs a small hook, see [Integrations](Integrations/README.md).
 - **Music** from Spotify and Music, with controls. Music that already plays when Lately starts shows up with the next change.
