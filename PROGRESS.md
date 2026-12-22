@@ -136,3 +136,10 @@ Lately was in use while this was written, so the app itself was never started. V
 ### Found on the first real start
 
 - A relaunch lost the rounds of a pomodoro and kept only its timer. Setting the stored timer saved both before the rounds were read. The rounds are read first now, and this was tried with a store of its own.
+
+## Cards in Controls
+
+- Controls stands on cards: sound, battery and the Mac. Color there means charging or a problem.
+- A larger redesign was tried and taken back after a look at the real island. It had cards on every page, a light in the color of the cover, a timer ring that travels between the states and a dial for the timer. The pages felt boxed in and the ring dropped into place from above when a timer started. It is in the history of this branch.
+- One more thing stayed from it: the closed island is nearly all black with a thin light at its lower edge (`GlassFade`). Pages look as before.
+- The pictures in the README show Controls and the closed island before this.

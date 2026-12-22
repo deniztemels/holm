@@ -30,8 +30,8 @@ struct HomeView: View {
         case .music: PlayerSection(model: model)
         case .timer: TimerModule(store: model.timer)
         case .event: EventModule(store: model.calendar)
-        case .system: SystemRings(store: model.system)
-        case .sound: SoundControls(store: model.audio) { model.open(.controls) }
+        case .system: SystemCards(store: model.system)
+        case .sound: SoundCard(store: model.audio)
         case .shelf: ShelfModule(store: model.shelf) { model.open(.shelf) }
         }
     }

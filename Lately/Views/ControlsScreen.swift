@@ -1,3 +1,4 @@
+import IslandCore
 import SwiftUI
 
 /// Volume, output and the state of the Mac, without another tap in between.
@@ -5,68 +6,75 @@ struct ControlsScreen: View {
     var model: IslandModel
 
     var body: some View {
-        VStack(spacing: 18) {
-            SoundControls(store: model.audio)
-            SystemRings(store: model.system)
+        VStack(spacing: Card.spacing) {
+            SoundCard(store: model.audio)
+            SystemCards(store: model.system)
         }
+        .padding([.horizontal, .top], -Card.outset)
     }
 }
 
-/// The current output stands below the slider and opens into the list of all outputs.
-struct SoundControls: View {
+/// Where the sound plays, how loud, and where else it could go.
+struct SoundCard: View {
+    /// More than these no longer fit beside the name.
+    private static let shortcuts = 3
+
     var store: AudioStore
-    /// Where to choose an output. Without it the list opens in place.
-    var chooseElsewhere: (() -> Void)?
-    @State private var showsOutputs = false
+    @State private var showsAll = false
 
     var body: some View {
-        VStack(spacing: 10) {
-            VolumeSlider(store: store)
-            if showsOutputs {
-                VStack(spacing: 2) {
-                    ForEach(store.outputs) { output in
-                        let isSelected = output.id == store.current
-                        Button { choose(output) } label: {
-                            DetailRow(title: output.name, symbol: output.symbol, isSelected: isSelected)
+        let current = store.outputs.first { $0.id == store.current }
+        let others = store.outputs.filter { $0.id != store.current }
+
+        VStack(spacing: 12) {
+            HStack(spacing: 12) {
+                Image(systemName: current?.symbol ?? "speaker.wave.2.fill")
+                    .font(.system(size: 24, weight: .medium))
+                    .frame(width: 48, height: 48)
+                    .background(.white.opacity(0.1), in: .circle)
+                    .contentTransition(.symbolEffect(.replace))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(current?.name ?? "No output")
+                        .font(.islandTitle)
+                    Text(store.volume.map { $0 == 0 ? "Muted" : "Playing here" } ?? "Sets its own volume")
+                        .font(.islandDetail)
+                        .foregroundStyle(Color.islandSecondary)
+                }
+                .lineLimit(1)
+                .accessibilityElement(children: .combine)
+                Spacer(minLength: 0)
+                HStack(spacing: 8) {
+                    if others.count <= Self.shortcuts {
+                        ForEach(others) { output in
+                            CircleButton(title: output.name, symbol: output.symbol, size: 34) { store.select(output) }
                         }
-                        .buttonStyle(PressableButtonStyle())
-                        .keyboardReachable(in: .rect(cornerRadius: 24)) { choose(output) }
-                        .accessibilityAddTraits(isSelected ? .isSelected : [])
+                    } else {
+                        CircleButton(title: "Other outputs", symbol: "chevron.down", isOn: showsAll, size: 34) { showsAll.toggle() }
                     }
                 }
-                .transition(.blurReplace)
-            } else if let output = store.outputs.first(where: { $0.id == store.current }) {
-                Button(action: showOutputs) {
-                    HStack(spacing: 7) {
-                        Image(systemName: output.symbol)
-                        Text(output.name)
-                            .lineLimit(1)
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(Color.islandSecondary)
+            }
+            if showsAll, others.count > Self.shortcuts {
+                VStack(spacing: 2) {
+                    ForEach(others) { output in
+                        Button { choose(output) } label: { DetailRow(title: output.name, symbol: output.symbol) }
+                            .buttonStyle(PressableButtonStyle())
+                            .keyboardReachable(in: .rect(cornerRadius: 24)) { choose(output) }
                     }
-                    .font(.islandBody)
-                    .padding(.horizontal, 12)
-                    .frame(height: 30)
-                    .smoked(in: .capsule)
-                    .contentShape(.capsule)
                 }
-                .buttonStyle(PressableButtonStyle())
-                .keyboardReachable(in: .capsule, action: showOutputs)
-                .accessibilityLabel("Output: \(output.name)")
                 .transition(.blurReplace)
             }
+            VolumeSlider(store: store)
         }
-        .animation(IslandMotion.page, value: showsOutputs)
-    }
-
-    private func showOutputs() {
-        if let chooseElsewhere { chooseElsewhere() } else { showsOutputs = true }
+        .card()
+        .fixedSize(horizontal: false, vertical: true)
+        .animation(IslandMotion.page, value: showsAll)
+        .animation(IslandMotion.page, value: store.current)
     }
 
     private func choose(_ output: AudioOutput) {
         store.select(output)
-        showsOutputs = false
+        showsAll = false
     }
 }
 
@@ -75,14 +83,8 @@ struct VolumeSlider: View {
 
     var body: some View {
         let volume = Binding { store.volume ?? 0 } set: { store.setVolume($0) }
-        VStack(spacing: 4) {
-            LevelSlider(title: "Volume", symbol: store.volume == 0 ? "speaker.slash.fill" : "speaker.wave.3.fill", value: volume)
-                .disabled(store.volume == nil)
-            if store.volume == nil {
-                Text("This output sets its own volume.")
-                    .font(.islandDetail)
-                    .foregroundStyle(Color.islandSecondary)
-            }
-        }
+        LevelSlider(title: "Volume", low: "speaker.fill", high: "speaker.wave.3.fill", value: volume)
+            .disabled(store.volume == nil)
+            .opacity(store.volume == nil ? 0.4 : 1)
     }
 }
