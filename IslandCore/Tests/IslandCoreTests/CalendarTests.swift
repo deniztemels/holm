@@ -53,6 +53,12 @@ struct CalendarEventTests {
         #expect(CalendarEvent.activities(for: events).isEmpty)
     }
 
+    @Test func theNextEventMayAlreadyRun() {
+        let events = [event("later", in: 90), event("day", in: 1, isAllDay: true), event("running", in: -30), event("over", in: -90)]
+        #expect(CalendarEvent.next(in: events, now: now)?.id == "running")
+        #expect(CalendarEvent.next(in: [], now: now) == nil)
+    }
+
     @Test func theAgendaShowsWhatIsStillAheadOnThatDay() throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try #require(TimeZone(identifier: "Europe/Istanbul"))
