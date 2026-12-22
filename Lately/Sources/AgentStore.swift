@@ -7,7 +7,7 @@ final class AgentStore {
 
     var onChange: (([Activity]) -> Void)?
     private let folder: URL
-    private var source: (any DispatchSourceFileSystemObject)?
+    private var monitor: FolderMonitor?
     private var pendingRead: Task<Void, Never>?
 
     init(folder: URL = AgentStore.folder) {
@@ -21,13 +21,7 @@ final class AgentStore {
         )
         let descriptor = open(folder.path(percentEncoded: false), O_EVTONLY)
         guard descriptor >= 0 else { return }
-        let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: descriptor, eventMask: .write, queue: .main)
-        source.setEventHandler { [weak self] in
-            MainActor.assumeIsolated { self?.scheduleRead() }
-        }
-        source.setCancelHandler { close(descriptor) }
-        source.resume()
-        self.source = source
+        monitor = FolderMonitor(descriptor: descriptor) { [weak self] in self?.scheduleRead() }
         read()
     }
 

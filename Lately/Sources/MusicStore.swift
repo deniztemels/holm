@@ -51,7 +51,6 @@ final class MusicStore {
     /// The user turned the Automation permission down, so the buttons cannot work.
     private(set) var isBlocked = false
     @ObservationIgnored var onChange: (([Activity]) -> Void)?
-    @ObservationIgnored private var tasks: [Task<Void, Never>] = []
     @ObservationIgnored private var artworkTask: Task<Void, Never>?
     @ObservationIgnored private var isSending = false
     @ObservationIgnored private var isGoingBack = false
@@ -72,34 +71,28 @@ final class MusicStore {
             let messages = DistributedNotificationCenter.default()
                 .notifications(named: Notification.Name(player.notificationName))
                 .map { PlayerState(player: player, userInfo: $0.userInfo ?? [:]) }
-            tasks.append(Task { [weak self] in
+            Task { [weak self] in
                 for await update in messages {
                     guard let self else { return }
                     sources.report(from: player.rawValue, update, progress: progress, at: .now)
                     state = sources.current
                 }
-            })
+            }
         }
         let updates = system.updates()
-        tasks.append(Task { [weak self] in
+        Task { [weak self] in
             for await update in updates { self?.receive(update) }
-        })
+        }
         let workspace = NSWorkspace.shared.notificationCenter
-        tasks.append(Task { [weak self] in
-            for await _ in workspace.notifications(named: NSWorkspace.screensDidSleepNotification).map({ _ in () }) { self?.system.rest() }
-        })
-        tasks.append(Task { [weak self] in
-            for await _ in workspace.notifications(named: NSWorkspace.screensDidWakeNotification).map({ _ in () }) { self?.system.look() }
-        })
-        let quits = NSWorkspace.shared.notificationCenter
-            .notifications(named: NSWorkspace.didTerminateApplicationNotification)
+        workspace.listen(for: NSWorkspace.screensDidSleepNotification) { [weak self] in self?.system.rest() }
+        workspace.listen(for: NSWorkspace.screensDidWakeNotification) { [weak self] in self?.system.look() }
+        let quits = workspace.notifications(named: NSWorkspace.didTerminateApplicationNotification)
             .map { ($0.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier }
-        tasks.append(Task { [weak self] in
+        Task { [weak self] in
             for await identifier in quits {
-                guard let self else { return }
-                if let identifier { quit(identifier) }
+                if let identifier { self?.quit(identifier) }
             }
-        })
+        }
     }
 
     private func receive(_ update: SystemPlayback) {

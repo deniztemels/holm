@@ -24,7 +24,7 @@ struct ClipboardScreen: View {
                 .frame(maxWidth: .infinity, minHeight: 72)
                 switch store.state {
                 case .off: TextButton(title: "Turn On", isMain: true, color: .islandClipboard) { model.keepClipboard(true) }
-                case .blocked: BlockedRow(text: "macOS would ask for every copy", pane: "Privacy_Pasteboard")
+                case .blocked: BlockedRow(text: "macOS would ask for every copy", pane: .pasteboard)
                 case .on: EmptyView()
                 }
             }

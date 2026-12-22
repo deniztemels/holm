@@ -39,12 +39,9 @@ final class VolumeKeys {
     /// macOS says that the list changed, and is ready to answer a moment later.
     private func watchPermission() {
         watch?.cancel()
-        watch = Task { [weak self] in
-            let changes = DistributedNotificationCenter.default().notifications(named: .init("com.apple.accessibility.api"))
-            for await _ in changes.map({ _ in () }) {
-                try? await Task.sleep(for: .seconds(0.5))
-                self?.update()
-            }
+        watch = DistributedNotificationCenter.default().listen(for: .init("com.apple.accessibility.api")) { [weak self] in
+            try? await Task.sleep(for: .seconds(0.5))
+            self?.update()
         }
     }
 

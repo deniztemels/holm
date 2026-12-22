@@ -16,22 +16,15 @@ final class ClipboardStore {
 
     @ObservationIgnored private let board: NSPasteboard
     @ObservationIgnored private var seen = 0
-    @ObservationIgnored private var pollTask: Task<Void, Never>?
-    @ObservationIgnored private var copiedTask: Task<Void, Never>?
-    @ObservationIgnored private var screenTasks: [Task<Void, Never>] = []
+    private let looks = Schedule()
+    private let confirmation = Schedule()
 
     init(board: NSPasteboard = .general) {
         self.board = board
         let center = NSWorkspace.shared.notificationCenter
         // Nobody copies anything while the screen is dark.
-        screenTasks = [
-            Task { [weak self] in
-                for await _ in center.notifications(named: NSWorkspace.screensDidSleepNotification).map({ _ in () }) { self?.pollTask?.cancel() }
-            },
-            Task { [weak self] in
-                for await _ in center.notifications(named: NSWorkspace.screensDidWakeNotification).map({ _ in () }) { self?.poll() }
-            }
-        ]
+        center.listen(for: NSWorkspace.screensDidSleepNotification) { [weak self] in self?.looks.cancel() }
+        center.listen(for: NSWorkspace.screensDidWakeNotification) { [weak self] in self?.poll() }
     }
 
     /// At launch, if it was on. Only looks at the counter, so macOS has nothing to ask about.
@@ -59,7 +52,7 @@ final class ClipboardStore {
 
     func turnOff() {
         state = .off
-        pollTask?.cancel()
+        looks.cancel()
         removeAll()
     }
 
@@ -72,14 +65,8 @@ final class ClipboardStore {
 
     /// macOS has no message for a new copy. Asking for a counter costs a few microseconds.
     private func poll() {
-        pollTask?.cancel()
         guard state == .on else { return }
-        pollTask = Task { [weak self] in
-            while !Task.isCancelled {
-                self?.look()
-                try? await Task.sleep(for: .seconds(1), tolerance: .seconds(0.5))
-            }
-        }
+        looks.every(1, tolerance: 0.5) { [weak self] in self?.look() }
     }
 
     func look() {
@@ -111,12 +98,7 @@ final class ClipboardStore {
         seen = board.changeCount
         history.add(item)
         copied = item.id
-        copiedTask?.cancel()
-        copiedTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(1.4))
-            guard !Task.isCancelled else { return }
-            self?.copied = nil
-        }
+        confirmation.once(after: 1.4) { [weak self] in self?.copied = nil }
     }
 
     func remove(_ item: ClipboardItem) {
@@ -139,7 +121,7 @@ final class ClipboardStore {
         state = .on
         self.history = history
         self.previews = previews
-        pollTask?.cancel()
+        looks.cancel()
     }
     #endif
 }

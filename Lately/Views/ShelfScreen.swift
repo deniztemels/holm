@@ -68,7 +68,7 @@ private struct ScreenshotOffer: View {
 
     var body: some View {
         if model.screenshots.state == .blocked {
-            BlockedRow(text: "macOS keeps the folder closed", pane: "Privacy_FilesAndFolders")
+            BlockedRow(text: "macOS keeps the folder closed", pane: .filesAndFolders)
         } else {
             TextButton(title: "Add New Screenshots", isMain: true, color: .islandShelf) { model.collectScreenshots(true) }
                 .frame(maxWidth: .infinity)
@@ -79,7 +79,7 @@ private struct ScreenshotOffer: View {
 /// Leads to the place where the user can change the answer.
 struct BlockedRow: View {
     var text: String
-    var pane: String
+    var pane: SystemSettings.Pane
 
     var body: some View {
         HStack(spacing: 8) {
@@ -87,10 +87,7 @@ struct BlockedRow: View {
                 .font(.islandDetail)
                 .foregroundStyle(Color.islandSecondary)
             Spacer(minLength: 0)
-            TextButton(title: "Open Settings") {
-                guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)") else { return }
-                NSWorkspace.shared.open(url)
-            }
+            TextButton(title: "Open Settings") { SystemSettings.open(pane) }
         }
     }
 }

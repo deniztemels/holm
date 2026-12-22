@@ -24,8 +24,8 @@ final class SystemStore {
     @ObservationIgnored private var lastTicks: ProcessorTicks?
     @ObservationIgnored private var lastActivities: [Activity] = []
     @ObservationIgnored private var processorIsStrained = false
-    @ObservationIgnored private var pollTask: Task<Void, Never>?
-    @ObservationIgnored private var diskTask: Task<Void, Never>?
+    private let measurements = Schedule()
+    private let diskMeasurements = Schedule()
     @ObservationIgnored private let isLive: Bool
 
     init(isLive: Bool = true) {
@@ -53,23 +53,13 @@ final class SystemStore {
 
     private func poll() {
         guard isLive else { return }
-        pollTask?.cancel()
-        diskTask?.cancel()
         let isWatched = watchers > 0
         let interval = isWatched ? 2.0 : 30
-        pollTask = Task { [weak self] in
-            while !Task.isCancelled {
-                self?.measure()
-                try? await Task.sleep(for: .seconds(interval), tolerance: .seconds(interval / 5))
-            }
-        }
+        measurements.every(interval, tolerance: interval / 5) { [weak self] in self?.measure() }
         // A disk fills slowly, and macOS thinks for a while about what it could make room for.
         let diskInterval = isWatched ? 30.0 : 300
-        diskTask = Task { [weak self] in
-            while !Task.isCancelled {
-                if let disk = await Self.disk(), !Task.isCancelled { self?.show(disk) }
-                try? await Task.sleep(for: .seconds(diskInterval), tolerance: .seconds(diskInterval / 5))
-            }
+        diskMeasurements.every(diskInterval, tolerance: diskInterval / 5) { [weak self] in
+            if let disk = await Self.disk(), !Task.isCancelled { self?.show(disk) }
         }
     }
 
