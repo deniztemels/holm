@@ -1,3 +1,4 @@
+import AppKit
 import IslandCore
 import SwiftUI
 
@@ -16,6 +17,12 @@ final class IslandModel {
     /// Everything worth showing right now, most important first.
     private(set) var activities: [Activity] = []
     private(set) var announced: Activity?
+    /// The volume stands in the quick look while two fingers change it.
+    private(set) var showsLevel = false {
+        didSet { if showsLevel != oldValue { moveOutline() } }
+    }
+    /// Light around the island for a moment.
+    private(set) var glow: Glow?
     var notch: NotchGeometry? {
         didSet { if notch != oldValue { moveOutline() } }
     }
@@ -33,6 +40,14 @@ final class IslandModel {
 
     @ObservationIgnored let motion = FluidMotion(layout: .closed(isQuiet: true, notch: nil))
     @ObservationIgnored var onPhaseChange: (() -> Void)?
+    /// Sent away for a while from the menu. Something important brings the island back.
+    private(set) var isHidden = false {
+        didSet { if isHidden != oldValue { onHiddenChange?() } }
+    }
+    @ObservationIgnored var onHiddenChange: (() -> Void)?
+    /// The screen or the place among full-screen apps may be another one now.
+    @ObservationIgnored var onPlacementChange: (() -> Void)?
+    @ObservationIgnored private var hideTask: Task<Void, Never>?
     @ObservationIgnored var onOpenSettings: (() -> Void)?
     @ObservationIgnored private var hover = HoverMachine()
     @ObservationIgnored private var board = ActivityBoard()
@@ -46,6 +61,8 @@ final class IslandModel {
     @ObservationIgnored private var hoverTask: Task<Void, Never>?
     @ObservationIgnored private var clockTasks: [Task<Void, Never>] = []
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
+    @ObservationIgnored private var levelTask: Task<Void, Never>?
+    @ObservationIgnored private var glowTask: Task<Void, Never>?
 
     init(
         timer: TimerStore = TimerStore(), calendar: CalendarStore = CalendarStore(), agents: AgentStore = AgentStore(),
@@ -71,9 +88,16 @@ final class IslandModel {
         agents.onChange = { [weak self] in self?.publish($0, from: "agents") }
         agents.start()
         system.onChange = { [weak self] in self?.publish($0, from: "system") }
+        system.onNotice = { [weak self] in self?.notify($0) }
         system.start()
+        audio.onNotice = { [weak self] in self?.notify($0) }
         audio.start()
         music.onChange = { [weak self] in self?.publish($0, from: "music") }
+        music.onNewCover = { [weak self] color in
+            // Barely there, and never on top of a light that means something.
+            guard let self, preferences.shows(.music), showsCover, glow == nil else { return }
+            shine(Glow(color: Color(nsColor: color), strength: 0.35))
+        }
         music.start()
         refreshAfterClockChanges()
     }
@@ -123,7 +147,7 @@ final class IslandModel {
     var showsCover: Bool {
         switch phase {
         case .closed: activities.prefix(2).contains { $0.kind == .music }
-        case .announcement, .peek: focus?.kind == .music
+        case .announcement, .peek: focus?.kind == .music && !showsLevel
         case .receiving: false
         case .open: screen == .home && showsPlayer
         }
@@ -164,9 +188,15 @@ final class IslandModel {
         if ranked != activities {
             activities = ranked
         }
-        if let activity = limiter.next(in: ranked, at: now), !isOpen, phase != .peek {
-            announced = activity
-            updateHover { $0.announce(at: $1) }
+        if let activity = limiter.next(in: ranked, at: now) {
+            if activity.kind.isImportant { unhide() }
+            if activity.kind == .timerFinished, activity.hasJustBegun(at: now) { celebrateEnd(of: activity) }
+            if !isOpen, phase != .peek {
+                announced = activity
+                updateHover { $0.announce(at: $1) }
+                // A short notice may have been there already, and then the phase does not change.
+                onPlacementChange?()
+            }
         }
         moveOutline()
         refreshTask?.cancel()
@@ -176,6 +206,33 @@ final class IslandModel {
             try? await Task.sleep(for: .seconds(max(next.timeIntervalSinceNow, 0) + 0.05), clock: .continuous)
             guard !Task.isCancelled else { return }
             self?.refresh()
+        }
+    }
+
+    /// Shows what was connected, unless the island already has something to say.
+    func notify(_ notice: Activity) {
+        guard !isHidden, preferences.shows(ActivityGroup(notice.kind)) else { return }
+        guard phase == .closed || (phase == .announcement && announced?.kind.isNotice == true) else { return }
+        announced = notice
+        updateHover { $0.announce(at: $1, for: HoverMachine.noticeDuration) }
+        shine(Glow(color: notice.kind.tint, strength: 0.6))
+    }
+
+    /// The color says what comes next: green for a break, orange for focus.
+    private func celebrateEnd(of activity: Activity) {
+        shine(Glow(color: activity.action == .startBreak ? .islandBreak : .islandTimer, strength: 1, beats: 3))
+        if preferences.playsSound { playEndSound() }
+    }
+
+    func playEndSound() { NSSound(named: "Glass")?.play() }
+
+    func shine(_ glow: Glow) {
+        self.glow = glow
+        glowTask?.cancel()
+        glowTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(glow.duration + 0.2))
+            guard !Task.isCancelled else { return }
+            self?.glow = nil
         }
     }
 
@@ -195,6 +252,26 @@ final class IslandModel {
     private func applyPreferences() {
         hover.hoverAction = preferences.hoverAction
         refresh()
+        onPlacementChange?()
+    }
+
+    // MARK: Hiding
+
+    func hide() {
+        close()
+        isHidden = true
+        hideTask?.cancel()
+        hideTask = Task { [weak self] in
+            // The wall clock keeps counting while the Mac sleeps.
+            try? await Task.sleep(for: .seconds(3600), clock: .continuous)
+            guard !Task.isCancelled else { return }
+            self?.isHidden = false
+        }
+    }
+
+    func unhide() {
+        hideTask?.cancel()
+        isHidden = false
     }
 
     // MARK: Opening and closing
@@ -222,6 +299,9 @@ final class IslandModel {
     }
 
     func open(_ screen: IslandScreen) {
+        unhide()
+        // Going on from the introduction ends it as much as closing it does.
+        if isOpen, self.screen == .welcome, screen != .welcome { preferences.hasSeenWelcome = true }
         isTurningPage = isOpen
         movesForward = screen.rawValue > self.screen.rawValue
         self.screen = screen
@@ -234,7 +314,43 @@ final class IslandModel {
     func turnPage(_ turn: SwipeTracker.Turn) {
         let index = (pages.firstIndex(of: page) ?? 0) + (turn == .next ? 1 : -1)
         guard showsPages, pages.indices.contains(index) else { return }
+        Haptics.turn()
         open(pages[index])
+    }
+
+    // MARK: Two fingers on the closed island
+
+    func perform(_ event: ClosedGesture.Event) {
+        guard preferences.usesGestures, phase != .receiving, !isOpen else { return }
+        switch event {
+        case .skip(let turn):
+            guard preferences.shows(.music), music.canSkip else { return }
+            Haptics.turn()
+            music.skip(turn)
+        case .level(let points):
+            guard let old = audio.volume else { return }
+            let new = LevelGeometry.clamp(old + points / 260)
+            if LevelNotch.isCrossed(from: old, to: new) { Haptics.step() }
+            if new != old { audio.setVolume(new) }
+            showLevel()
+        }
+    }
+
+    private func showLevel() {
+        showsLevel = true
+        // Without a quick look there is no room for the volume, so the island makes some.
+        let opensForLevel = phase == .closed
+        if opensForLevel {
+            announced = nil
+            updateHover { $0.announce(at: $1, for: HoverMachine.noticeDuration) }
+        }
+        levelTask?.cancel()
+        levelTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1.2))
+            guard !Task.isCancelled, let self else { return }
+            showsLevel = false
+            if phase == .announcement, announced == nil { close() }
+        }
     }
 
     func close() {

@@ -14,6 +14,8 @@ extension Activity.Kind {
         case .agentRunning: "terminal.fill"
         case .agentFinished: "checkmark.circle.fill"
         case .music: "music.note"
+        case .powerConnected: "bolt.fill"
+        case .outputConnected: "headphones"
         }
     }
 
@@ -26,6 +28,8 @@ extension Activity.Kind {
         case .batteryCritical: .red
         case .systemStrained: .islandWarning
         case .music: .primary
+        case .powerConnected: .islandBreak
+        case .outputConnected: .islandSound
         }
     }
 
@@ -44,6 +48,8 @@ extension Activity.Kind {
         case .agentRunning: "Claude working"
         case .agentFinished: "Claude finished"
         case .music: "Music"
+        case .powerConnected: "Charger"
+        case .outputConnected: "Sound output"
         }
     }
 }

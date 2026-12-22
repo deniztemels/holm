@@ -1,6 +1,6 @@
 /// Kinds that the user turns on and off together.
 public enum ActivityGroup: String, CaseIterable, Codable, Sendable {
-    case agents, timer, calendar, system, music
+    case agents, timer, calendar, system, music, devices
 
     public init(_ kind: Activity.Kind) {
         self = switch kind {
@@ -9,6 +9,7 @@ public enum ActivityGroup: String, CaseIterable, Codable, Sendable {
         case .eventSoon: .calendar
         case .batteryCritical, .systemStrained: .system
         case .music: .music
+        case .powerConnected, .outputConnected: .devices
         }
     }
 

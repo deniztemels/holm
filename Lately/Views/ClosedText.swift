@@ -27,6 +27,8 @@ struct ClosedText: View {
         } else if let badge = activity.badge {
             Text(badge)
                 .monospacedDigit()
+                .contentTransition(IslandMotion.reduceMotion ? .identity : .numericText())
+                .animation(IslandMotion.reduceMotion ? nil : .snappy(duration: 0.3), value: badge)
                 .font(.islandBody)
                 .foregroundStyle(activity.kind.tint)
         }

@@ -25,9 +25,9 @@ struct PlayerSection: View {
                     .keyboardReachable(in: .rect(cornerRadius: 20), action: music.openPlayer)
                     .accessibilityLabel("Show \(music.playerName)")
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(state.title)
+                        ScrollingText(text: state.title)
                             .font(.islandHeadline)
-                        Text(state.artist.isEmpty ? music.playerName : state.artist)
+                        ScrollingText(text: state.artist.isEmpty ? music.playerName : state.artist)
                             .font(.system(size: 16, weight: .medium))
                             .foregroundStyle(Color.islandSecondary)
                     }
@@ -35,7 +35,6 @@ struct PlayerSection: View {
                     .id(state.title + state.artist)
                     .transition(.blurReplace)
                     .accessibilityElement(children: .combine)
-                    Spacer(minLength: 0)
                     WaveformView(isPlaying: state.isPlaying, color: music.tint)
                         .frame(width: 28, height: 18)
                 }
@@ -63,7 +62,8 @@ struct PlayerSection: View {
                 .overlay(alignment: .trailing) {
                     let output = model.audio.outputs.first { $0.id == model.audio.current }
                     GlyphButton(title: "Sound", symbol: output?.symbol ?? "speaker.wave.2.fill", glyph: 16, size: 36) { model.open(.controls) }
-                        .foregroundStyle(Color.islandSecondary)
+                        // A pale symbol disappears over a white window.
+                        .smoked(in: .circle)
                 }
             }
             .animation(IslandMotion.contentIn, value: state.title + state.artist)

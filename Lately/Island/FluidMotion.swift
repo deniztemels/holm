@@ -12,6 +12,8 @@ final class FluidMotion: NSObject {
     /// In hundredths, because a channel settles at a twentieth of a point.
     private(set) var split: SpringChannel
     private(set) var cover: CoverMotion
+    /// How far a finger pushes the closed island in. In hundredths like the split, and never part of the layout, which decides about clicks.
+    private(set) var press = SpringChannel(0)
 
     @ObservationIgnored private var destination: IslandLayout
     @ObservationIgnored private var closedWidth: Double
@@ -21,10 +23,12 @@ final class FluidMotion: NSObject {
     private static let lowHeight = 64.0
     private static let splitting = Spring(duration: 0.55, bounce: 0.32)
     @ObservationIgnored private var displayLink: CADisplayLink?
+    /// The screen whose refresh drives the springs.
+    @ObservationIgnored weak var screen: NSScreen?
     @ObservationIgnored private var lastTimestamp: Double?
 
     private static let channels: [ReferenceWritableKeyPath<FluidMotion, SpringChannel>] = [
-        \.width, \.height, \.gap, \.topRadius, \.cornerRadius, \.split
+        \.width, \.height, \.gap, \.topRadius, \.cornerRadius, \.split, \.press
     ]
 
     init(layout: IslandLayout) {
@@ -42,7 +46,7 @@ final class FluidMotion: NSObject {
 
     var shape: FluidIslandShape {
         FluidIslandShape(
-            width: width.value, height: height.value, gap: max(gap.value, 0),
+            width: width.value * (1 - 0.07 * press.value / 100), height: height.value * (1 - 0.1 * press.value / 100), gap: max(gap.value, 0),
             topRadius: topRadius.value, cornerRadius: cornerRadius.value, split: split.value / 100, bubbleCenter: bubbleCenter
         )
     }
@@ -52,6 +56,15 @@ final class FluidMotion: NSObject {
 
     /// Lower edge of the island, measured from the top of the screen.
     var bottom: Double { max(gap.value, 0) + height.value }
+
+    /// Scale of what lies in the closed island.
+    var pressScale: Double { 1 - 0.07 * press.value / 100 }
+
+    func setPressed(_ isPressed: Bool) {
+        guard !IslandMotion.reduceMotion else { return }
+        press.move(to: isPressed ? 100 : 0, spring: isPressed ? Spring(duration: 0.18, bounce: 0) : Spring(duration: 0.45, bounce: 0.45))
+        start()
+    }
 
     enum CoverMove {
         /// Visible before and after: one cover that grows or shrinks on its way.
@@ -82,6 +95,8 @@ final class FluidMotion: NSObject {
         }
         if layout.split > 0 { closedWidth = layout.width }
         destination = layout
+        // The view that was pressed may be gone before it can let go.
+        press.move(to: 0, spring: spring)
         height.move(to: layout.height, spring: spring)
         width.move(to: layout.width, spring: spring)
         gap.move(to: layout.gap, spring: spring)
@@ -96,7 +111,7 @@ final class FluidMotion: NSObject {
     }
 
     private func start() {
-        guard displayLink == nil, let screen = NSScreen.screens.first else { return }
+        guard displayLink == nil, let screen = screen ?? NSScreen.screens.first else { return }
         lastTimestamp = nil
         let link = screen.displayLink(target: self, selector: #selector(step))
         link.add(to: .main, forMode: .common)

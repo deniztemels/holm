@@ -14,6 +14,7 @@ final class MusicStore {
     private(set) var state: PlayerState? {
         didSet {
             guard state != oldValue else { return }
+            if state?.app != oldValue?.app { sourceIcon = state.flatMap { Self.icon(of: $0.app) } }
             onChange?(state?.activities ?? [])
             progress = TrackProgress.next(after: progress, from: oldValue, to: state, at: .now)
             guard let state else {
@@ -29,8 +30,19 @@ final class MusicStore {
     }
     /// Stays on the previous track until the next cover is there.
     private(set) var cover: Cover? {
-        didSet { if cover?.image !== oldValue?.image { tint = cover?.image?.accent } }
+        didSet {
+            if cover?.image !== oldValue?.image { tint = cover?.image?.accent }
+            // Once for every track, as soon as its picture is there. The first one is no change.
+            if let cover, let tint, cover.track != shownTrack {
+                if shownTrack != nil, state?.isPlaying == true { onNewCover?(tint) }
+                shownTrack = cover.track
+            }
+        }
     }
+    /// Icon of the app that plays.
+    private(set) var sourceIcon: NSImage?
+    @ObservationIgnored var onNewCover: ((NSColor) -> Void)?
+    @ObservationIgnored private var shownTrack: String?
     /// The main color of the cover, bright enough for a black island.
     private(set) var tint: NSColor?
     /// Unknown until the player has said it.
@@ -52,7 +64,7 @@ final class MusicStore {
         self.isLive = isLive
     }
 
-    /// Players only speak when something changes. Music that already plays shows up with the next change.
+    /// Players only speak when something changes. What already plays is known from macOS.
     func start() {
         guard isLive else { return }
         for player in MusicPlayer.allCases {
@@ -89,7 +101,7 @@ final class MusicStore {
             state = sources.current
         case .artwork(let title, let data):
             systemArtwork = (title, data)
-            if let state, state.player == nil, state.title == title { loadCover() }
+            if let state, state.title == title, state.player == nil || cover?.image == nil || cover?.track != trackName(state) { loadCover() }
         }
     }
 
@@ -128,6 +140,26 @@ final class MusicStore {
         }
     }
 
+    var canSkip: Bool { state.map { $0.isPlaying && $0.canSkip } ?? false }
+
+    /// From a swipe, which must never open a dialog. Without the permission macOS passes the command on.
+    func skip(_ turn: SwipeTracker.Turn) {
+        guard isLive, let state else { return }
+        let command: PlayerRemote.Command = turn == .next ? .next : .previous
+        guard let player = state.player else {
+            send(command)
+            return
+        }
+        Task {
+            if await PlayerRemote.permission(for: player) == .allowed {
+                send(command)
+            } else {
+                isGoingBack = turn == .previous
+                system.send(command, to: state.app)
+            }
+        }
+    }
+
     func seek(to position: Double) {
         guard progress != nil else { return }
         progress?.move(to: position, at: .now)
@@ -144,6 +176,10 @@ final class MusicStore {
         }
     }
 
+    private static func icon(of app: String) -> NSImage? {
+        NSWorkspace.shared.urlForApplication(withBundleIdentifier: app).map { NSWorkspace.shared.icon(forFile: $0.path(percentEncoded: false)) }
+    }
+
     func openPlayer() {
         guard isLive, let state else { return }
         NSRunningApplication.runningApplications(withBundleIdentifier: state.app).first?.activate()
@@ -158,14 +194,20 @@ final class MusicStore {
             return
         }
         artworkTask = Task { [weak self] in
-            let data = await PlayerRemote.artwork(of: player)
+            var data = await PlayerRemote.artwork(of: player)
             guard !Task.isCancelled, let self else { return }
+            // Without the permission macOS still has the picture, a moment after the title.
+            if data == nil, systemArtwork?.title != state.title { try? await Task.sleep(for: .seconds(2.5)) }
+            guard !Task.isCancelled else { return }
+            if data == nil, let systemArtwork, systemArtwork.title == state.title { data = systemArtwork.data }
             show(data, for: state)
         }
     }
 
+    private func trackName(_ state: PlayerState) -> String { "\(state.title)\n\(state.artist)" }
+
     private func show(_ artwork: Data?, for state: PlayerState) {
-        cover = Cover(track: "\(state.title)\n\(state.artist)", image: artwork.flatMap { NSImage(data: $0) }, isBackward: isGoingBack)
+        cover = Cover(track: trackName(state), image: artwork.flatMap { NSImage(data: $0) }, isBackward: isGoingBack)
         isGoingBack = false
     }
 

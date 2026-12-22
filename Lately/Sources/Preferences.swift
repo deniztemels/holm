@@ -3,6 +3,21 @@ import IslandCore
 
 @Observable
 final class Preferences {
+    enum FullScreen: String, CaseIterable { case never, important, always }
+
+    /// Stable identifier of the screen to use. Nothing means the one with the menu bar.
+    var screen: String? {
+        didSet {
+            defaults.set(screen, forKey: Key.screen)
+            onChange?()
+        }
+    }
+    var fullScreen: FullScreen {
+        didSet {
+            defaults.set(fullScreen.rawValue, forKey: Key.fullScreen)
+            onChange?()
+        }
+    }
     var hoverAction: HoverMachine.Action {
         didSet {
             defaults.set(hoverAction.rawValue, forKey: Key.hoverAction)
@@ -14,6 +29,14 @@ final class Preferences {
             defaults.set(hiddenGroups.map(\.rawValue).sorted(), forKey: Key.hiddenGroups)
             onChange?()
         }
+    }
+    /// Two fingers on the closed island change the track and the volume.
+    var usesGestures: Bool {
+        didSet { defaults.set(usesGestures, forKey: Key.usesGestures) }
+    }
+    /// A soft sound when a timer or a phase is over.
+    var playsSound: Bool {
+        didSet { defaults.set(playsSound, forKey: Key.playsSound) }
     }
     /// What the Now page shows.
     var home: HomeList {
@@ -28,6 +51,10 @@ final class Preferences {
     private enum Key {
         static let hoverAction = "hoverAction"
         static let hiddenGroups = "hiddenActivities"
+        static let screen = "screen"
+        static let fullScreen = "fullScreen"
+        static let usesGestures = "usesGestures"
+        static let playsSound = "playsSound"
         static let home = "nowPage"
         static let hasSeenWelcome = "hasSeenWelcome"
     }
@@ -37,6 +64,10 @@ final class Preferences {
         hoverAction = defaults.string(forKey: Key.hoverAction).flatMap(HoverMachine.Action.init) ?? .peek
         hiddenGroups = Set((defaults.stringArray(forKey: Key.hiddenGroups) ?? []).compactMap(ActivityGroup.init))
         home = defaults.stringArray(forKey: Key.home).map(HomeList.init(names:)) ?? .standard
+        screen = defaults.string(forKey: Key.screen)
+        fullScreen = defaults.string(forKey: Key.fullScreen).flatMap(FullScreen.init) ?? .never
+        usesGestures = defaults.object(forKey: Key.usesGestures) as? Bool ?? true
+        playsSound = defaults.bool(forKey: Key.playsSound)
         hasSeenWelcome = defaults.bool(forKey: Key.hasSeenWelcome)
     }
 

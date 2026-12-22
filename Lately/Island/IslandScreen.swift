@@ -37,6 +37,7 @@ extension Activity.Kind {
         case .batteryCritical, .systemStrained: .controls
         case .music: .home
         case .eventSoon: .calendar
+        case .powerConnected, .outputConnected: .controls
         case .agentWaiting, .agentRunning, .agentFinished: nil
         }
     }

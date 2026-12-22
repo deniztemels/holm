@@ -10,6 +10,7 @@ struct SettingsView: View {
             Section {
                 Toggle("Open Lately at login", isOn: Binding { loginItem.isOn } set: { loginItem.set($0) })
                 if let note = loginItem.note { SettingsNote(text: note) }
+                LabeledContent("Introduction") { Button("Show Again") { model.open(.welcome) } }
             }
             Section {
                 LabeledContent("Open the island") { ShortcutRecorder(store: model.shortcut) }
@@ -17,6 +18,7 @@ struct SettingsView: View {
                 Picker("When the pointer rests on it", selection: Bindable(model.preferences).hoverAction) {
                     ForEach(HoverMachine.Action.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
+                Toggle("Swipe on it to change track and volume", isOn: Bindable(model.preferences).usesGestures)
             } footer: {
                 Text("If another app uses the same shortcut, both may react to it.")
                     .foregroundStyle(.secondary)
@@ -33,11 +35,18 @@ struct SettingsView: View {
                 Text("Claude Code needs the hook from the Integrations folder.")
                     .foregroundStyle(.secondary)
             }
+            PlacementSection(preferences: model.preferences)
+            Section {
+                Toggle("Play a sound when a timer is over", isOn: Binding { model.preferences.playsSound } set: { isOn in
+                    model.preferences.playsSound = isOn
+                    if isOn { model.playEndSound() }
+                })
+            }
             PermissionSection(calendar: model.calendar)
         }
         .formStyle(.grouped)
-        .frame(width: 460)
-        .fixedSize(horizontal: false, vertical: true)
+        // Scrolls, because all of it is taller than a small screen.
+        .frame(width: 460, height: 700)
         .onAppear { loginItem.refresh() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             loginItem.refresh()
@@ -84,6 +93,7 @@ private extension ActivityGroup {
         case .calendar: "Next event"
         case .system: "Battery and system warnings"
         case .music: "Music"
+        case .devices: "Charger and headphones"
         }
     }
 
@@ -94,6 +104,7 @@ private extension ActivityGroup {
         case .calendar: "calendar"
         case .system: "gauge.with.dots.needle.67percent"
         case .music: "music.note"
+        case .devices: "bolt.fill"
         }
     }
 }

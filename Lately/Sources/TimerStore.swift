@@ -27,12 +27,11 @@ final class TimerStore {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        if let data = defaults.data(forKey: Self.key) {
-            timer = try? JSONDecoder().decode(CountdownTimer.self, from: data)
-        }
-        if timer != nil, let data = defaults.data(forKey: Self.pomodoroKey) {
-            pomodoro = try? JSONDecoder().decode(Pomodoro.self, from: data)
-        }
+        guard let data = defaults.data(forKey: Self.key),
+              let saved = try? JSONDecoder().decode(CountdownTimer.self, from: data) else { return }
+        // First, because setting the timer saves both, even here. The other way around the rounds are lost with every launch.
+        pomodoro = defaults.data(forKey: Self.pomodoroKey).flatMap { try? JSONDecoder().decode(Pomodoro.self, from: $0) }
+        timer = saved
     }
 
     var activities: [Activity] { timer?.activities(in: pomodoro) ?? [] }

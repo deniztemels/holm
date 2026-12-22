@@ -5,7 +5,14 @@ import IslandCore
 final class IslandPanel: NSPanel {
     var onCancel: (() -> Void)?
     var onSwipe: ((SwipeTracker.Turn) -> Void)?
+    var onClosedGesture: ((ClosedGesture.Event) -> Void)?
+    /// Asked when two fingers touch down. The answer holds until they lift, whatever opens or closes meanwhile.
+    var turnsPages: (() -> Bool)?
+    var onContextMenu: ((NSEvent) -> Void)?
+    var onPress: ((Bool) -> Void)?
     private var swipe = SwipeTracker()
+    private var closedGesture = ClosedGesture()
+    private var isTurningPages = true
 
     init(size: CGSize) {
         super.init(
@@ -25,18 +32,63 @@ final class IslandPanel: NSPanel {
         ignoresMouseEvents = true
         // Returning the keyboard reorders the panel, which must not fade it.
         animationBehavior = .none
-        // Leaving out .fullScreenAuxiliary keeps the island away from full-screen apps.
-        collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+        collectionBehavior = Self.usualBehavior
     }
 
-    /// Two fingers sideways turn the page wherever the pointer rests. The views still get the event for scrolling.
+    /// Leaving out .fullScreenAuxiliary keeps the island away from full-screen apps.
+    private static let usualBehavior: NSWindow.CollectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+
+    /// The user sent the island away for a while.
+    var isHiddenByUser = false {
+        didSet {
+            guard isHiddenByUser != oldValue else { return }
+            if isHiddenByUser { orderOut(nil) } else { orderFrontRegardless() }
+        }
+    }
+
+    var joinsFullScreen = false {
+        didSet {
+            guard joinsFullScreen != oldValue else { return }
+            collectionBehavior = joinsFullScreen ? Self.usualBehavior.union(.fullScreenAuxiliary) : Self.usualBehavior
+            guard !isHiddenByUser else { return }
+            // A window only enters or leaves the space of a full-screen app when it is ordered again.
+            if !joinsFullScreen { orderOut(nil) }
+            orderFrontRegardless()
+        }
+    }
+
+    /// Two fingers sideways turn the page of the open island wherever the pointer rests. The views still get the event for scrolling.
     override func sendEvent(_ event: NSEvent) {
         KeyboardUse.shared.note(event)
+        if event.type == .rightMouseDown || (event.type == .leftMouseDown && event.modifierFlags.contains(.control)) {
+            onContextMenu?(event)
+            return
+        }
+        if event.type == .leftMouseDown { onPress?(true) }
+        if event.type == .leftMouseUp { onPress?(false) }
         if event.type == .scrollWheel, event.momentumPhase.isEmpty {
-            if event.phase == .began { swipe.begin() }
-            if !event.phase.isEmpty, let turn = swipe.move(x: event.scrollingDeltaX, y: event.scrollingDeltaY) { onSwipe?(turn) }
+            if event.phase == .began {
+                isTurningPages = turnsPages?() ?? true
+                swipe.begin()
+                closedGesture.begin()
+            }
+            if !event.phase.isEmpty { follow(event) }
         }
         super.sendEvent(event)
+    }
+
+    /// A mouse wheel has no phase and stays out of this, because it turns too easily by accident.
+    private func follow(_ event: NSEvent) {
+        if isTurningPages {
+            if let turn = swipe.move(x: event.scrollingDeltaX, y: event.scrollingDeltaY) { onSwipe?(turn) }
+            return
+        }
+        switch closedGesture.move(x: event.scrollingDeltaX, y: event.scrollingDeltaY) {
+        // With natural scrolling the content follows the fingers; the volume should rise with them.
+        case .level(let points): onClosedGesture?(.level(event.isDirectionInvertedFromDevice ? -points : points))
+        case let event?: onClosedGesture?(event)
+        case nil: break
+        }
     }
 
     /// Command-W closes the island like any window.
@@ -59,7 +111,7 @@ final class IslandPanel: NSPanel {
         // The next visit starts without a focus ring.
         makeFirstResponder(nil)
         KeyboardUse.shared.end()
-        guard isKeyWindow else { return }
+        guard isKeyWindow, !isHiddenByUser else { return }
         orderOut(nil)
         orderFrontRegardless()
     }

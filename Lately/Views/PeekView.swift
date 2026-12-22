@@ -7,7 +7,10 @@ struct PeekView: View {
 
     var body: some View {
         Group {
-            if let activity = model.focus {
+            if model.showsLevel {
+                VolumePeek(store: model.audio)
+                    .transition(.blurReplace)
+            } else if let activity = model.focus {
                 HStack(spacing: 12) {
                     if activity.kind == .music {
                         // The cover itself travels above all states.
@@ -19,6 +22,8 @@ struct PeekView: View {
                             .padding(.trailing, 10)
                     } else if activity.kind.isCountdown, let timer = model.timer.timer {
                         TimerPeek(store: model.timer, timer: timer, activity: activity)
+                    } else if activity.kind.isNotice {
+                        NoticePeek(activity: activity)
                     } else {
                         ActivityRow(activity: activity, perform: model.perform)
                     }
@@ -43,9 +48,71 @@ struct PeekView: View {
         // The same distance on all sides keeps the round symbol concentric with the end of the island.
         .padding(.horizontal, 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .animation(IslandMotion.contentIn, value: model.showsLevel)
         .contentShape(.rect)
         .onTapGesture { model.open() }
         .accessibilityAction(named: "Open", { model.open() })
+    }
+}
+
+/// The volume while two fingers change it.
+private struct VolumePeek: View {
+    var store: AudioStore
+    @State private var width = 1.0
+
+    var body: some View {
+        let volume = store.volume ?? 0
+        HStack(spacing: 12) {
+            RowSymbol(symbol: volume == 0 ? "speaker.slash.fill" : "speaker.wave.2.fill", tint: .islandSound)
+            Capsule()
+                .fill(.controlFill(.hovered))
+                .overlay(alignment: .leading) {
+                    Capsule()
+                        .fill(Color.islandSound)
+                        .frame(width: LevelGeometry(length: width, thickness: 8).fillLength(for: volume))
+                }
+                .frame(height: 8)
+                .onGeometryChange(for: Double.self) { $0.size.width } action: { width = $0 }
+            Text(volume, format: .percent.precision(.fractionLength(0)))
+                .font(.islandTitle)
+                .monospacedDigit()
+                .frame(width: 46, alignment: .trailing)
+                .padding(.trailing, 8)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Volume")
+        .accessibilityValue(Text(volume, format: .percent.precision(.fractionLength(0))))
+    }
+}
+
+/// Something was connected. Nothing to press, only to see.
+private struct NoticePeek: View {
+    var activity: Activity
+    @State private var hasAppeared = false
+
+    var body: some View {
+        RowSymbol(symbol: activity.symbol ?? activity.kind.symbol, tint: activity.kind.tint)
+            .symbolEffect(.bounce, options: .speed(0.8), value: hasAppeared)
+            .onAppear { hasAppeared = !IslandMotion.reduceMotion }
+        VStack(alignment: .leading, spacing: 1) {
+            Text(activity.title)
+                .font(.islandTitle)
+            if !activity.detail.isEmpty {
+                Text(activity.detail)
+                    .font(.islandDetail)
+                    .foregroundStyle(Color.islandSecondary)
+            }
+        }
+        .lineLimit(1)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        if let badge = activity.badge {
+            Text(badge)
+                .font(.system(size: 26, weight: .medium, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(activity.kind.tint)
+                .padding(.trailing, 8)
+        }
     }
 }
 

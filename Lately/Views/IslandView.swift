@@ -5,6 +5,7 @@ struct IslandView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
+            IslandGlow(motion: model.motion, glow: model.glow)
             IslandGlass(
                 motion: model.motion, isSolid: model.notch != nil && model.phase == .closed,
                 topInset: model.layout.topInset

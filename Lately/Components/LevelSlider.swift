@@ -55,6 +55,7 @@ struct LevelSlider: View {
     /// Only the press is animated. After that the fill sticks to the pointer.
     private func drag(to position: Double) {
         let target = geometry.value(at: position)
+        if isDragging, LevelNotch.isCrossed(from: value, to: target) { Haptics.step() }
         if isDragging {
             value = target
         } else {

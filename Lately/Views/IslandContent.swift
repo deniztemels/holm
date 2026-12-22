@@ -40,6 +40,7 @@ struct IslandContent: View {
             if model.showsCover {
                 // One view for all sizes. It grows from the closed island into the player instead of being replaced.
                 FlippingCover(cover: model.music.cover)
+                    .overlay(alignment: .bottomTrailing) { SourceBadge(icon: model.phase == .open ? model.music.sourceIcon : nil) }
                     .modifier(OnCoverPath(cover: model.motion.cover, motion: model.motion))
                     .allowsHitTesting(false)
                     .id(ObjectIdentifier(model.motion.cover))
@@ -64,7 +65,7 @@ private struct InsideLayout: ViewModifier {
             .readableOnGlass()
             .frame(width: layout.width, height: height.map { CGFloat($0) })
             // Grows and shrinks with the outline, so the moving edge never cuts through it.
-            .scaleEffect(min(motion.width.value / layout.width, 1), anchor: .top)
+            .scaleEffect(min(motion.width.value / layout.width, 1) * motion.pressScale, anchor: .top)
             .padding(.top, layout.gap + layout.topInset)
     }
 }
@@ -84,8 +85,30 @@ private struct OnCoverPath: ViewModifier {
     func body(content: Content) -> some View {
         content
             .frame(width: cover.size.value, height: cover.size.value)
-            .offset(x: cover.center.value, y: max(motion.gap.value, 0) + cover.top.value)
+            // The edge comes closer under a click. The bubble stays where it is.
+            .offset(x: cover.center.value * (motion.split.value == 0 ? motion.pressScale : 1), y: max(motion.gap.value, 0) + cover.top.value)
+            .scaleEffect(motion.pressScale)
             .opacity(cover.waitsForBubble ? min(max((motion.split.value - 60) / 30, 0), 1) : 1)
+    }
+}
+
+/// The app that plays, on the corner of the cover. Stands beside the flipping card, so it does not turn with it.
+private struct SourceBadge: View {
+    var icon: NSImage?
+
+    var body: some View {
+        ZStack {
+            if let icon {
+                Image(nsImage: icon)
+                    .resizable()
+                    .frame(width: 28, height: 28)
+                    .shadow(color: .black.opacity(0.5), radius: 3, y: 1)
+                    .transition(.scale(0.4).combined(with: .opacity))
+            }
+        }
+        .offset(x: 7, y: 7)
+        .animation(IslandMotion.contentIn, value: icon)
+        .accessibilityHidden(true)
     }
 }
 
