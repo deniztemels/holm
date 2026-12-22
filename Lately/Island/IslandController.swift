@@ -172,7 +172,7 @@ final class IslandController {
         CGRect(x: panel.frame.midX - 200, y: panel.frame.maxY - 90, width: 400, height: 91)
     }
 
-    /// Only the type is looked at. The content is read after a drop.
+    /// Only the type is looked at, and only once something is on its way. The content is read after a drop.
     private var isDraggingFiles: Bool {
         let board = Self.dragPasteboard
         return dragWatcher.isDraggingFiles(changeCount: board.changeCount, hasFiles: board.types?.contains(.fileURL) ?? false)
@@ -201,8 +201,9 @@ final class IslandController {
     }
 
     /// The island as it will rest, without its bubble.
-    private var outline: CGRect {
-        let layout = model.layout
+    private var outline: CGRect { outline(of: model.layout) }
+
+    private func outline(of layout: IslandLayout) -> CGRect {
         let width = layout.target.width
         let height = layout.gap + layout.target.height
         // The pointer can rest on the very top row of the screen.
@@ -216,19 +217,23 @@ final class IslandController {
             model.movePointer(to: .outside)
             return
         }
+        // Runs with every movement of the pointer, so everything is asked for once.
         let layout = model.layout
-        let shape = outline
-        if model.phase == .closed || !model.pointsAtSecond { bubble = .null }
+        let shape = outline(of: layout)
+        let pointer = pointer
+        let isClosed = model.phase == .closed
+        if isClosed || !model.pointsAtSecond { bubble = .null }
         if layout.split > 0 {
             let center = panel.frame.midX + IslandLayout.bubbleCenter(width: layout.width, split: layout.split)
             let reach = IslandLayout.bubbleWidth / 2 + 4
             bubble = CGRect(x: center - reach, y: shape.minY, width: reach * 2, height: shape.height)
         }
-        if model.phase == .closed { model.pointsAtSecond = NSMouseInRect(pointer, bubble, false) }
-        let position: HoverMachine.Pointer = if NSMouseInRect(pointer, shape, false) || (model.phase == .closed && NSMouseInRect(pointer, bubble, false)) {
+        let isOnBubble = NSMouseInRect(pointer, bubble, false)
+        if isClosed { model.pointsAtSecond = isOnBubble }
+        let position: HoverMachine.Pointer = if NSMouseInRect(pointer, shape, false) || (isClosed && isOnBubble) {
             .over
         } else if NSMouseInRect(pointer, shape.insetBy(dx: -Self.exitMargin, dy: -Self.exitMargin), false)
-            || (model.phase == .peek && NSMouseInRect(pointer, bubble, false)) {
+            || (model.phase == .peek && isOnBubble) {
             .near
         } else {
             .outside

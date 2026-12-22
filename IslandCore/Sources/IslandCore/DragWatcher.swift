@@ -9,8 +9,9 @@ public struct DragWatcher: Equatable, Sendable {
 
     public mutating func mouseReleased(changeCount: Int) { countAtPress = changeCount }
 
-    public func isDraggingFiles(changeCount: Int, hasFiles: Bool) -> Bool {
+    /// Asks for the files last, because every drag of a window or a selection comes through here.
+    public func isDraggingFiles(changeCount: Int, hasFiles: @autoclosure () -> Bool) -> Bool {
         guard let countAtPress else { return false }
-        return changeCount != countAtPress && hasFiles
+        return changeCount != countAtPress && hasFiles()
     }
 }

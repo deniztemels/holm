@@ -537,8 +537,11 @@ final class IslandModel {
     }
 
     private func updateHover(_ change: (inout HoverMachine, Double) -> Void) {
+        let before = hover
         change(&hover, ProcessInfo.processInfo.systemUptime)
-        scheduleTick()
+        // Most movements of the pointer end here.
+        guard hover != before else { return }
+        if hover.nextDeadline != before.nextDeadline { scheduleTick() }
         guard hover.phase != phase else { return }
         if isOpen, screen == .welcome { preferences.hasSeenWelcome = true }
         if hover.phase == .open, hover.closesOnExit {
