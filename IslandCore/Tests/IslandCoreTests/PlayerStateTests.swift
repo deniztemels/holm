@@ -25,10 +25,10 @@ struct PlayerStateTests {
         let spotify = PlayerState(player: .spotify, title: "A", artist: "", isPlaying: true)
         let paused = PlayerState(player: .music, title: "B", artist: "", isPlaying: false)
         let playing = PlayerState(player: .music, title: "B", artist: "", isPlaying: true)
-        #expect(PlayerState.next(after: spotify, player: .music, update: paused) == spotify)
-        #expect(PlayerState.next(after: spotify, player: .music, update: nil) == spotify)
-        #expect(PlayerState.next(after: spotify, player: .music, update: playing) == playing)
-        #expect(PlayerState.next(after: spotify, player: .spotify, update: nil) == nil)
-        #expect(PlayerState.next(after: nil, player: .music, update: paused) == paused)
+        #expect(PlayerState.next(after: spotify, app: MusicPlayer.music.rawValue, update: paused) == spotify)
+        #expect(PlayerState.next(after: spotify, app: MusicPlayer.music.rawValue, update: nil) == spotify)
+        #expect(PlayerState.next(after: spotify, app: MusicPlayer.music.rawValue, update: playing) == playing)
+        #expect(PlayerState.next(after: spotify, app: MusicPlayer.spotify.rawValue, update: nil) == nil)
+        #expect(PlayerState.next(after: nil, app: MusicPlayer.music.rawValue, update: paused) == paused)
     }
 }

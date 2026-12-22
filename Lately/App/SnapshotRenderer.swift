@@ -45,7 +45,7 @@ enum SnapshotRenderer {
                 model.timer.stop()
                 for scene in scenes {
                     controller.simulatedPointer = SnapshotScene.away
-                    model.music.show(nil)
+                    if !isLive { model.music.show(nil) }
                     model.calendar.show([], access: .notAsked)
                     model.shortcut.show(nil)
                     if model.isOpen {

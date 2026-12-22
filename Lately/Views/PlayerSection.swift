@@ -21,13 +21,13 @@ struct PlayerSection: View {
                     .onGeometryChange(for: Double.self) { $0.frame(in: .named(OpenView.space)).minY } action: { top in
                         Task { model.coverMoved(to: top) }
                     }
-                    .help("Show \(state.player.name)")
+                    .help("Show \(music.playerName)")
                     .keyboardReachable(in: .rect(cornerRadius: 20), action: music.openPlayer)
-                    .accessibilityLabel("Show \(state.player.name)")
+                    .accessibilityLabel("Show \(music.playerName)")
                     VStack(alignment: .leading, spacing: 2) {
                         Text(state.title)
                             .font(.islandHeadline)
-                        Text(state.artist)
+                        Text(state.artist.isEmpty ? music.playerName : state.artist)
                             .font(.system(size: 16, weight: .medium))
                             .foregroundStyle(Color.islandSecondary)
                     }
@@ -39,7 +39,7 @@ struct PlayerSection: View {
                     WaveformView(isPlaying: state.isPlaying, color: music.tint)
                         .frame(width: 28, height: 18)
                 }
-                if music.isBlocked {
+                if music.isBlocked, state.player != nil {
                     Text("To control music, allow Lately in System Settings › Privacy & Security › Automation.")
                         .font(.islandDetail)
                         .foregroundStyle(Color.islandSecondary)
@@ -48,13 +48,16 @@ struct PlayerSection: View {
                 }
                 if let progress = music.progress {
                     TrackBar(progress: progress, seek: music.seek)
+                        .allowsHitTesting(state.canSeek)
                 }
                 HStack(spacing: 34) {
                     GlyphButton(title: "Previous", symbol: "backward.fill", glyph: 25, size: 48) { music.send(.previous) }
+                        .modifier(Unavailable(isActive: !state.canSkip))
                     GlyphButton(title: state.isPlaying ? "Pause" : "Play", symbol: state.isPlaying ? "pause.fill" : "play.fill", glyph: 34, size: 56) {
                         music.send(.toggle)
                     }
                     GlyphButton(title: "Next", symbol: "forward.fill", glyph: 25, size: 48) { music.send(.next) }
+                        .modifier(Unavailable(isActive: !state.canSkip))
                 }
                 .frame(maxWidth: .infinity)
                 .overlay(alignment: .trailing) {
@@ -65,5 +68,16 @@ struct PlayerSection: View {
             }
             .animation(IslandMotion.contentIn, value: state.title + state.artist)
         }
+    }
+}
+
+/// Most videos have nothing before or after them.
+private struct Unavailable: ViewModifier {
+    var isActive: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .disabled(isActive)
+            .opacity(isActive ? 0.35 : 1)
     }
 }

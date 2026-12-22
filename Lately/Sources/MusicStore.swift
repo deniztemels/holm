@@ -43,6 +43,10 @@ final class MusicStore {
     @ObservationIgnored private var isSending = false
     @ObservationIgnored private var isGoingBack = false
     @ObservationIgnored private let isLive: Bool
+    @ObservationIgnored private let system = SystemPlayer()
+    /// The app macOS named last, and its picture. Kept while another player is on screen.
+    @ObservationIgnored private var systemApp: String?
+    @ObservationIgnored private var systemArtwork: (title: String, data: Data?)?
 
     init(isLive: Bool = true) {
         self.isLive = isLive
@@ -58,30 +62,63 @@ final class MusicStore {
             tasks.append(Task { [weak self] in
                 for await update in messages {
                     guard let self else { return }
-                    state = PlayerState.next(after: state, player: player, update: update)
+                    state = PlayerState.next(after: state, app: player.rawValue, update: update)
                 }
             })
         }
+        let updates = system.updates()
+        tasks.append(Task { [weak self] in
+            for await update in updates { self?.receive(update) }
+        })
         let quits = NSWorkspace.shared.notificationCenter
             .notifications(named: NSWorkspace.didTerminateApplicationNotification)
             .map { ($0.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier }
         tasks.append(Task { [weak self] in
-            for await identifier in quits where identifier == self?.state?.player.rawValue && identifier != nil {
+            for await identifier in quits where identifier == self?.state?.app && identifier != nil {
                 self?.state = nil
             }
         })
     }
 
-    /// Only called from a button. The first call makes macOS ask for permission.
+    private func receive(_ update: SystemPlayback) {
+        switch update {
+        case .playing(let playing):
+            // Spotify and Music report for themselves.
+            let playing = playing?.player == nil ? playing : nil
+            if let systemApp, systemApp != playing?.app {
+                state = PlayerState.next(after: state, app: systemApp, update: nil)
+            }
+            systemApp = playing?.app
+            if let playing { state = PlayerState.next(after: state, app: playing.app, update: playing) }
+        case .artwork(let title, let data):
+            systemArtwork = (title, data)
+            if state?.app == systemApp, state?.title == title { loadCover() }
+        }
+    }
+
+    /// What to call the app that plays.
+    var playerName: String {
+        guard let state else { return "" }
+        return state.player?.name
+            ?? NSRunningApplication.runningApplications(withBundleIdentifier: state.app).first?.localizedName
+            ?? "Player"
+    }
+
+    /// Only called from a button. For Spotify and Music the first call makes macOS ask for permission.
     func send(_ command: PlayerRemote.Command) {
-        guard isLive, !isSending, let player = state?.player else { return }
+        guard isLive, !isSending, let state else { return }
+        guard let player = state.player else {
+            isGoingBack = command == .previous
+            system.send(command, to: state.app)
+            return
+        }
         isSending = true
         isGoingBack = command == .previous
         Task {
             let failure = await PlayerRemote.send(command, to: player)
             isSending = false
             isBlocked = failure == .notAllowed
-            if failure == .notRunning { state = nil }
+            if failure == .notRunning { self.state = nil }
             guard failure == nil else { return }
             // The first answer may only now come with the permission to read more.
             if cover?.image == nil { loadCover() }
@@ -97,28 +134,37 @@ final class MusicStore {
 
     /// Someone may have moved the position in the player itself, which not every player announces.
     func readPosition() {
-        guard isLive, let state else { return }
+        guard isLive, let state, let player = state.player else { return }
         Task {
-            guard let position = await PlayerRemote.position(of: state.player), let duration = state.duration,
+            guard let position = await PlayerRemote.position(of: player), let duration = state.duration,
                   let current = self.state, current.isSameTrack(as: state) else { return }
             progress = TrackProgress(position: position, duration: duration, isPlaying: current.isPlaying, at: .now)
         }
     }
 
     func openPlayer() {
-        guard isLive, let player = state?.player else { return }
-        NSRunningApplication.runningApplications(withBundleIdentifier: player.rawValue).first?.activate()
+        guard isLive, let state else { return }
+        NSRunningApplication.runningApplications(withBundleIdentifier: state.app).first?.activate()
     }
 
     private func loadCover() {
         artworkTask?.cancel()
         guard isLive, let state else { return }
-        artworkTask = Task { [weak self] in
-            let data = await PlayerRemote.artwork(of: state.player)
-            guard !Task.isCancelled, let self else { return }
-            cover = Cover(track: "\(state.title)\n\(state.artist)", image: data.flatMap { NSImage(data: $0) }, isBackward: isGoingBack)
-            isGoingBack = false
+        guard let player = state.player else {
+            // The picture follows in a message of its own.
+            if let systemArtwork, systemArtwork.title == state.title { show(systemArtwork.data, for: state) }
+            return
         }
+        artworkTask = Task { [weak self] in
+            let data = await PlayerRemote.artwork(of: player)
+            guard !Task.isCancelled, let self else { return }
+            show(data, for: state)
+        }
+    }
+
+    private func show(_ artwork: Data?, for state: PlayerState) {
+        cover = Cover(track: "\(state.title)\n\(state.artist)", image: artwork.flatMap { NSImage(data: $0) }, isBackward: isGoingBack)
+        isGoingBack = false
     }
 
     #if DEBUG
