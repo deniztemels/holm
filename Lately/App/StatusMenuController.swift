@@ -1,6 +1,5 @@
 import AppKit
 
-/// Menu bar item used to trigger every island state while the app runs on mock data.
 final class StatusMenuController: NSObject {
     private let model: IslandModel
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -17,33 +16,39 @@ final class StatusMenuController: NSObject {
 
     private func makeMenu() -> NSMenu {
         let menu = NSMenu()
-        let demo = NSMenuItem(title: "Play Demo", action: #selector(playDemo), keyEquivalent: "d")
-        demo.target = self
-        menu.addItem(demo)
-        menu.addItem(.separator())
-        for event in IslandEvent.allCases {
-            let item = NSMenuItem(title: event.menuTitle, action: #selector(showEvent), keyEquivalent: "")
-            item.target = self
-            item.representedObject = event.rawValue
-            menu.addItem(item)
+        add("Open Lately", #selector(openIsland), to: menu)
+        add("System Status", #selector(openSystem), to: menu)
+        #if DEBUG
+        let demo = NSMenu()
+        // The menu works on the real model, which must keep its timer, shelf and settings.
+        for scene in SnapshotScene.all where scene.setUp == nil && scene.droppedFiles.isEmpty {
+            add(scene.name, #selector(showScene), to: demo).representedObject = scene.name
         }
+        menu.addItem(withTitle: "Demo", action: nil, keyEquivalent: "").submenu = demo
+        #endif
         menu.addItem(.separator())
-        menu.addItem(
-            withTitle: "Quit Lately",
-            action: #selector(NSApplication.terminate(_:)),
-            keyEquivalent: "q"
-        )
+        add("Settings…", #selector(openSettings), key: ",", to: menu).allowsAutomaticKeyEquivalentLocalization = false
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Quit Lately", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         return menu
     }
 
-    @objc private func playDemo() {
-        model.playDemo()
+    @discardableResult
+    private func add(_ title: String, _ action: Selector, key: String = "", to menu: NSMenu) -> NSMenuItem {
+        let item = menu.addItem(withTitle: title, action: action, keyEquivalent: key)
+        item.target = self
+        return item
     }
 
-    @objc private func showEvent(_ sender: NSMenuItem) {
-        guard let rawValue = sender.representedObject as? String,
-              let event = IslandEvent(rawValue: rawValue) else { return }
-        model.collapse()
-        model.present(event)
+    @objc private func openIsland() { model.open() }
+
+    @objc private func openSettings() { model.openSettings() }
+
+    @objc private func openSystem() { model.open(.system) }
+
+    #if DEBUG
+    @objc private func showScene(_ sender: NSMenuItem) {
+        SnapshotScene.all.first { $0.name == sender.representedObject as? String }?.prepare(model)
     }
+    #endif
 }

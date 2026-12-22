@@ -1,0 +1,86 @@
+import Foundation
+
+/// A timer that stores when it ends instead of counting, so sleep and relaunch cannot make it drift.
+public struct CountdownTimer: Codable, Equatable, Sendable {
+    public enum State: Codable, Equatable, Sendable {
+        case running(until: Date)
+        case paused(remaining: TimeInterval)
+    }
+
+    public static let allowedMinutes = 1...180
+
+    public private(set) var duration: TimeInterval
+    public private(set) var state: State
+
+    public init(minutes: Int, startingAt now: Date) {
+        let minutes = min(max(minutes, Self.allowedMinutes.lowerBound), Self.allowedMinutes.upperBound)
+        duration = Double(minutes) * 60
+        state = .running(until: now + duration)
+    }
+
+    public func remaining(at now: Date) -> TimeInterval {
+        switch state {
+        case .running(let end): max(end.timeIntervalSince(now), 0)
+        case .paused(let remaining): remaining
+        }
+    }
+
+    public func isFinished(at now: Date) -> Bool { remaining(at: now) <= 0 }
+
+    public var isPaused: Bool {
+        if case .paused = state { true } else { false }
+    }
+
+    public mutating func pause(at now: Date) {
+        guard !isPaused, !isFinished(at: now) else { return }
+        state = .paused(remaining: remaining(at: now))
+    }
+
+    public mutating func resume(at now: Date) {
+        guard case .paused(let remaining) = state else { return }
+        state = .running(until: now + remaining)
+    }
+
+    /// A finished timer starts again with only the added time.
+    public mutating func extend(byMinutes minutes: Int, at now: Date) {
+        let extra = Double(minutes) * 60
+        if isFinished(at: now) {
+            duration = extra
+            state = .running(until: now + extra)
+            return
+        }
+        duration += extra
+        switch state {
+        case .running(let end): state = .running(until: end + extra)
+        case .paused(let remaining): state = .paused(remaining: remaining + extra)
+        }
+    }
+
+    /// Publishes the countdown and its end together. The board switches between them when the time comes.
+    public func activities() -> [Activity] {
+        let minutes = Int((duration / 60).rounded())
+        let title = "\(minutes) min timer"
+        switch state {
+        case .running(let end):
+            return [
+                Activity(
+                    id: "timer", kind: .timerRunning, title: title,
+                    start: end - duration, end: end, deadline: end, action: .pauseTimer
+                ),
+                Activity(
+                    // The end is part of the identifier, so every finished timer is announced.
+                    id: "timer-finished-\(end.timeIntervalSinceReferenceDate)", kind: .timerFinished,
+                    title: "Time is up", detail: title, start: end, end: end + 3600, action: .stopTimer
+                )
+            ]
+        case .paused(let remaining):
+            let left = Int((remaining / 60).rounded(.up))
+            return [
+                Activity(
+                    id: "timer", kind: .timerRunning, title: title, detail: "Paused, \(left) min left",
+                    badge: "\(left)m", action: .resumeTimer
+                )
+            ]
+        }
+    }
+}

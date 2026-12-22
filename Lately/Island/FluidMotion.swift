@@ -48,7 +48,9 @@ final class FluidMotion: NSObject {
         destination = layout
         height.move(to: layout.height, spring: isGrowing ? Spring(duration: 0.46, bounce: 0.26) : Spring(duration: 0.44, bounce: 0.12))
         width.move(to: layout.width, spring: isGrowing ? Spring(duration: 0.56, bounce: 0.2) : Spring(duration: 0.4, bounce: 0.08))
-        topWidth.move(to: layout.topWidth, spring: isGrowing ? Spring(duration: 0.95, bounce: 0) : Spring(duration: 0.24, bounce: 0))
+        // The neck belongs to the big drop. On a short way it would only look like a dent.
+        let neck = layout.height > 80 ? 0.95 : 0.5
+        topWidth.move(to: layout.topWidth, spring: isGrowing ? Spring(duration: neck, bounce: 0) : Spring(duration: 0.24, bounce: 0))
         cornerRadius.move(to: layout.cornerRadius, spring: Spring(duration: 0.45, bounce: 0))
         if IslandMotion.reduceMotion {
             finish()

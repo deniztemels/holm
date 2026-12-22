@@ -1,29 +1,35 @@
+import IslandCore
 import SwiftUI
 
 struct IslandContent: View {
     var model: IslandModel
 
     var body: some View {
-        let layout = IslandLayout(mode: model.mode)
+        let layout = model.layout
 
         ZStack(alignment: .top) {
-            switch model.mode {
-            case .idle:
-                IdleView(model: model)
+            switch model.phase {
+            case .closed:
+                ClosedView(model: model)
+                    .frame(
+                        width: max(layout.width, IslandLayout.minimumTarget.width),
+                        height: max(layout.height, IslandLayout.minimumTarget.height)
+                    )
                     .transition(.liquid)
-            case .event(let event):
-                EventView(event: event, model: model)
+            case .announcement, .peek:
+                PeekView(model: model)
+                    .padding(.top, layout.topInset)
                     .frame(width: layout.width, height: layout.height)
-                    .id(event)
                     .transition(.liquid)
-            case .expanded:
-                ExpandedView(model: model)
+            case .receiving:
+                ReceivingView(shelf: model.shelf)
+                    .padding(.top, layout.topInset)
                     .frame(width: layout.width, height: layout.height)
                     .transition(.liquid)
-            case .detail(let detail):
-                DetailView(detail: detail, model: model)
-                    .frame(width: layout.width, height: layout.height, alignment: .top)
-                    .id(detail)
+            case .open:
+                OpenView(model: model)
+                    .padding(.top, layout.topInset)
+                    .frame(width: layout.width)
                     .transition(.liquid)
             }
         }

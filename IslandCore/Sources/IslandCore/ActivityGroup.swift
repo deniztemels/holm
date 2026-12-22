@@ -1,0 +1,18 @@
+/// Kinds that the user turns on and off together.
+public enum ActivityGroup: String, CaseIterable, Codable, Sendable {
+    case agents, timer, calendar, system, music
+
+    public init(_ kind: Activity.Kind) {
+        self = switch kind {
+        case .agentWaiting, .agentRunning, .agentFinished: .agents
+        case .timerFinished, .timerRunning: .timer
+        case .eventSoon: .calendar
+        case .batteryCritical, .systemStrained: .system
+        case .music: .music
+        }
+    }
+
+    public static func kinds(in groups: Set<ActivityGroup>) -> Set<Activity.Kind> {
+        Set(Activity.Kind.allCases.filter { groups.contains(ActivityGroup($0)) })
+    }
+}

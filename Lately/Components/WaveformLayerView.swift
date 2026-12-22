@@ -9,7 +9,7 @@ final class WaveformLayerView: NSView {
         [0.95, 0.5, 0.75, 0.35, 0.95],
         [0.4, 0.7, 0.45, 0.9, 0.4]
     ]
-    private let bars = patterns.map { _ in CAGradientLayer() }
+    private let bars = patterns.map { _ in CALayer() }
     private var isPlaying = false
     private var isAnimated = false
 
@@ -22,8 +22,12 @@ final class WaveformLayerView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
-    func update(colors: [CGColor], isPlaying: Bool, isAnimated: Bool) {
-        bars.forEach { $0.colors = colors }
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsLayout = true
+    }
+
+    func update(isPlaying: Bool, isAnimated: Bool) {
         guard isPlaying != self.isPlaying || isAnimated != self.isAnimated else { return }
         self.isPlaying = isPlaying
         self.isAnimated = isAnimated
@@ -35,8 +39,11 @@ final class WaveformLayerView: NSView {
         let barWidth = bounds.width / Double(bars.count * 2 - 1)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
+        var color: CGColor?
+        effectiveAppearance.performAsCurrentDrawingAppearance { color = NSColor.labelColor.cgColor }
         for (index, bar) in bars.enumerated() {
             let pattern = Self.patterns[index]
+            bar.backgroundColor = color
             bar.cornerRadius = barWidth / 2
             bar.position = CGPoint(x: (Double(index * 2) + 0.5) * barWidth, y: bounds.midY)
             bar.bounds = CGRect(x: 0, y: 0, width: barWidth, height: isPlaying ? bounds.height * pattern[0] : barWidth)

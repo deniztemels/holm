@@ -5,14 +5,23 @@ struct IslandView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            IslandGlass(motion: model.motion)
+            IslandGlass(motion: model.motion, isSolid: model.notch != nil && model.phase == .closed)
             IslandContent(model: model)
                 .modifier(FluidClip(motion: model.motion))
+            if let notch = DebugOptions.simulatedNotch {
+                // Hides what the camera housing would hide.
+                UnevenRoundedRectangle(bottomLeadingRadius: 10, bottomTrailingRadius: 10)
+                    .fill(.black)
+                    .frame(width: notch.width, height: notch.height)
+                    .allowsHitTesting(false)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .ignoresSafeArea()
-        .environment(\.colorScheme, .dark)
         // The interface is English only, so numbers follow the same convention.
         .environment(\.locale, Locale(identifier: "en_US"))
+        #if DEBUG
+        .transformEnvironment(\._colorSchemeContrast) { if DebugOptions.hasHighContrast { $0 = .increased } }
+        #endif
     }
 }

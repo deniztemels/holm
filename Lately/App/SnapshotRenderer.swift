@@ -2,7 +2,8 @@
 import ScreenCaptureKit
 import SwiftUI
 
-/// Films the real panel over a test backdrop when launched with `-snapshots <folder>`.
+/// Films the real panel over test backdrops when launched with `-snapshots <folder>`.
+/// Every scene becomes one sheet with all backdrops. `-only idle,peek` limits the scenes, `-film YES` adds motion.
 /// Only windows of this process are captured, which needs no screen recording permission.
 enum SnapshotRenderer {
     static var outputFolder: URL? {
@@ -10,40 +11,122 @@ enum SnapshotRenderer {
     }
 
     static func run(in folder: URL) async {
-        let model = IslandModel()
+        // A separate suite, so pictures never touch the user's own timer.
+        let defaults = UserDefaults(suiteName: "com.deniztemel.Lately.snapshots") ?? .standard
+        defaults.removePersistentDomain(forName: "com.deniztemel.Lately.snapshots")
+        // `-live YES` reads the real volume, battery and load. Reading needs no permission.
+        let isLive = UserDefaults.standard.bool(forKey: "live")
+        let model = IslandModel(
+            timer: TimerStore(defaults: defaults), calendar: CalendarStore(isLive: false), agents: AgentStore(folder: folder.appending(path: "agents")),
+            audio: AudioStore(isLive: isLive), system: SystemStore(isLive: isLive),
+            music: MusicStore(isLive: isLive), preferences: Preferences(defaults: defaults),
+            shortcut: ShortcutStore(defaults: defaults, isLive: isLive)
+        )
         let controller = IslandController(model: model)
         controller.closesOnOutsideClick = false
-        let backdrop = makeBackdrop()
-        backdrop.orderFrontRegardless()
+        controller.simulatedPointer = SnapshotScene.away
+        let window = makeBackdropWindow()
+        window.orderFrontRegardless()
         controller.show()
         do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try await Task.sleep(for: .seconds(0.6))
             let camera = try await makeCamera()
-            try await still("idle", camera, folder)
-            for event in IslandEvent.allCases {
-                model.present(event)
-                try await Task.sleep(for: .seconds(1))
-                try await still(event.rawValue, camera, folder)
+            var sheets: [String: [CGImage]] = [:]
+            let only = UserDefaults.standard.string(forKey: "only")?.split(separator: ",").map(String.init)
+            let scenes = SnapshotScene.all.filter { only?.contains($0.name) ?? true }
+            for backdrop in SnapshotBackdrop.allCases {
+                window.contentView = NSHostingView(rootView: SnapshotBackdropView(backdrop: backdrop))
+                window.appearance = backdrop.appearance
+                controller.window.appearance = backdrop.appearance
+                // Glass takes a moment to follow a new appearance.
+                try await Task.sleep(for: .seconds(2))
+                for scene in scenes {
+                    controller.simulatedPointer = SnapshotScene.away
+                    model.music.show(nil)
+                    model.calendar.show([], access: .notAsked)
+                    model.shortcut.show(nil)
+                    scene.prepare(model)
+                    if case .peek = scene.state {
+                        // The real path: the pointer rests on the closed island.
+                        let frame = controller.window.frame
+                        controller.simulatedPointer = CGPoint(x: frame.midX, y: frame.maxY - 4)
+                    }
+                    if !scene.droppedFiles.isEmpty {
+                        try await Task.sleep(for: .seconds(0.4))
+                        print("drop accepted:", drop(scene.droppedFiles, on: controller.window))
+                    }
+                    for key in scene.keys {
+                        try await Task.sleep(for: .seconds(0.4))
+                        type(key, into: controller.window)
+                    }
+                    try await Task.sleep(for: .seconds(1.3))
+                    sheets[scene.name, default: []].append(try await capture(camera))
+                    print("\(backdrop) \(scene.name) key=\(controller.window.isKeyWindow) phase=\(model.phase)")
+                }
             }
-            model.collapse()
-            try await Task.sleep(for: .seconds(1))
-            model.expand()
-            try await film("open", camera, folder)
-            try await Task.sleep(for: .seconds(0.8))
-            try await still("expanded", camera, folder)
-            for detail in IslandDetail.allCases {
-                model.show(detail)
+            for (name, images) in sheets { try write(sheet(of: images), name, folder) }
+            if UserDefaults.standard.bool(forKey: "settings") { try await photographSettings(model, folder) }
+            if UserDefaults.standard.bool(forKey: "film") {
+                MockData.film.prepare(model)
                 try await Task.sleep(for: .seconds(1))
-                try await still("detail-\(detail)", camera, folder)
+                let frame = controller.window.frame
+                controller.simulatedPointer = CGPoint(x: frame.midX, y: frame.maxY - 4)
+                try await film("1-peek", camera, folder)
+                model.open()
+                try await film("2-open", camera, folder)
+                controller.simulatedPointer = SnapshotScene.away
+                model.close()
+                try await film("3-close", camera, folder)
             }
-            model.expand()
-            try await Task.sleep(for: .seconds(1))
-            model.collapse()
-            try await film("close", camera, folder)
         } catch {
             print("Snapshot failed: \(error)")
         }
         NSApp.terminate(nil)
+    }
+
+    private static func photographSettings(_ model: IslandModel, _ folder: URL) async throws {
+        let settings = SettingsWindow(model: model)
+        settings.show()
+        guard let window = settings.window else { return }
+        for name in [NSAppearance.Name.darkAqua, .aqua] {
+            window.appearance = NSAppearance(named: name)
+            try await Task.sleep(for: .seconds(1.5))
+            let content = try await SCShareableContent.currentProcess
+            guard let target = content.windows.first(where: { $0.windowID == CGWindowID(window.windowNumber) }) else { return }
+            let configuration = SCStreamConfiguration()
+            configuration.width = Int(target.frame.width) * 2
+            configuration.height = Int(target.frame.height) * 2
+            let image = try await SCScreenshotManager.captureImage(
+                contentFilter: SCContentFilter(desktopIndependentWindow: target), configuration: configuration
+            )
+            try write(image, "settings-\(name == .aqua ? "light" : "dark")", folder)
+        }
+        for item in NSApp.mainMenu?.items ?? [] {
+            print("menu:", item.submenu?.items.map { "\($0.title) \($0.keyEquivalent)" } ?? [])
+        }
+        print("settings key=\(window.isKeyWindow) shortcut=\(model.shortcut.isActive)")
+        window.close()
+    }
+
+    private static func drop(_ urls: [URL], on window: NSWindow) -> Bool {
+        let board = NSPasteboard(name: .init("com.deniztemel.Lately.snapshots"))
+        board.clearContents()
+        board.writeObjects(urls as [NSURL])
+        let info = SnapshotDrag(pasteboard: board, window: window)
+        guard let view = window.contentView, view.draggingEntered(info) == .copy else { return false }
+        return view.performDragOperation(info)
+    }
+
+    /// Goes straight to the panel of this process, so it needs no Accessibility permission.
+    private static func type(_ key: SnapshotScene.Key, into window: NSWindow) {
+        for kind in [NSEvent.EventType.keyDown, .keyUp] {
+            NSEvent.keyEvent(
+                with: kind, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, characters: key.characters,
+                charactersIgnoringModifiers: key.characters, isARepeat: false, keyCode: key.rawValue
+            ).map(window.sendEvent)
+        }
     }
 
     private typealias Camera = (filter: SCContentFilter, configuration: SCStreamConfiguration)
@@ -62,21 +145,34 @@ enum SnapshotRenderer {
         return (SCContentFilter(display: display, including: content.windows), configuration)
     }
 
-    private static func still(_ name: String, _ camera: Camera, _ folder: URL) async throws {
-        let image = try await SCScreenshotManager.captureImage(contentFilter: camera.filter, configuration: camera.configuration)
-        try write(image, name, folder)
+    private static func capture(_ camera: Camera) async throws -> CGImage {
+        try await SCScreenshotManager.captureImage(contentFilter: camera.filter, configuration: camera.configuration)
     }
 
     private static func film(_ name: String, _ camera: Camera, _ folder: URL) async throws {
         let start = ContinuousClock.now
         var frames: [(CGImage, Int)] = []
         while start.duration(to: .now) < .seconds(0.9) {
-            let image = try await SCScreenshotManager.captureImage(contentFilter: camera.filter, configuration: camera.configuration)
-            frames.append((image, Int(start.duration(to: .now) / .milliseconds(1))))
+            frames.append((try await capture(camera), Int(start.duration(to: .now) / .milliseconds(1))))
         }
-        for (index, frame) in frames.enumerated() {
-            try write(frame.0, "\(name)-\(index + 10)-\(frame.1)ms", folder)
+        // Every fifth frame is enough to judge a movement.
+        try write(sheet(of: frames.enumerated().filter { $0.offset % 5 == 0 }.map(\.element.0)), "film-\(name)", folder)
+    }
+
+    /// Two columns, in the order of `SnapshotBackdrop.allCases`.
+    private static func sheet(of images: [CGImage]) throws -> CGImage {
+        guard let first = images.first else { throw CocoaError(.featureUnsupported) }
+        let rows = (images.count + 1) / 2
+        guard let context = CGContext(
+            data: nil, width: first.width * 2, height: first.height * rows, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { throw CocoaError(.featureUnsupported) }
+        for (index, image) in images.enumerated() {
+            let origin = CGPoint(x: index % 2 * first.width, y: (rows - 1 - index / 2) * first.height)
+            context.draw(image, in: CGRect(origin: origin, size: CGSize(width: first.width, height: first.height)))
         }
+        guard let result = context.makeImage() else { throw CocoaError(.featureUnsupported) }
+        return result
     }
 
     private static func write(_ image: CGImage, _ name: String, _ folder: URL) throws {
@@ -84,14 +180,14 @@ enum SnapshotRenderer {
             .write(to: folder.appending(path: "\(name).png"))
     }
 
-    private static func makeBackdrop() -> NSWindow {
-        let size = CGSize(width: 760, height: 360)
+    private static func makeBackdropWindow() -> NSWindow {
+        let size = CGSize(width: 760, height: 520)
         let screen = NSScreen.screens.first?.frame ?? .zero
         let frame = CGRect(x: screen.midX - size.width / 2, y: screen.maxY - size.height, width: size.width, height: size.height)
         let window = NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         window.level = .statusBar
         window.hidesOnDeactivate = false
-        window.contentView = NSHostingView(rootView: SnapshotBackdrop())
+        window.ignoresMouseEvents = true
         window.setFrame(frame, display: true)
         return window
     }

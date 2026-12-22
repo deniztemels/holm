@@ -12,6 +12,6 @@ enum IslandMotion {
     static var contentOut: Animation { .easeOut(duration: 0.12) }
 
     static var reduceMotion: Bool {
-        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || DebugOptions.reducesMotion
     }
 }

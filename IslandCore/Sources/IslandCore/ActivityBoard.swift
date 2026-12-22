@@ -1,0 +1,40 @@
+import Foundation
+
+/// Collects activities from every source and puts them in order.
+public struct ActivityBoard: Sendable {
+    private var activities: [String: [Activity]] = [:]
+
+    public init() {}
+
+    public mutating func publish(_ list: [Activity], from source: String) {
+        activities[source] = list
+    }
+
+    /// Most important first. Within a kind the closest deadline wins, then the oldest, then the identifier,
+    /// so the order never depends on which source published first.
+    public func ranked(at now: Date, hiding hidden: Set<Activity.Kind> = []) -> [Activity] {
+        activities.values.joined()
+            .filter { $0.isVisible(at: now) && !hidden.contains($0.kind) }
+            .sorted(by: Self.precedes)
+    }
+
+    /// The next moment the order can change without a source publishing again.
+    public func nextChange(after now: Date) -> Date? {
+        activities.values.joined()
+            .flatMap { [$0.start, $0.end] }
+            .compactMap(\.self)
+            .filter { $0 > now }
+            .min()
+    }
+
+    private static func precedes(_ first: Activity, _ second: Activity) -> Bool {
+        if first.kind != second.kind { return first.kind.priority < second.kind.priority }
+        let firstDeadline = first.deadline ?? .distantFuture
+        let secondDeadline = second.deadline ?? .distantFuture
+        if firstDeadline != secondDeadline { return firstDeadline < secondDeadline }
+        let firstStart = first.start ?? .distantFuture
+        let secondStart = second.start ?? .distantFuture
+        if firstStart != secondStart { return firstStart < secondStart }
+        return first.id < second.id
+    }
+}
