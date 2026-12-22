@@ -8,11 +8,12 @@ struct ControlGrid: View {
             GridRow {
                 ControlTile(
                     title: "Wi-Fi",
-                    subtitle: model.isWiFiOn ? "Home" : "Off",
+                    subtitle: model.isWiFiOn ? model.networkName : "Off",
                     symbol: model.isWiFiOn ? "wifi" : "wifi.slash",
                     tint: .blue,
                     isOn: model.isWiFiOn,
-                    action: model.toggleWiFi
+                    toggle: model.toggleWiFi,
+                    action: { model.show(.wifi) }
                 )
                 ControlTile(
                     title: "Focus",
@@ -24,8 +25,12 @@ struct ControlGrid: View {
                 )
             }
             GridRow {
-                ControlTile(title: "8° Cloudy", subtitle: "H 11°  L 5°", symbol: "cloud.fill", tint: .cyan.opacity(0.45), action: {})
-                ControlTile(title: "Output", subtitle: "Headphones", symbol: "headphones", tint: .white.opacity(0.22), action: {})
+                ControlTile(title: "8° Cloudy", subtitle: "H 11°  L 5°", symbol: "cloud.fill", tint: .cyan.opacity(0.45)) {
+                    model.show(.weather)
+                }
+                ControlTile(title: "Output", subtitle: model.outputName, symbol: "headphones", tint: .white.opacity(0.22)) {
+                    model.show(.sound)
+                }
             }
         }
     }

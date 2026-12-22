@@ -22,6 +22,10 @@ struct IslandView: View {
                 case .expanded:
                     ExpandedView(model: model, namespace: namespace)
                         .transition(.blurReplace)
+                case .detail(let detail):
+                    DetailView(detail: detail, model: model)
+                        .id(detail)
+                        .transition(.blurReplace)
                 }
             }
             .frame(width: layout.width, height: layout.height, alignment: .top)
@@ -33,5 +37,7 @@ struct IslandView: View {
         .padding(.top, IslandLayout.topInset)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .environment(\.colorScheme, .dark)
+        // The interface is English only, so numbers follow the same convention.
+        .environment(\.locale, Locale(identifier: "en_US"))
     }
 }

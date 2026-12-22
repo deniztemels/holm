@@ -27,7 +27,9 @@ struct IslandLayout: Equatable {
         case .event:
             self.init(width: 350, height: 64, cornerRadius: 26)
         case .expanded:
-            self.init(width: 400, height: 530, cornerRadius: 34, blackHeight: 162)
+            self.init(width: 400, height: 512, cornerRadius: 34, blackHeight: 162)
+        case .detail(let detail):
+            self.init(width: 400, height: detail.height, cornerRadius: 34, blackHeight: 52)
         }
     }
 }

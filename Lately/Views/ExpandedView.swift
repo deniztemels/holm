@@ -11,8 +11,8 @@ struct ExpandedView: View {
             VStack(spacing: 14) {
                 ControlGrid(model: model)
                 LevelControls(model: model)
-                SystemStrip()
-                RecentFilesStrip()
+                SystemStrip(model: model)
+                RecentFilesStrip(model: model)
             }
         }
         .padding(.horizontal, 20)

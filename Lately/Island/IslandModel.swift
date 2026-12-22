@@ -13,6 +13,8 @@ final class IslandModel {
     var brightness = 0.78
     var isWiFiOn = true
     var isFocusOn = false
+    var outputName = MockData.outputs[0].title
+    var networkName = MockData.networks[0].title
     private(set) var trackIndex = 0
 
     var track: Track { MockData.tracks[trackIndex] }
@@ -26,6 +28,21 @@ final class IslandModel {
         withAnimation(IslandMotion.morph) { mode = .expanded }
     }
 
+    func show(_ detail: IslandDetail) {
+        dismissTask?.cancel()
+        withAnimation(IslandMotion.morph) { mode = .detail(detail) }
+    }
+
+    /// Opens the view that explains the current announcement.
+    func open(_ event: IslandEvent) {
+        switch event {
+        case .fileDownloaded: show(.files)
+        case .processorBusy: show(.system)
+        case .volumeChanged: show(.sound)
+        case .trackChanged, .focusEnabled: expand()
+        }
+    }
+
     func collapse() {
         dismissTask?.cancel()
         demoTask?.cancel()
@@ -36,7 +53,10 @@ final class IslandModel {
     func present(_ event: IslandEvent) {
         guard !mode.isOpen else { return }
         dismissTask?.cancel()
-        withAnimation(IslandMotion.morph) { mode = .event(event) }
+        withAnimation(IslandMotion.morph) {
+            if event == .focusEnabled { isFocusOn = true }
+            mode = .event(event)
+        }
         dismissTask = Task {
             try? await Task.sleep(for: .seconds(2.6))
             guard !Task.isCancelled else { return }
@@ -58,6 +78,17 @@ final class IslandModel {
 
     func toggleWiFi() {
         withAnimation(IslandMotion.control) { isWiFiOn.toggle() }
+    }
+
+    func selectNetwork(_ name: String) {
+        withAnimation(IslandMotion.control) {
+            networkName = name
+            isWiFiOn = true
+        }
+    }
+
+    func selectOutput(_ name: String) {
+        withAnimation(IslandMotion.control) { outputName = name }
     }
 
     func toggleFocus() {

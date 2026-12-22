@@ -6,7 +6,7 @@ struct EventView: View {
     var namespace: Namespace.ID
 
     var body: some View {
-        Button(action: model.expand) {
+        Button(action: open) {
             Group {
                 switch event {
                 case .trackChanged:
@@ -44,4 +44,6 @@ struct EventView: View {
         }
         .buttonStyle(.plain)
     }
+
+    private func open() { model.open(event) }
 }

@@ -14,6 +14,9 @@ enum SnapshotRenderer {
             await capture(event.rawValue, in: folder) { $0.present(event) }
         }
         await capture("expanded", in: folder) { $0.expand() }
+        for detail in IslandDetail.allCases {
+            await capture("detail-\(detail)", in: folder) { $0.show(detail) }
+        }
         NSApp.terminate(nil)
     }
 
