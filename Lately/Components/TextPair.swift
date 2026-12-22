@@ -5,11 +5,13 @@ struct TextPair: View {
     var title: String
     var detail: String
     var spacing = 1.0
+    var titleTruncation = Text.TruncationMode.tail
 
     var body: some View {
         VStack(alignment: .leading, spacing: spacing) {
             Text(title)
                 .font(.islandTitle)
+                .truncationMode(titleTruncation)
             if !detail.isEmpty {
                 Text(detail)
                     .font(.islandDetail)

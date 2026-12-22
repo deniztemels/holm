@@ -64,6 +64,7 @@ final class ClipboardStore {
 
     /// macOS has no message for a new copy. Asking for a counter costs a few microseconds.
     private func poll() {
+        looks.cancel()
         guard state == .on else { return }
         looks.every(1, tolerance: 0.5) { [weak self] in self?.look() }
     }

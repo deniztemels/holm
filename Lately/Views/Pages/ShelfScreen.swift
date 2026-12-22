@@ -73,11 +73,11 @@ private struct ShelfRow: View {
             HStack(spacing: 10) {
                 FilePicture(url: url, preview: store.previews[url], size: 36)
                 TextPair(
-                    title: url.lastPathComponent, detail: isMissing ? "Moved or deleted" : url.deletingLastPathComponent().lastPathComponent, spacing: 0
+                    title: url.lastPathComponent, detail: isMissing ? "Moved or deleted" : url.deletingLastPathComponent().lastPathComponent, spacing: 0,
+                    // The end of a name says what kind of file it is.
+                    titleTruncation: .middle
                 )
                 .lineLimit(1)
-                // The end of a name says what kind of file it is.
-                .truncationMode(.middle)
                 Spacer(minLength: 0)
             }
             .opacity(isMissing ? 0.45 : 1)
