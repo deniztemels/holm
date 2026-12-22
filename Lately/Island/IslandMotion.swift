@@ -18,6 +18,13 @@ enum IslandMotion {
         reduceMotion ? .easeInOut(duration: 0.15) : .spring(duration: 0.32, bounce: 0.2)
     }
 
+    /// A finger pushes at once, and what it pushed comes back softly.
+    static var press: Animation { .easeOut(duration: 0.1) }
+
+    static var release: Animation {
+        reduceMotion ? .easeInOut(duration: 0.15) : .spring(duration: 0.4, bounce: 0.35)
+    }
+
     static var contentIn: Animation {
         reduceMotion ? .easeInOut(duration: 0.15) : .spring(duration: 0.45, bounce: 0.15)
     }

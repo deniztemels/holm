@@ -2,13 +2,16 @@ import SwiftUI
 
 /// The player of the Now page. Leaves room for the cover, which travels above all states.
 struct PlayerSection: View {
+    /// Between the cover and the title.
+    private static let gap = 16.0
+
     var model: IslandModel
 
     var body: some View {
         let music = model.music
         if let state = music.state {
             VStack(spacing: 10) {
-                HStack(spacing: 16) {
+                HStack(spacing: Self.gap) {
                     Button {
                         music.openPlayer()
                         model.close()
@@ -34,6 +37,10 @@ struct PlayerSection: View {
                     .lineLimit(1)
                     .id(state.title + state.artist)
                     .transition(.blurReplace)
+                    .modifier(ClearOfCover(
+                        model: model, leading: IslandLayout.openPadding + IslandLayout.openCover + Self.gap - IslandLayout.openWidth / 2,
+                        trailing: IslandLayout.openWidth / 2, distance: Self.gap, fullWidth: IslandLayout.openWidth
+                    ))
                     .accessibilityElement(children: .combine)
                     WaveformView(isPlaying: state.isPlaying, color: music.tint)
                         .frame(width: 28, height: 18)

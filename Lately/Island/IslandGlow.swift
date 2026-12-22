@@ -1,14 +1,14 @@
 import SwiftUI
 
-/// Light that swells around the island a few times and then goes out.
+/// Light that swells around the island once and goes out again. Felt more than seen.
 struct Glow: Equatable {
     var id = UUID()
     var color: Color
     var strength: Double
-    var beats = 1
 
-    static let beat = 1.3
-    var duration: Double { Double(beats) * Self.beat }
+    static let rise = 0.7
+    static let fall = 1.3
+    static var duration: Double { rise + fall }
 }
 
 struct IslandGlow: View {
@@ -32,20 +32,16 @@ struct IslandGlow: View {
 
         var body: some View {
             motion.shape
-                .stroke(glow.color, lineWidth: 7)
-                .blur(radius: 9)
+                .stroke(glow.color, lineWidth: 5)
+                .blur(radius: 10)
                 .opacity(brightness * glow.strength)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
                 .task {
-                    // One slow swell is enough where motion is unwelcome.
-                    for _ in 0..<(IslandMotion.reduceMotion ? 1 : glow.beats) {
-                        withAnimation(.easeOut(duration: 0.4)) { brightness = 1 }
-                        try? await Task.sleep(for: .seconds(0.5))
-                        withAnimation(.easeInOut(duration: 0.75)) { brightness = 0 }
-                        try? await Task.sleep(for: .seconds(Glow.beat - 0.5))
-                        guard !Task.isCancelled else { return }
-                    }
+                    withAnimation(.easeInOut(duration: Glow.rise)) { brightness = 1 }
+                    try? await Task.sleep(for: .seconds(Glow.rise))
+                    guard !Task.isCancelled else { return }
+                    withAnimation(.easeInOut(duration: Glow.fall)) { brightness = 0 }
                 }
         }
     }

@@ -47,6 +47,8 @@ struct TrackBar: View {
                     .frame(width: LevelGeometry(length: width, thickness: height).fillLength(for: value))
             }
             .frame(height: height)
+            // Another track or a jump. Counting on needs no animation.
+            .animation(dragged == nil ? IslandMotion.contentIn : nil, value: progress)
             .frame(height: 28)
             .contentShape(.rect)
             .onGeometryChange(for: Double.self) { $0.size.width } action: { width = $0 }
@@ -57,7 +59,8 @@ struct TrackBar: View {
                         let level = LevelGeometry.clamp(value.location.x / width)
                         // Only the ends, because the way between them has no steps.
                         if let dragged, level <= 0 || level >= 1, level * progress.duration != dragged { Haptics.step() }
-                        dragged = level * progress.duration
+                        // The first touch glides to the pointer, and from then on the bar sticks to it.
+                        withAnimation(dragged == nil ? .snappy(duration: 0.2) : nil) { dragged = level * progress.duration }
                     }
                     .onEnded { value in
                         seek(LevelGeometry.clamp(value.location.x / width) * progress.duration)

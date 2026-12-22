@@ -49,6 +49,8 @@ struct LevelSlider: View {
                 Capsule()
                     .fill(.white)
                     .frame(width: geometry.fillLength(for: value))
+                    // Keys and the volume keys of the keyboard. Under the pointer the bar follows by itself.
+                    .transaction(value: value) { if !isDragging { $0.animation = .smooth(duration: 0.2) } }
             }
             .frame(height: thickness)
             .overlay { FocusRing(outline: Capsule(), isFocused: isFocused) }
