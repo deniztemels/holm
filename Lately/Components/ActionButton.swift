@@ -8,7 +8,7 @@ extension Activity.Action {
         case .stopTimer: "Done"
         case .pauseTimer: "Pause"
         case .resumeTimer: "Resume"
-        case .togglePlayback: "Play or Pause"
+        case .togglePlayback: "Pause"
         }
     }
 
@@ -18,7 +18,7 @@ extension Activity.Action {
         case .join, .stopTimer: nil
         case .pauseTimer: "pause.fill"
         case .resumeTimer: "play.fill"
-        case .togglePlayback: "playpause.fill"
+        case .togglePlayback: "pause.fill"
         }
     }
 }

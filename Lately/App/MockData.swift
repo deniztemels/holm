@@ -27,7 +27,8 @@ enum MockData {
     static let agent = AgentRecord(session: "mock", state: .waiting, folder: "lately", updated: .now).activity
     static let working = AgentRecord(session: "mock", state: .running, folder: "lately", updated: .now).activity
     static let done = AgentRecord(session: "mock", state: .finished, folder: "lately", updated: .now).activity
-    static let music = Activity(id: "mock-music", kind: .music, title: "Slow Horizon", detail: "Neon Harbor", action: .togglePlayback)
+    static let song = PlayerState(player: .spotify, title: "Slow Horizon", artist: "Neon Harbor", isPlaying: true)
+    static let music = song.activities[0]
     /// Real files of this app, plus one that does not exist.
     static let files = [
         Bundle.main.bundleURL,

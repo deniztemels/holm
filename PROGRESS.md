@@ -15,8 +15,8 @@ Read this file and `git log` first when resuming.
 | 6 Shelf | done |
 | 7 Claude Code status | done |
 | 8 Sound, battery, system | done |
-| 9 Music | in progress |
-| 10 Panel, settings, first launch | |
+| 9 Music | done |
+| 10 Panel, settings, first launch | in progress |
 | 11 Final check | |
 
 ## Decisions
@@ -41,6 +41,11 @@ Read this file and `git log` first when resuming.
 - The hook test ran against a temporary home folder. The script was also run live while the app was watching a test folder, and the island followed it.
 - The System screen opens from a battery or system warning and from the menu bar icon (System Status). The panel itself has no button for it, because the plan lists four buttons.
 - Real volume, output, battery, processor, memory and disk were compared with `osascript`, `pmset` and `df`. They match.
+- Players only speak when something changes. Music that already plays when Lately starts shows up with the next track, pause or play.
+- Commands go to the running process of the player, so a player that was closed is not started again.
+- The album cover is only loaded once the Automation permission is there. For Spotify that is one download from Spotify's image server. Checking the permission never shows a dialog.
+- Typed throws crashed the Swift 6.3 compiler in `PlayerRemote`, so it uses plain `throws`.
+- Playing, paused and stopped were tried live with test notifications in Spotify's format.
 
 ## Not verified
 
@@ -50,3 +55,4 @@ Read this file and `git log` first when resuming.
 - A real drag from Finder to the island, a drag from the shelf to another app, and AirDrop. The drop itself was tried through the same view with a stand-in drag session.
 - The hook inside a real Claude Code session. `~/.claude/settings.json` was not touched.
 - Changing the real volume and the real output device. Only reading was tried, to leave the Mac as it was.
+- Play, pause, skip and album covers. They need the Automation permission, so no Apple event was sent. The format of Apple Music's notification was not seen live either.

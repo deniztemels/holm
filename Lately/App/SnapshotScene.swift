@@ -70,6 +70,14 @@ struct SnapshotScene {
         SnapshotScene(name: "agent-running-peek", activities: [MockData.working], state: .peek),
         SnapshotScene(name: "agent-done", activities: [MockData.done], state: .announcement),
         SnapshotScene(name: "agent-files", state: .open(.home)),
+        SnapshotScene(name: "music-peek", activities: [MockData.music], state: .peek),
+        SnapshotScene(name: "music-home", setUp: { model in
+            model.audio.show(MockData.outputs, volume: 0.62)
+            model.music.show(MockData.song)
+        }, state: .open(.home)),
+        SnapshotScene(name: "music-blocked", setUp: { $0.music.show(MockData.song, isBlocked: true) }, activities: [MockData.timer], state: .open(.home)),
+        SnapshotScene(name: "music-gone", setUp: { $0.music.show(nil) }, state: .open(.home)),
+        SnapshotScene(name: "live-music", state: .open(.home)),
         SnapshotScene(name: "live-sound", state: .open(.sound)),
         SnapshotScene(name: "live-system", state: .open(.system)),
         SnapshotScene(name: "sound", setUp: { $0.audio.show(MockData.outputs, volume: 0.62) }, state: .open(.sound)),

@@ -18,6 +18,7 @@ final class IslandModel {
     let shelf = ShelfStore()
     let audio: AudioStore
     let system: SystemStore
+    let music: MusicStore
 
     @ObservationIgnored private let agents: AgentStore
 
@@ -33,13 +34,15 @@ final class IslandModel {
 
     init(
         timer: TimerStore = TimerStore(), calendar: CalendarStore = CalendarStore(), agents: AgentStore = AgentStore(),
-        audio: AudioStore = AudioStore(), system: SystemStore = SystemStore()
+        audio: AudioStore = AudioStore(), system: SystemStore = SystemStore(),
+        music: MusicStore = MusicStore()
     ) {
         self.timer = timer
         self.calendar = calendar
         self.agents = agents
         self.audio = audio
         self.system = system
+        self.music = music
         timer.onChange = { [weak self] in self?.publish($0, from: "timer") }
         publish(timer.timer?.activities() ?? [], from: "timer")
         calendar.onChange = { [weak self] in self?.publish($0, from: "calendar") }
@@ -49,6 +52,8 @@ final class IslandModel {
         system.onChange = { [weak self] in self?.publish($0, from: "system") }
         system.start()
         audio.start()
+        music.onChange = { [weak self] in self?.publish($0, from: "music") }
+        music.start()
         refreshAfterClockChanges()
     }
 
@@ -81,7 +86,7 @@ final class IslandModel {
         case .stopTimer: timer.stop()
         case .pauseTimer: timer.pause()
         case .resumeTimer: timer.resume()
-        case .togglePlayback: break
+        case .togglePlayback: music.send(.toggle)
         }
     }
 

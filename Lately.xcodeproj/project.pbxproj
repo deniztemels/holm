@@ -81,6 +81,7 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Lately pauses, plays and skips music and shows the album cover.";
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Lately shows your next event and its video call. It only reads your calendar.";
 				MARKETING_VERSION = 0.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.deniztemel.Lately;
@@ -100,6 +101,7 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Lately pauses, plays and skips music and shows the album cover.";
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Lately shows your next event and its video call. It only reads your calendar.";
 				MARKETING_VERSION = 0.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.deniztemel.Lately;
