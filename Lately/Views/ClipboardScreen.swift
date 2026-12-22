@@ -28,6 +28,7 @@ struct ClipboardScreen: View {
                 case .on: EmptyView()
                 }
             }
+            .task { store.checkAgain() }
         } else {
             VStack(spacing: 12) {
                 ScrollView {

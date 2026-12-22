@@ -20,6 +20,7 @@ struct ShelfScreen: View {
                 .frame(maxWidth: .infinity, minHeight: 72)
                 if model.screenshots.state != .on { ScreenshotOffer(model: model) }
             }
+            .task { model.screenshots.checkAgain() }
         } else {
             VStack(spacing: 12) {
                 ScrollView {
@@ -50,6 +51,7 @@ struct ShelfScreen: View {
                 }
             }
             .task {
+                model.screenshots.checkAgain()
                 // Only while the shelf is on screen.
                 while !Task.isCancelled {
                     store.checkFiles()

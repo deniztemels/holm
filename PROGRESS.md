@@ -161,7 +161,7 @@ Lately was in use while this was written, so the app itself was never started. V
 - The volume shows up whenever it changes on the same output. Another output is a notice of its own.
 - macOS has no switch for its volume display. It stays away only if it never gets the key, so Lately can take the volume keys with an event tap. It takes a key only if the change can be seen in the island. Hidden, over a full-screen app or with an output that has no volume, the key goes on to macOS.
 - The clipboard has no message for a new copy. A counter is read about once a second, and not while the screen sleeps. The names of the formats decide before any content is read.
-- At launch the clipboard only resumes if macOS allows it without asking.
+- At launch the clipboard only starts to look at the counter. If macOS is set to ask about every copy, it stays off and says so.
 - Screenshots are recognized by the mark macOS puts on them, because their name depends on the language. The kernel reports changes of the folder, so waiting costs nothing. At most eight stay, and they make room for files the user put on the shelf.
 
 ### Not verified

@@ -6,7 +6,8 @@ struct ClosedView: View {
     var model: IslandModel
 
     var body: some View {
-        let width = model.layout.width
+        // Not the width of the layout, which is already that of the open island while this one leaves.
+        let width = model.activities.first.map(ClosedMetrics.width) ?? 0
         Button { model.open() } label: {
             HStack(spacing: 0) {
                 if let activity = model.activities.first {

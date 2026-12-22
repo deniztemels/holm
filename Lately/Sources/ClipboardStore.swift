@@ -34,10 +34,17 @@ final class ClipboardStore {
         ]
     }
 
-    /// At launch, if it was on. Stays off where macOS would ask about it, because a question belongs to a click.
+    /// At launch, if it was on. Only looks at the counter, so macOS has nothing to ask about.
     func resume() {
-        guard board.accessBehavior == .alwaysAllow else { return }
-        begin()
+        switch board.accessBehavior {
+        case .ask, .alwaysDeny: state = .blocked
+        default: begin()
+        }
+    }
+
+    /// The user may have changed the answer of macOS in the meantime.
+    func checkAgain() {
+        if state == .blocked { resume() }
     }
 
     /// The user pressed the button, so macOS may ask now.

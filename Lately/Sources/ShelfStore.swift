@@ -15,9 +15,10 @@ final class ShelfStore {
     var available: [URL] { files.filter { !missing.contains($0) } }
 
     func add(_ urls: [URL]) {
-        let before = files.count
+        let before = Set(files)
         let rejected = list.add(urls)
-        let added = files.count - before
+        // A screenshot may have made room, so the number of files says nothing.
+        let added = files.count { !before.contains($0) }
         receipt = if rejected > 0 {
             "Shelf is full, \(rejected) left out"
         } else if added == 0 {

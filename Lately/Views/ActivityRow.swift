@@ -19,7 +19,7 @@ struct ActivityRow: View {
                 summary
             }
             if let action = activity.action {
-                ActionButton(action: action, color: activity.kind.tint, perform: perform)
+                ActionButton(action: action, color: activity.tint, perform: perform)
             }
         }
     }

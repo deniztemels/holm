@@ -26,15 +26,16 @@ final class ScreenshotStore {
         startTask = Task {
             // Opening waits for the answer to that question.
             let path = folder.path(percentEncoded: false)
-            let (descriptor, names) = await Task.detached { () -> (Int32, [String]) in
-                let descriptor = open(path, O_EVTONLY)
-                return (descriptor, (try? FileManager.default.contentsOfDirectory(atPath: path)) ?? [])
+            let (descriptor, names) = await Task.detached { () -> (Int32, [String]?) in
+                (open(path, O_EVTONLY), try? FileManager.default.contentsOfDirectory(atPath: path))
             }.value
             guard !Task.isCancelled else {
                 if descriptor >= 0 { close(descriptor) }
                 return
             }
-            guard descriptor >= 0 else {
+            // A folder that cannot be read must not look empty. All of its files would be new once it opens.
+            guard descriptor >= 0, let names else {
+                if descriptor >= 0 { close(descriptor) }
                 state = .blocked
                 return
             }
@@ -46,6 +47,11 @@ final class ScreenshotStore {
             self.source = source
             state = .on
         }
+    }
+
+    /// The user may have changed the answer of macOS, or the folder, in the meantime.
+    func checkAgain() {
+        if state != .off { start() }
     }
 
     func stop() {
