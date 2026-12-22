@@ -1,10 +1,10 @@
 # Lately
 
-A live island at the top of your Mac. It shows the one thing that matters now and lets you act on it: join the next call, pause the timer, see that Claude Code needs you, drop a file for later.
+A live island at the top of your Mac, black like the bezel above it and glass at its lower edge. It shows the one thing that matters now and lets you act on it: join the next call, pause the timer, see that Claude Code needs you, drop a file for later.
 
 ![The closed island, a quick look and an announcement](docs/island.png)
-![The open panel over two backdrops](docs/panel.png)
-![Timer, shelf, sound and the first launch](docs/screens.png)
+![The player, and everything else that goes on today](docs/panel.png)
+![Timer, shelf, sound and tools](docs/screens.png)
 
 The images show the real panel with sample data over a test backdrop.
 
@@ -14,7 +14,7 @@ The images show the real panel with sample data over a test backdrop.
 - **Next event** from Calendar, with a Join button for Zoom, Meet and Teams links.
 - **Shelf** for files. Drop them on the island and drag them out later or send them with AirDrop. It keeps references, never copies, and is empty after a relaunch.
 - **Claude Code** status: working, needs you, done. It needs a small hook, see [Integrations](Integrations/README.md).
-- **Music** from Spotify and Music, with controls. Music that already plays when Lately starts shows up with the next change.
+- **Music** from Spotify and Music, with controls and a bar to jump inside the track. The cover turns over when the song changes. Music that already plays when Lately starts shows up with the next change.
 - **Sound**: volume and output device.
 - **Warnings** only when there is a problem: battery at 10% or less, processor above 90% for two minutes, disk above 95%.
 
@@ -23,6 +23,7 @@ When several things happen at once, the most urgent one wins.
 ## Use it
 
 - Rest the pointer on the island for a quick look. Click it, or press ⌥Space, to open it.
+- The open island has four pages: Now, Today, Shelf and Tools. Swipe sideways with two fingers or click a dot. The dot of the current page shows its name.
 - Tab and the arrow keys move between controls, Return presses them, Escape closes the island.
 - Settings has the shortcut, the hover behavior, opening at login and what the island may show.
 
@@ -49,4 +50,4 @@ The logic lives in the `IslandCore` package:
 cd IslandCore && swift test
 ```
 
-A debug build with `-snapshots <folder>` takes the pictures again. `-only home,timer` limits the scenes, `-settings YES` adds the settings window.
+A debug build with `-snapshots <folder>` takes the pictures again. `-only home,timer` limits the scenes, `-backdrops light` the backdrops, `-film YES` adds the movements, `-settings YES` adds the settings window.

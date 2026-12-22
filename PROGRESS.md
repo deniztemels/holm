@@ -54,7 +54,21 @@ Read this file and `git log` first when resuming.
 - Increase Contrast, Reduce Transparency and Reduce Motion were forced through debug options and looked at.
 - Final check on the release build: no warnings, 62 tests and the hook test pass, no sample data in the binary. Idle for 120 s: 0.14 s of processor time (0.12%), 78.5 MB resident, 19 MB footprint. With the music waveform moving: 0.08 s in 60 s.
 
+## Redesign after the first look
+
+- The island is black at the top and turns into glass at the bottom, in light and dark mode alike. The panel is always dark, so white text works everywhere. This replaces the glass-only look and the light variant.
+- Closed it touches the bezel. Open it floats 8 pt below, with four round corners. Beside a camera housing it stays attached.
+- Sizes follow Apple's guideline for Live Activities: 408 pt wide, 44 pt corners, medium text weight or heavier, and one cover that moves between the sizes instead of being replaced.
+- One thing per page. Dots along the lower edge lead to Now, Today, Shelf and Tools; the current one opens into its name.
+- `IslandModel` never uses `withAnimation`. Two animated changes in one turn made SwiftUI draw the first in the middle of writing the second, which then never reached the screen: the island was open but still showed its closed content. The views animate the values instead. Before the change 11 redraws hit that moment, afterwards none.
+- The cover runs on the springs of the outline. With an animation of its own it fell behind while closing and was cut off at the edge.
+- `.regular` glass with a light black tint. `.clear` let the text of the windows below show through again.
+- The position in a track comes from Spotify's message (length in milliseconds, position in seconds, seen live). Music leaves the position out, so it is asked for once Automation is allowed. Until it is known there is no bar.
+
 ## Not verified
+
+- Jumping inside a track, and album covers from the real players. Both need the Automation permission.
+- The swipe was tried with made-up trackpad events, not with fingers.
 
 - Dragging and scrolling on the slider: written, not tried by hand. Arrow keys were tried. The width calculation is unit tested.
 - The notch is simulated with `-simulateNotch 200x32`; there is no Mac with a notch here.
