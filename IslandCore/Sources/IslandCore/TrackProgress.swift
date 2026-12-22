@@ -4,19 +4,21 @@ import Foundation
 public struct TrackProgress: Equatable, Sendable {
     public var duration: Double
     public var isPlaying: Bool
+    public var rate: Double
     private var position: Double
     private var date: Date
 
-    public init(position: Double, duration: Double, isPlaying: Bool, at date: Date) {
+    public init(position: Double, duration: Double, isPlaying: Bool, rate: Double = 1, at date: Date) {
         self.position = position
         self.duration = duration
         self.isPlaying = isPlaying
+        self.rate = rate
         self.date = date
     }
 
     public func position(at now: Date) -> Double {
         let elapsed = isPlaying ? max(now.timeIntervalSince(date), 0) : 0
-        return min(max(position + elapsed, 0), duration)
+        return min(max(position + elapsed * rate, 0), duration)
     }
 
     public mutating func move(to position: Double, at now: Date) {
@@ -35,10 +37,10 @@ public struct TrackProgress: Equatable, Sendable {
             current?.position(at: now)
         } else {
             // A track that follows another one in the same player starts at its beginning.
-            old?.player == new.player && new.isPlaying ? 0 : nil
+            old?.app == new.app && new.isPlaying ? 0 : nil
         }
         guard let position else { return nil }
-        return TrackProgress(position: min(max(position, 0), duration), duration: duration, isPlaying: new.isPlaying, at: now)
+        return TrackProgress(position: min(max(position, 0), duration), duration: duration, isPlaying: new.isPlaying, rate: new.rate, at: now)
     }
 
     /// Reads like `3:45`, or `1:02:07` for long recordings.

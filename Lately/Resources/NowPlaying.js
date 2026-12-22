@@ -1,0 +1,141 @@
+// Runs in macOS's own osascript, because since macOS 15.4 only system programs may read what is playing.
+// Writes one line of JSON for every change. Reads commands as "<bundle identifier> <command> [seconds]".
+// Ends when its input closes, so it never outlives Lately.
+ObjC.import('Foundation')
+ObjC.bindFunction('poll', ['int', ['void *', 'unsigned int', 'int']])
+
+const commands = { toggle: 2, next: 4, previous: 5 }
+const seekCommand = 24
+const text = value => (value && !value.isNil() ? String(ObjC.unwrap(value)) : '')
+const number = value => (value && !value.isNil() ? Number(ObjC.unwrap(value)) : null)
+
+function run() {
+  $.NSBundle.bundleWithPath('/System/Library/PrivateFrameworks/MediaRemote.framework').load
+  ObjC.bindFunction('MRMediaRemoteSendCommand', ['bool', ['int', 'id']])
+  ObjC.bindFunction('MRMediaRemoteSetElapsedTime', ['void', ['double']])
+  const controller = makeController()
+  const output = $.NSFileHandle.fileHandleWithStandardOutput
+  const input = $.NSFileHandle.fileHandleWithStandardInput
+  // A pollfd for standard input.
+  const waiting = $.NSMutableData.alloc.initWithBase64EncodedStringOptions('AAAAAAEAAAA=', 0)
+  const write = message => output.writeData($(JSON.stringify(message) + '\n').dataUsingEncoding($.NSUTF8StringEncoding))
+
+  let lastState = ''
+  // Length of the picture that was sent for this track, or -1.
+  let sentSize = -1
+  let track = ''
+  let trackSince = 0
+  let pending = ''
+  // Looks less often while nothing plays. A command wakes it at once.
+  let pause = 250
+  while (true) {
+    if ($.poll(waiting.mutableBytes, 1, pause) > 0) {
+      const data = input.availableData
+      if (Number(data.length) === 0) return
+      pending += text($.NSString.alloc.initWithDataEncoding(data, $.NSUTF8StringEncoding))
+      const lines = pending.split('\n')
+      pending = lines.pop()
+      lines.forEach(line => perform(line, appOf(controller)))
+    }
+    $.NSRunLoop.currentRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(0.005))
+
+    const found = read(controller)
+    pause = found ? 250 : 1000
+    const key = found ? found.key : ''
+    if (key !== lastState) {
+      lastState = key
+      write({ playing: found ? found.message : null })
+    }
+    if (!found) {
+      track = ''
+      continue
+    }
+    if (found.track !== track) {
+      track = found.track
+      trackSince = Date.now()
+      sentSize = -1
+    }
+    // The picture arrives after the title. A track that never gets one says so after a while.
+    const picture = found.item.artwork
+    const image = picture.isNil() ? null : picture.imageData
+    const size = image && !image.isNil() ? Number(image.length) : 0
+    if (size === 0 && Date.now() - trackSince < 2000) continue
+    // Some apps switch between a small and a large version. Only the larger one is worth a second message.
+    if (size > sentSize) {
+      sentSize = size
+      write({ artwork: { title: found.message.title, data: size > 0 ? text(image.base64EncodedStringWithOptions(0)) : null } })
+    }
+  }
+}
+
+function makeController() {
+  const Controller = $.NSClassFromString('MRNowPlayingController')
+  const destination = Controller.localRouteController.configuration.destination
+  const configuration = $.NSClassFromString('MRNowPlayingControllerConfiguration').alloc.initWithDestination(destination)
+  configuration.setRequestPlaybackState(true)
+  configuration.setRequestClientProperties(true)
+  configuration.setRequestSupportedCommands(true)
+  configuration.setRequestPlaybackQueue(true)
+  const queue = $.NSClassFromString('MRPlaybackQueueRequest').defaultPlaybackQueueRequest
+  queue.setIncludeMetadata(true)
+  queue.setArtworkWidth(300)
+  queue.setArtworkHeight(300)
+  configuration.setPlaybackQueueRequest(queue)
+  const controller = Controller.alloc.initWithConfiguration(configuration)
+  controller.beginLoadingUpdates
+  return controller
+}
+
+/// A web page plays in a helper process, so its browser counts.
+function appOf(controller) {
+  const path = controller.playerPath
+  if (path.isNil() || path.client.isNil()) return ''
+  return text(path.client.parentApplicationBundleIdentifier) || text(path.client.bundleIdentifier)
+}
+
+function read(controller) {
+  const response = controller.response
+  if (response.isNil() || response.playbackQueue.isNil()) return null
+  const items = response.playbackQueue.contentItems
+  const app = appOf(controller)
+  if (!app || items.isNil() || Number(items.count) === 0) return null
+  const item = items.objectAtIndex(0)
+  const info = item.nowPlayingInfo
+  if (info.isNil()) return null
+  const value = name => info.objectForKey('kMRMediaRemoteNowPlayingInfo' + name)
+  const title = text(value('Title'))
+  if (!title) return null
+
+  const isPlaying = Number(response.playbackState) === 1
+  const elapsed = number(value('ElapsedTime'))
+  const stamp = value('Timestamp')
+  const since = stamp.isNil() ? null : Number(stamp.timeIntervalSince1970)
+  const rate = number(value('PlaybackRate')) || 1
+  const enabled = enabledCommands(response.supportedCommands)
+  const message = {
+    app, title, artist: text(value('Artist')), isPlaying, rate,
+    duration: number(value('Duration')),
+    canSkip: enabled.includes(commands.next), canSeek: enabled.includes(seekCommand)
+  }
+  const key = JSON.stringify([message, elapsed, since])
+  message.position = elapsed === null ? null : elapsed + (isPlaying && since ? Math.max(Date.now() / 1000 - since, 0) * rate : 0)
+  return { message, key, item, track: [app, title, message.artist].join('\n') }
+}
+
+function enabledCommands(list) {
+  const enabled = []
+  if (list.isNil()) return enabled
+  for (let index = 0; index < Number(list.count); index++) {
+    const command = list.objectAtIndex(index)
+    if (command.isEnabled) enabled.push(Number(command.command))
+  }
+  return enabled
+}
+
+/// Another app may have started to play since the button was drawn, and it must not get the command.
+function perform(line, currentApp) {
+  const [app, name, seconds] = line.split(' ')
+  if (app !== currentApp) return
+  if (name === 'seek') $.MRMediaRemoteSetElapsedTime(Number(seconds))
+  else if (name in commands) $.MRMediaRemoteSendCommand(commands[name], $())
+}
