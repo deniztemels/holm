@@ -152,5 +152,5 @@ Lately was in use while this was written, so the app itself was never started. V
 - A page that turns out a little taller or shorter than remembered no longer switches to the closing spring halfway.
 - Lights swell once and softly. They are less than half as strong, and a new song is barely visible.
 - The bars of the waveform ease into a pause and into a new color.
-- The helper for Now Playing looks once a second, every two seconds for Spotify and Music, and five times a second only for a moment after a button. Measured over 22 seconds with Spotify playing, it went from 3.5% to 0.6% of a core. A change made inside of the browser can show up to a second later.
-- Opening and closing were filmed into files frame by frame, old and new. Not seen: how it feels on the real screen, the bars, the buttons and the sliders.
+- The helper for Now Playing looks once a second, every two seconds for Spotify and Music, and five times a second only for a moment after a button. Measured over 22 seconds with Spotify playing, it went from 3.5% to 0.6% of a core. A new track of Spotify or Music wakes it, because its cover may come from there. A change made inside of a browser can show up to a second later, and up to two when Spotify or Music was on before.
+- Opening and closing were filmed into files frame by frame, old and new. Not seen: how it feels on the real screen, the cover turning over, the bars, the buttons and the sliders.

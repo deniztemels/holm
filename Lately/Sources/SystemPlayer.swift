@@ -42,6 +42,11 @@ final class SystemPlayer {
         try? input?.write(contentsOf: Data("\(app) \(text)\n".utf8))
     }
 
+    /// Something changed, so the helper should not wait for its next look. No app has this name, so nobody gets a command.
+    func look() {
+        try? input?.write(contentsOf: Data("- look\n".utf8))
+    }
+
     private func run(_ receive: (SystemPlayback) -> Void) async {
         guard let script = Bundle.main.url(forResource: "NowPlaying", withExtension: "js") else { return }
         let process = Process()

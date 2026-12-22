@@ -23,6 +23,7 @@ final class MusicStore {
                 return
             }
             if oldValue?.isSameTrack(as: state) != true {
+                if state.player != nil { system.look() }
                 loadCover()
                 if state.position == nil { readPosition() }
             }

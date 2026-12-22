@@ -6,11 +6,11 @@ ObjC.bindFunction('poll', ['int', ['void *', 'unsigned int', 'int']])
 
 const commands = { toggle: 2, next: 4, previous: 5 }
 const seekCommand = 24
-// Milliseconds between two looks. Each one costs power, so it only looks often right after a button was pressed.
+// Milliseconds between two looks. Each one costs power, so it only looks often for a moment after a line came in.
 const calm = 1000
 const alert = 200
 const alertFor = 3000
-// Both report to Lately by themselves, and what is read here about them is only needed at the start.
+// Both report to Lately by themselves. For the cover of a new track Lately sends a line that is no command.
 const reporters = ['com.spotify.client', 'com.apple.Music']
 const reporterPause = 2000
 const text = value => (value && !value.isNil() ? String(ObjC.unwrap(value)) : '')
