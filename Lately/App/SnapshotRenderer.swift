@@ -41,6 +41,7 @@ enum SnapshotRenderer {
                 window.appearance = backdrop.appearance
                 // Glass takes a moment to follow a new appearance.
                 try await Task.sleep(for: .seconds(2))
+                model.timer.stop()
                 for scene in scenes {
                     controller.simulatedPointer = SnapshotScene.away
                     model.music.show(nil)

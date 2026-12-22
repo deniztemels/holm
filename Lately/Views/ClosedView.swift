@@ -53,7 +53,7 @@ struct ClosedView: View {
             WaveformView(isPlaying: true, color: model.music.tint)
                 .frame(width: 18, height: 12)
         } else {
-            ClosedText(activity: activity)
+            ClosedText(activity: activity, isNarrow: model.notch != nil)
         }
     }
 }

@@ -3,7 +3,7 @@ import SwiftUI
 /// Black at the top like the bezel above it, glass at the bottom.
 struct IslandGlass: View {
     /// Black that stays at the lower edge, so white symbols survive a white window behind the glass.
-    private static let floor = 0.12
+    private static let floor = 0.26
 
     var motion: FluidMotion
     /// Next to the camera housing the closed island is plain black.

@@ -12,12 +12,12 @@ struct WelcomeCard: View {
                 .frame(maxWidth: .infinity)
                 .reveal(0)
             VStack(alignment: .leading, spacing: 12) {
-                row("cursorarrow.rays", "Rest the pointer here", "A quick look at what matters now")
-                row("cursorarrow.click", "Click", "Opens the whole panel")
+                row("cursorarrow.rays", .islandTimer, "Rest the pointer here", "A quick look at what matters now")
+                row("cursorarrow.click", .islandCalendar, "Click", "Opens the whole panel")
                 if model.shortcut.isActive, let shortcut = model.shortcut.shortcut {
-                    row("keyboard", "Press \(shortcut.title)", "Opens it from any app")
+                    row("keyboard", .islandShelf, "Press \(shortcut.title)", "Opens it from any app")
                 } else {
-                    row("keyboard", "Choose a shortcut in Settings", "To open it from any app")
+                    row("keyboard", .islandShelf, "Choose a shortcut in Settings", "To open it from any app")
                 }
             }
             .reveal(1)
@@ -30,9 +30,9 @@ struct WelcomeCard: View {
         }
     }
 
-    private func row(_ symbol: String, _ title: String, _ detail: String) -> some View {
+    private func row(_ symbol: String, _ color: Color, _ title: String, _ detail: String) -> some View {
         HStack(spacing: 12) {
-            RowSymbol(symbol: symbol)
+            RowSymbol(symbol: symbol, tint: color)
             VStack(alignment: .leading, spacing: 0) {
                 Text(title)
                     .font(.islandTitle)

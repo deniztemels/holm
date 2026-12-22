@@ -7,7 +7,7 @@ struct ActivityDetailText: View {
 
     var body: some View {
         if let deadline = activity.deadline {
-            TimelineView(CountdownSchedule(deadline: deadline, step: activity.kind == .timerRunning ? 1 : 60)) { context in
+            TimelineView(CountdownSchedule(deadline: deadline, step: activity.kind.isCountdown ? 1 : 60)) { context in
                 Text(text(until: deadline, now: context.date))
                     .monospacedDigit()
             }
@@ -17,7 +17,7 @@ struct ActivityDetailText: View {
     }
 
     private func text(until deadline: Date, now: Date) -> String {
-        let time = activity.kind == .timerRunning
+        let time = activity.kind.isCountdown
             ? "\(RemainingTime.clock(deadline.timeIntervalSince(now))) left"
             : RemainingTime.sentence(until: deadline, from: now)
         return activity.detail.isEmpty ? time : "\(time) · \(activity.detail)"

@@ -25,6 +25,6 @@ struct PreferenceTests {
 
     @Test func everyKindBelongsToOneGroup() {
         #expect(ActivityGroup.kinds(in: Set(ActivityGroup.allCases)) == Set(Activity.Kind.allCases))
-        #expect(ActivityGroup.kinds(in: [.timer]) == [.timerFinished, .timerRunning])
+        #expect(ActivityGroup.kinds(in: [.timer]) == [.timerFinished, .timerRunning, .breakRunning])
     }
 }

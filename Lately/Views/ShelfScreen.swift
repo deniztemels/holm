@@ -35,7 +35,7 @@ struct ShelfScreen: View {
                         .foregroundStyle(.secondary)
                     Spacer(minLength: 0)
                     TextButton(title: "Remove All", action: store.removeAll)
-                    TextButton(title: "AirDrop", isMain: true, action: store.sendWithAirDrop)
+                    TextButton(title: "AirDrop", isMain: true, color: .islandShelf, action: store.sendWithAirDrop)
                         .disabled(store.available.isEmpty)
                 }
             }

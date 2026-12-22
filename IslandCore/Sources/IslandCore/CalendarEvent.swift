@@ -15,10 +15,24 @@ public struct CalendarEvent: Identifiable, Equatable, Sendable {
     /// Declined by the user or canceled by the organizer.
     public var isOff: Bool
     public var meetingLink: URL?
+    /// Color of the calendar it belongs to.
+    public var color: RGB?
+
+    public struct RGB: Hashable, Sendable {
+        public var red: Double
+        public var green: Double
+        public var blue: Double
+
+        public init(red: Double, green: Double, blue: Double) {
+            self.red = red
+            self.green = green
+            self.blue = blue
+        }
+    }
 
     public init(
         id: String, title: String, location: String? = nil, start: Date, end: Date,
-        isAllDay: Bool = false, isOff: Bool = false, meetingLink: URL? = nil
+        isAllDay: Bool = false, isOff: Bool = false, meetingLink: URL? = nil, color: RGB? = nil
     ) {
         self.id = id
         self.title = title
@@ -28,6 +42,7 @@ public struct CalendarEvent: Identifiable, Equatable, Sendable {
         self.isAllDay = isAllDay
         self.isOff = isOff
         self.meetingLink = meetingLink
+        self.color = color
     }
 
     private var counts: Bool { !isAllDay && !isOff }
@@ -52,10 +67,18 @@ public struct CalendarEvent: Identifiable, Equatable, Sendable {
         events.filter(\.counts).map(\.activity)
     }
 
-    /// The next event that is not close enough to be an activity yet.
-    public static func upcoming(in events: [CalendarEvent], at now: Date) -> CalendarEvent? {
-        events
-            .filter { $0.counts && $0.start - leadTime > now }
-            .min { ($0.start, $0.id) < ($1.start, $1.id) }
+    /// The days of the strip, today first.
+    public static func days(from now: Date, count: Int = 7, calendar: Calendar) -> [Date] {
+        let today = calendar.startOfDay(for: now)
+        return (0..<count).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
+    }
+
+    /// What is still ahead on a day, all-day events first. An event that runs past midnight shows on both days.
+    public static func agenda(on day: Date, in events: [CalendarEvent], now: Date, calendar: Calendar) -> [CalendarEvent] {
+        let start = calendar.startOfDay(for: day)
+        guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return [] }
+        return events
+            .filter { !$0.isOff && $0.start < end && max($0.end, $0.start + 1) > start && $0.end > now }
+            .sorted { ($0.isAllDay ? 0 : 1, $0.start, $0.id) < ($1.isAllDay ? 0 : 1, $1.start, $1.id) }
     }
 }

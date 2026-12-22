@@ -10,20 +10,27 @@ extension Activity.Kind {
         case .batteryCritical: "battery.0percent"
         case .systemStrained: "gauge.with.dots.needle.100percent"
         case .timerRunning: "timer"
+        case .breakRunning: "cup.and.saucer.fill"
         case .agentRunning: "terminal.fill"
         case .agentFinished: "checkmark.circle.fill"
         case .music: "music.note"
         }
     }
 
-    /// Only warnings have a color.
-    var tint: AnyShapeStyle {
+    var tint: Color {
         switch self {
-        case .batteryCritical: AnyShapeStyle(.red)
-        case .systemStrained, .agentWaiting: AnyShapeStyle(.orange)
-        default: AnyShapeStyle(.primary)
+        case .timerRunning, .timerFinished: .islandTimer
+        case .breakRunning: .islandBreak
+        case .eventSoon: .islandCalendar
+        case .agentWaiting, .agentRunning, .agentFinished: .islandAgent
+        case .batteryCritical: .red
+        case .systemStrained: .islandWarning
+        case .music: .primary
         }
     }
+
+    /// Something waits for the user, so its symbol moves until they react.
+    var isCalling: Bool { self == .timerFinished || self == .agentWaiting }
 
     var name: String {
         switch self {
@@ -33,6 +40,7 @@ extension Activity.Kind {
         case .batteryCritical: "Low battery"
         case .systemStrained: "System problems"
         case .timerRunning: "Running timers"
+        case .breakRunning: "Running breaks"
         case .agentRunning: "Claude working"
         case .agentFinished: "Claude finished"
         case .music: "Music"

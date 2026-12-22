@@ -6,11 +6,11 @@ struct SystemScreen: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            MetricTile(name: "CPU", value: store.reading.processor, limit: SystemReading.processorLimit)
-            MetricTile(name: "Memory", value: store.reading.memory)
-            MetricTile(name: "Disk", value: store.reading.disk, limit: SystemReading.diskLimit)
+            MetricTile(name: "CPU", color: .islandShelf, value: store.reading.processor, limit: SystemReading.processorLimit)
+            MetricTile(name: "Memory", color: .islandAgent, value: store.reading.memory)
+            MetricTile(name: "Disk", color: .islandSound, value: store.reading.disk, limit: SystemReading.diskLimit)
             if let battery = store.battery {
-                MetricTile(name: battery.isPluggedIn ? "Charging" : "Battery", value: battery.level, warns: !battery.activities.isEmpty)
+                MetricTile(name: battery.isPluggedIn ? "Charging" : "Battery", color: .islandBreak, value: battery.level, warns: !battery.activities.isEmpty)
             }
         }
         .onAppear { store.isWatched = true }
@@ -20,6 +20,7 @@ struct SystemScreen: View {
 
 private struct MetricTile: View {
     var name: String
+    var color: Color
     var value: Double
     var limit: Double?
     var warns = false
@@ -27,20 +28,23 @@ private struct MetricTile: View {
     private var isHigh: Bool { warns || limit.map { value > $0 } ?? false }
 
     var body: some View {
-        VStack(spacing: 2) {
-            Text(value, format: .percent.precision(.fractionLength(0)))
-                .font(.system(size: 20, weight: .semibold))
-                .monospacedDigit()
-                .foregroundStyle(isHigh ? AnyShapeStyle(.orange) : AnyShapeStyle(.primary))
+        VStack(spacing: 6) {
+            ProgressRing(value: value, color: isHigh ? .red : color, lineWidth: 6)
+                .frame(width: 62, height: 62)
+                .overlay {
+                    Text(value, format: .percent.precision(.fractionLength(0)))
+                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                        .contentTransition(.numericText(value: value))
+                        .animation(IslandMotion.control, value: value)
+                }
             Text(name)
                 .font(.islandDetail)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(isHigh ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
         }
         .lineLimit(1)
         .minimumScaleFactor(0.9)
         .frame(maxWidth: .infinity)
-        .frame(height: 72)
-        .background(.controlFill(.control), in: .rect(cornerRadius: 22))
         .accessibilityElement(children: .combine)
     }
 }

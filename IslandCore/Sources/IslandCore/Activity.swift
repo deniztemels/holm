@@ -10,17 +10,21 @@ public struct Activity: Identifiable, Equatable, Sendable {
         case batteryCritical
         case systemStrained
         case timerRunning
+        case breakRunning
         case agentRunning
         case agentFinished
         case music
 
         public var priority: Int { rawValue }
 
+        /// A countdown that is not over yet.
+        public var isCountdown: Bool { self == .timerRunning || self == .breakRunning }
+
         /// Whether the island may open by itself when this appears.
         public var isAnnounced: Bool {
             switch self {
             case .agentWaiting, .timerFinished, .eventSoon, .batteryCritical, .systemStrained, .agentFinished: true
-            case .timerRunning, .agentRunning, .music: false
+            case .timerRunning, .breakRunning, .agentRunning, .music: false
             }
         }
 
@@ -33,6 +37,8 @@ public struct Activity: Identifiable, Equatable, Sendable {
         case stopTimer
         case pauseTimer
         case resumeTimer
+        case startBreak
+        case startFocus
         case togglePlayback
     }
 

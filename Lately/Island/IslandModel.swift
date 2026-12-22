@@ -60,7 +60,7 @@ final class IslandModel {
         shortcut.onPress = { [weak self] in self?.toggle() }
         shortcut.start()
         timer.onChange = { [weak self] in self?.publish($0, from: "timer") }
-        publish(timer.timer?.activities() ?? [], from: "timer")
+        publish(timer.activities, from: "timer")
         calendar.onChange = { [weak self] in self?.publish($0, from: "calendar") }
         calendar.start()
         agents.onChange = { [weak self] in self?.publish($0, from: "agents") }
@@ -83,8 +83,19 @@ final class IslandModel {
         phase == .announcement ? announced ?? activities.first : activities.first
     }
 
-    /// The player fills the first page, so everything else is only announced by a dot.
-    var hasNews: Bool { activities.contains { $0.kind != .music } }
+    /// The most important thing without a page of its own. The player leaves it one line.
+    var homeless: Activity? {
+        activities.first { $0.kind.screen.map { !$0.isPage } ?? true }
+    }
+
+    var pages: [IslandScreen] {
+        IslandScreen.pages.filter { $0 != .calendar || preferences.shows(.calendar) }
+    }
+
+    /// What goes on behind the dot of a page.
+    func news(on page: IslandScreen) -> Activity? {
+        activities.first { $0.kind != .music && $0.kind.screen == page }
+    }
 
     var showsPages: Bool { isOpen && screen.isPage }
 
@@ -122,6 +133,7 @@ final class IslandModel {
         case .stopTimer: timer.stop()
         case .pauseTimer: timer.pause()
         case .resumeTimer: timer.resume()
+        case .startBreak, .startFocus: timer.startNextPhase()
         case .togglePlayback: music.send(.toggle)
         }
     }
@@ -178,7 +190,15 @@ final class IslandModel {
         onOpenSettings?()
     }
 
-    func open(_ screen: IslandScreen = .home) {
+    /// Opens the page of whatever the island shows right now.
+    func open() { open(focusPage) }
+
+    private var focusPage: IslandScreen {
+        guard let screen = focus?.kind.screen, pages.contains(screen) else { return .home }
+        return screen
+    }
+
+    func open(_ screen: IslandScreen) {
         movesForward = screen.rawValue > self.screen.rawValue
         self.screen = screen
         if screen.isPage { page = screen }
@@ -186,9 +206,9 @@ final class IslandModel {
     }
 
     func turnPage(_ turn: SwipeTracker.Turn) {
-        let index = (IslandScreen.pages.firstIndex(of: page) ?? 0) + (turn == .next ? 1 : -1)
-        guard showsPages, IslandScreen.pages.indices.contains(index) else { return }
-        open(IslandScreen.pages[index])
+        let index = (pages.firstIndex(of: page) ?? 0) + (turn == .next ? 1 : -1)
+        guard showsPages, pages.indices.contains(index) else { return }
+        open(pages[index])
     }
 
     func close() {
@@ -235,9 +255,10 @@ final class IslandModel {
         scheduleTick()
         guard hover.phase != phase else { return }
         if isOpen, screen == .welcome { preferences.hasSeenWelcome = true }
-        // Resting on the island always starts at the top level.
-        if hover.phase == .open, hover.closesOnExit { screen = .home }
-        if hover.phase != .open || hover.closesOnExit { page = .home }
+        if hover.phase == .open, hover.closesOnExit {
+            screen = focusPage
+            page = screen
+        }
         if hover.phase == .open { music.readPosition() }
         phase = hover.phase
         moveOutline()

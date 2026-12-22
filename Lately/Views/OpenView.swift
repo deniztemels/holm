@@ -8,10 +8,10 @@ struct OpenView: View {
             Group {
                 switch model.screen {
                 case .home: HomeView(model: model)
-                case .today: TodayScreen(model: model)
+                case .timer: TimerScreen(store: model.timer)
+                case .calendar: CalendarScreen(store: model.calendar)
                 case .shelf: ShelfScreen(store: model.shelf)
                 case .tools: ToolsScreen(model: model)
-                case .timer: deeper { TimerScreen(store: model.timer) }
                 case .sound: deeper { SoundScreen(store: model.audio) }
                 case .system: deeper { SystemScreen(store: model.system) }
                 case .welcome: WelcomeCard(model: model)

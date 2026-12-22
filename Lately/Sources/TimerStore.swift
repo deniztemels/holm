@@ -1,17 +1,21 @@
 import Foundation
 import IslandCore
+import SwiftUI
 
 @Observable
 final class TimerStore {
-    static let presets = [5, 25, 50]
+    static let presets = [5, 10, 25, 50]
     private static let key = "timer"
+    private static let pomodoroKey = "pomodoro"
 
     private(set) var timer: CountdownTimer? {
         didSet {
             save()
-            onChange?(timer?.activities() ?? [])
+            onChange?(activities)
         }
     }
+    /// Set while the timer belongs to a pomodoro. Always changed before `timer`, which publishes both.
+    private(set) var pomodoro: Pomodoro?
     var customMinutes = 15 {
         didSet {
             let range = CountdownTimer.allowedMinutes
@@ -26,15 +30,51 @@ final class TimerStore {
         if let data = defaults.data(forKey: Self.key) {
             timer = try? JSONDecoder().decode(CountdownTimer.self, from: data)
         }
+        if timer != nil, let data = defaults.data(forKey: Self.pomodoroKey) {
+            pomodoro = try? JSONDecoder().decode(Pomodoro.self, from: data)
+        }
     }
 
-    func start(minutes: Int) { timer = CountdownTimer(minutes: minutes, startingAt: .now) }
+    var activities: [Activity] { timer?.activities(in: pomodoro) ?? [] }
+    var color: Color { pomodoro?.phase.color ?? .islandTimer }
+
+    func start(minutes: Int) {
+        pomodoro = nil
+        timer = CountdownTimer(minutes: minutes, startingAt: .now)
+    }
+
+    func start(_ plan: Pomodoro.Plan) {
+        let pomodoro = Pomodoro(plan: plan)
+        self.pomodoro = pomodoro
+        timer = CountdownTimer(minutes: pomodoro.minutes, startingAt: .now)
+    }
+
+    /// Also skips the rest of a phase that still runs.
+    func startNextPhase() {
+        guard var pomodoro else { return }
+        pomodoro.advance()
+        self.pomodoro = pomodoro
+        timer = CountdownTimer(minutes: pomodoro.minutes, startingAt: .now)
+    }
+
+    func toggle() { timer?.isPaused == true ? resume() : pause() }
     func pause() { timer?.pause(at: .now) }
     func resume() { timer?.resume(at: .now) }
     func extend() { timer?.extend(byMinutes: 5, at: .now) }
-    func stop() { timer = nil }
+    func stop() {
+        pomodoro = nil
+        timer = nil
+    }
 
     private func save() {
         defaults.set(timer.flatMap { try? JSONEncoder().encode($0) }, forKey: Self.key)
+        defaults.set(pomodoro.flatMap { try? JSONEncoder().encode($0) }, forKey: Self.pomodoroKey)
     }
+
+    #if DEBUG
+    func show(_ timer: CountdownTimer, _ pomodoro: Pomodoro? = nil) {
+        self.pomodoro = pomodoro
+        self.timer = timer
+    }
+    #endif
 }

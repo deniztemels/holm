@@ -1,4 +1,5 @@
 import EventKit
+import AppKit
 import IslandCore
 
 /// Reads the calendar once the user allowed it, and never asks on its own.
@@ -28,7 +29,7 @@ final class CalendarStore {
             for await _ in NotificationCenter.default.notifications(named: .EKEventStoreChanged).map({ _ in () }) { self?.refresh() }
         })
         tasks.append(Task { [weak self] in
-            // Edits arrive as notifications. This only moves the window of the next day along.
+            // Edits arrive as notifications. This only moves the window along.
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1800), tolerance: .seconds(300), clock: .continuous)
                 self?.refresh()
@@ -57,8 +58,9 @@ final class CalendarStore {
 
     private func refresh() {
         guard access == .allowed else { return }
-        // Events that just started still count, so the window opens a little in the past.
-        let predicate = store.predicateForEvents(withStart: .now - 600, end: .now + 24 * 3600, calendars: nil)
+        // The seven days of the calendar page.
+        let start = Calendar.current.startOfDay(for: .now)
+        let predicate = store.predicateForEvents(withStart: start, end: start + 7 * 24 * 3600, calendars: nil)
         events = store.events(matching: predicate).map(CalendarEvent.init)
     }
 
@@ -74,14 +76,23 @@ private extension CalendarEvent {
     init(_ event: EKEvent) {
         let isDeclined = event.attendees?.contains { $0.isCurrentUser && $0.participantStatus == .declined } ?? false
         self.init(
-            id: event.eventIdentifier ?? event.calendarItemIdentifier,
+            // Repeated events share an identifier.
+            id: "\(event.eventIdentifier ?? event.calendarItemIdentifier)-\(event.startDate.timeIntervalSinceReferenceDate)",
             title: event.title ?? "Untitled event",
             location: event.location,
             start: event.startDate,
             end: event.endDate,
             isAllDay: event.isAllDay,
             isOff: isDeclined || event.status == .canceled,
-            meetingLink: MeetingLink.find(in: [event.url?.absoluteString, event.location, event.notes])
+            meetingLink: MeetingLink.find(in: [event.url?.absoluteString, event.location, event.notes]),
+            color: event.calendar?.color.flatMap(RGB.init)
         )
+    }
+}
+
+private extension CalendarEvent.RGB {
+    init?(_ color: NSColor) {
+        guard let color = color.usingColorSpace(.sRGB) else { return nil }
+        self.init(red: color.redComponent, green: color.greenComponent, blue: color.blueComponent)
     }
 }

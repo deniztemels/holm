@@ -1,9 +1,11 @@
 import SwiftUI
 
-/// The accent color is reserved for the one main action of a screen.
+/// The one main action of a screen is filled with the color of its subject.
 struct TextButton: View {
     var title: String
     var isMain = false
+    /// The label turns black on it, because these colors are light.
+    var color: Color?
     var action: () -> Void
     @State private var isHovered = false
 
@@ -12,13 +14,14 @@ struct TextButton: View {
             Text(title)
                 .font(.islandTitle)
                 .monospacedDigit()
-                .foregroundStyle(isMain ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+                .fixedSize()
+                .foregroundStyle(isMain ? AnyShapeStyle(color == nil ? .white : .black) : AnyShapeStyle(.primary))
                 .padding(.horizontal, 16)
                 .frame(minWidth: 44)
                 .frame(height: 34)
                 .background {
                     if isMain {
-                        Capsule().fill(.tint.opacity(isHovered ? 0.85 : 1))
+                        Capsule().fill((color ?? .accentColor).opacity(isHovered ? 0.85 : 1))
                     } else {
                         Capsule().fill(.controlFill(isHovered ? .hovered : .control))
                     }

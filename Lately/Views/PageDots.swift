@@ -9,8 +9,8 @@ struct PageDots: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            ForEach(IslandScreen.pages, id: \.self) { page in
-                PageDot(page: page, isCurrent: model.page == page, hasNews: page == .today && model.hasNews) { model.open(page) }
+            ForEach(model.pages, id: \.self) { page in
+                PageDot(page: page, isCurrent: model.page == page, news: model.news(on: page)?.kind.tint) { model.open(page) }
             }
         }
         .frame(height: Self.height)
@@ -23,7 +23,8 @@ struct PageDots: View {
 private struct PageDot: View {
     var page: IslandScreen
     var isCurrent: Bool
-    var hasNews: Bool
+    /// Color of what goes on there.
+    var news: Color?
     var action: () -> Void
     @State private var isHovered = false
 
@@ -38,7 +39,7 @@ private struct PageDot: View {
                         .transition(.blurReplace)
                 } else {
                     Circle()
-                        .fill(hasNews ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary.opacity(isHovered ? 0.9 : 0.5)))
+                        .fill(news ?? .primary.opacity(isHovered ? 0.9 : 0.5))
                         .frame(width: 7, height: 7)
                         .scaleEffect(isHovered ? 1.35 : 1)
                         .transition(.blurReplace)
@@ -52,7 +53,7 @@ private struct PageDot: View {
         .help(page.title)
         .keyboardReachable(in: .capsule, action: action)
         .accessibilityLabel(page.title)
-        .accessibilityValue(hasNews ? "Something new" : "")
+        .accessibilityValue(news == nil ? "" : "Something goes on")
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
     }
 }

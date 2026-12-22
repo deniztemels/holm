@@ -57,30 +57,47 @@ public struct CountdownTimer: Codable, Equatable, Sendable {
     }
 
     /// Publishes the countdown and its end together. The board switches between them when the time comes.
-    public func activities() -> [Activity] {
-        let minutes = Int((duration / 60).rounded())
-        let title = "\(minutes) min timer"
+    public func activities(in pomodoro: Pomodoro? = nil) -> [Activity] {
+        let kind: Activity.Kind = pomodoro?.phase.isBreak == true ? .breakRunning : .timerRunning
+        let title = switch pomodoro?.phase {
+        case .focus: "Focus"
+        case .shortBreak: "Break"
+        case .longBreak: "Long break"
+        case nil: "\(Int((duration / 60).rounded())) min timer"
+        }
+        let round = pomodoro.map { "Round \($0.round) of \(Pomodoro.rounds)" }
         switch state {
         case .running(let end):
             return [
                 Activity(
-                    id: "timer", kind: .timerRunning, title: title,
+                    id: "timer", kind: kind, title: title, detail: round ?? "",
                     start: end - duration, end: end, deadline: end, action: .pauseTimer
                 ),
-                Activity(
-                    // The end is part of the identifier, so every finished timer is announced.
-                    id: "timer-finished-\(end.timeIntervalSinceReferenceDate)", kind: .timerFinished,
-                    title: "Time is up", detail: title, start: end, end: end + 3600, action: .stopTimer
-                )
+                finished(at: end, title: title, in: pomodoro)
             ]
         case .paused(let remaining):
             let left = Int((remaining / 60).rounded(.up))
             return [
                 Activity(
-                    id: "timer", kind: .timerRunning, title: title, detail: "Paused, \(left) min left",
+                    id: "timer", kind: kind, title: title, detail: "Paused, \(left) min left",
                     badge: "\(left)m", action: .resumeTimer
                 )
             ]
         }
+    }
+
+    private func finished(at end: Date, title: String, in pomodoro: Pomodoro?) -> Activity {
+        // The end is part of the identifier, so every finished timer is announced.
+        var activity = Activity(
+            id: "timer-finished-\(end.timeIntervalSinceReferenceDate)", kind: .timerFinished,
+            title: "Time is up", detail: title, start: end, end: end + 3600, action: .stopTimer
+        )
+        if let pomodoro {
+            let isBreakNext = pomodoro.next.isBreak
+            activity.title = isBreakNext ? "Time for a break" : "Back to focus"
+            activity.detail = "\(pomodoro.plan.minutes(for: pomodoro.next)) min"
+            activity.action = isBreakNext ? .startBreak : .startFocus
+        }
+        return activity
     }
 }

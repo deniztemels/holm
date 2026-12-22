@@ -17,6 +17,8 @@ struct PeekView: View {
                         WaveformView(isPlaying: true, color: model.music.tint)
                             .frame(width: 24, height: 16)
                             .padding(.trailing, 10)
+                    } else if activity.kind.isCountdown, let timer = model.timer.timer {
+                        TimerPeek(store: model.timer, timer: timer, activity: activity)
                     } else {
                         ActivityRow(activity: activity, perform: model.perform)
                     }
@@ -25,7 +27,7 @@ struct PeekView: View {
                 .transition(.blurReplace)
             } else {
                 HStack(spacing: 12) {
-                    RowSymbol(symbol: "checkmark")
+                    RowSymbol(symbol: "checkmark", tint: .islandBreak)
                     VStack(alignment: .leading, spacing: 1) {
                         Text("All clear")
                             .font(.islandTitle)
@@ -44,5 +46,27 @@ struct PeekView: View {
         .contentShape(.rect)
         .onTapGesture { model.open() }
         .accessibilityAction(named: "Open", { model.open() })
+    }
+}
+
+private struct TimerPeek: View {
+    var store: TimerStore
+    var timer: CountdownTimer
+    var activity: Activity
+
+    var body: some View {
+        TimerTicker(timer: timer) { remaining in
+            HStack(spacing: 12) {
+                TimerRingButton(timer: timer, remaining: remaining, color: store.color, size: 40, action: store.toggle)
+                Text(store.pomodoro?.phase.name ?? "Timer")
+                    .font(.islandTitle)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                RollingClock(remaining: remaining, size: 30)
+                    .foregroundStyle(store.color)
+                    .opacity(timer.isPaused ? 0.55 : 1)
+                    .padding(.trailing, 8)
+            }
+        }
     }
 }

@@ -19,14 +19,14 @@ struct ActivityRow: View {
                 summary
             }
             if let action = activity.action {
-                ActionButton(action: action, perform: perform)
+                ActionButton(action: action, color: activity.kind.tint, perform: perform)
             }
         }
     }
 
     private var summary: some View {
         HStack(spacing: 12) {
-            RowSymbol(symbol: activity.kind.symbol, tint: activity.kind.tint)
+            RowSymbol(symbol: activity.kind.symbol, tint: activity.kind.tint, isCalling: activity.kind.isCalling)
             ActivityText(activity: activity)
         }
         .contentShape(.rect)

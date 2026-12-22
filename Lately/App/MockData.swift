@@ -21,9 +21,35 @@ enum MockData {
         AudioOutput(id: 3, name: "Studio Display", symbol: "display")
     ]
     static let reading = SystemReading(processor: 0.26, memory: 0.74, disk: 0.96)
-    static let lecture = CalendarEvent(
-        id: "lecture", title: "MATH 201", location: "FASS 1097", start: .now + 5400, end: .now + 9000
-    )
+    static let week: [CalendarEvent] = {
+        let today = Calendar.current.startOfDay(for: .now)
+        func event(_ title: String, _ start: Date, _ hours: Double, _ color: NSColor, place: String? = nil, isAllDay: Bool = false, link: String? = nil) -> CalendarEvent {
+            let color = color.usingColorSpace(.sRGB)!
+            return CalendarEvent(
+                id: title + "\(start)", title: title, location: place, start: start, end: start + hours * 3600, isAllDay: isAllDay,
+                meetingLink: link.flatMap(URL.init), color: .init(red: color.redComponent, green: color.greenComponent, blue: color.blueComponent)
+            )
+        }
+        return [
+            event("CS 300", .now - 1200, 1, .systemOrange, place: "FENS G077", link: "https://zoom.us/j/1"),
+            event("Gym", .now + 5400, 1, .systemGreen),
+            event("Dinner", .now + 9000, 2, .systemPurple, place: "Karaköy"),
+            event("MATH 201", today + 24 * 3600 + 32400, 2, .systemBlue, place: "FASS 1097"),
+            event("Holiday", today + 3 * 24 * 3600, 24, .systemRed, isAllDay: true),
+            event("MATH 201", today + 3 * 24 * 3600 + 32400, 2, .systemBlue, place: "FASS 1097")
+        ]
+    }()
+
+    static func countdown(_ minutes: Int, left: Double) -> CountdownTimer {
+        CountdownTimer(minutes: minutes, startingAt: .now - (Double(minutes) * 60 - left))
+    }
+
+    static func pomodoro(step: Int) -> Pomodoro {
+        var pomodoro = Pomodoro(plan: .classic)
+        for _ in 0..<step { pomodoro.advance() }
+        return pomodoro
+    }
+
     static let agent = AgentRecord(session: "mock", state: .waiting, folder: "lately", updated: .now).activity
     static let working = AgentRecord(session: "mock", state: .running, folder: "lately", updated: .now).activity
     static let done = AgentRecord(session: "mock", state: .finished, folder: "lately", updated: .now).activity
