@@ -37,17 +37,10 @@ struct IslandContent: View {
                     .modifier(OnBubble(motion: model.motion))
                     .transition(.opacity.combined(with: .scale(0.5)))
             }
-            if model.showsRing, let timer = model.timer.timer {
-                TravelingRing(timer: timer, color: model.timer.color, isSmall: model.phase == .closed)
-                    .modifier(OnCoverPath(cover: model.motion.ring, motion: model.motion))
-                    .allowsHitTesting(false)
-                    .id(ObjectIdentifier(model.motion.ring))
-                    .transition(CoverTransition(model: model))
-            }
             if model.showsCover {
                 // One view for all sizes. It grows from the closed island into the player instead of being replaced.
                 FlippingCover(cover: model.music.cover)
-                    .overlay(alignment: .bottomTrailing) { SourceBadge(icon: model.music.sourceIcon, isShown: model.phase == .open) }
+                    .overlay(alignment: .bottomTrailing) { SourceBadge(icon: model.phase == .open ? model.music.sourceIcon : nil) }
                     .modifier(OnCoverPath(cover: model.motion.cover, motion: model.motion))
                     .allowsHitTesting(false)
                     .id(ObjectIdentifier(model.motion.cover))
@@ -59,8 +52,6 @@ struct IslandContent: View {
         .animation(IslandMotion.contentIn, value: model.activities)
         .animation(IslandMotion.contentIn, value: model.announced)
         .animation(IslandMotion.contentIn, value: ObjectIdentifier(model.motion.cover))
-        .animation(IslandMotion.contentIn, value: ObjectIdentifier(model.motion.ring))
-        .animation(IslandMotion.contentIn, value: model.showsRing)
     }
 }
 
@@ -104,19 +95,20 @@ private struct OnCoverPath: ViewModifier {
 /// The app that plays, on the corner of the cover. Stands beside the flipping card, so it does not turn with it.
 private struct SourceBadge: View {
     var icon: NSImage?
-    /// Only faded, never removed. A view that leaves stays where it was while the cover travels on.
-    var isShown: Bool
 
     var body: some View {
-        Image(nsImage: icon ?? NSImage())
-            .resizable()
-            .frame(width: 28, height: 28)
-            .shadow(color: .black.opacity(0.5), radius: 3, y: 1)
-            .scaleEffect(isShown ? 1 : 0.4)
-            .opacity(isShown && icon != nil ? 1 : 0)
-            .offset(x: 7, y: 7)
-            .animation(isShown ? IslandMotion.contentIn : IslandMotion.contentOut, value: isShown)
-            .accessibilityHidden(true)
+        ZStack {
+            if let icon {
+                Image(nsImage: icon)
+                    .resizable()
+                    .frame(width: 28, height: 28)
+                    .shadow(color: .black.opacity(0.5), radius: 3, y: 1)
+                    .transition(.scale(0.4).combined(with: .opacity))
+            }
+        }
+        .offset(x: 7, y: 7)
+        .animation(IslandMotion.contentIn, value: icon)
+        .accessibilityHidden(true)
     }
 }
 

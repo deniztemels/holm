@@ -32,9 +32,10 @@ struct EditScreen: View {
                             .accessibilityAction(named: "Move Down") { preferences.home.move(module, to: index + 1) }
                     }
                 }
-                .padding(.leading, 6)
+                .padding(.leading, 8)
                 .frame(height: Self.rowHeight - 4)
                 .background(.controlFill(dragged == module ? .control : .clear), in: .rect(cornerRadius: 21))
+                .smoked(in: .rect(cornerRadius: 21), 0.3)
                 .padding(.vertical, 2)
                 .scaleEffect(dragged == module ? 1.02 : 1)
                 .offset(y: dragged == module ? distance - Double((index ?? origin) - origin) * Self.rowHeight : 0)
@@ -77,7 +78,7 @@ private struct EditRow<Handle: View>: View {
                 title: isShown ? "Remove \(module.title)" : "Add \(module.title)", symbol: isShown ? "minus" : "plus", size: 28, action: toggle
             )
             Image(systemName: module.symbol)
-                .font(.system(size: 15, weight: .medium))
+                .font(.system(size: 16, weight: .medium))
                 .foregroundStyle(module.color)
                 .saturation(isShown ? 1 : 0.4)
                 .frame(width: 24)

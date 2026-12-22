@@ -4,14 +4,13 @@ import SwiftUI
 /// The battery large and the rest as quiet lines. Color means that something charges or needs a look.
 struct SystemCards: View {
     var store: SystemStore
-    var order = 0
 
     var body: some View {
         HStack(spacing: 10) {
             if let battery = store.battery {
-                BatteryCard(battery: battery, order: order)
+                BatteryCard(battery: battery)
             }
-            MacCard(store: store, order: order + 1)
+            MacCard(store: store)
         }
         .fixedSize(horizontal: false, vertical: true)
         .onAppear { store.beginWatching() }
@@ -21,7 +20,6 @@ struct SystemCards: View {
 
 private struct BatteryCard: View {
     var battery: BatteryState
-    var order: Int
 
     private var isFull: Bool { battery.level > 0.995 }
     private var isLow: Bool { !battery.activities.isEmpty }
@@ -48,7 +46,7 @@ private struct BatteryCard: View {
             BatteryBar(level: battery.level, color: color, breathes: battery.isPluggedIn && !isFull)
         }
         .lineLimit(1)
-        .card(order)
+        .card()
         .accessibilityElement(children: .combine)
     }
 }
@@ -90,7 +88,6 @@ private struct BatteryBar: View {
 
 private struct MacCard: View {
     var store: SystemStore
-    var order: Int
 
     var body: some View {
         let reading = store.reading
@@ -116,7 +113,7 @@ private struct MacCard: View {
         }
         .animation(IslandMotion.control, value: reading)
         .frame(maxHeight: .infinity)
-        .card(order)
+        .card()
     }
 
     private func row(_ name: String, isHigh: Bool, @ViewBuilder value: () -> some View) -> some View {

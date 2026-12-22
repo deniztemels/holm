@@ -14,7 +14,7 @@ struct CircleButton: View {
             Label(title, systemImage: symbol)
                 .labelStyle(.iconOnly)
                 .font(.system(size: size * 0.4, weight: .medium))
-                .foregroundStyle(isOn ? Color.black : .white)
+                .foregroundStyle(isOn ? AnyShapeStyle(.background) : AnyShapeStyle(.primary))
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: size, height: size)
                 .background(.controlFill(isOn ? .strong : isHovered ? .hovered : .control), in: .circle)

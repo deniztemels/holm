@@ -53,7 +53,10 @@ private struct EventList: View {
                 LazyVStack(spacing: 0) {
                     ForEach(events) { event in
                         EventRow(event: event, now: now)
-                            .frame(height: Self.rowHeight)
+                            .padding(.horizontal, 10)
+                            .frame(height: Self.rowHeight - 4)
+                            .smoked(in: .rect(cornerRadius: 16), 0.3)
+                            .padding(.vertical, 2)
                     }
                 }
             }

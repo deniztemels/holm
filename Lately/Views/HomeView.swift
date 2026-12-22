@@ -9,14 +9,13 @@ struct HomeView: View {
         let chosen = model.preferences.home.shown
         let modules = (chosen.contains(.music) ? chosen : [.music] + chosen).filter { $0 != .music || model.showsPlayer }
 
-        VStack(spacing: IslandLayout.cardSpacing) {
-            ForEach(Array(modules.enumerated()), id: \.element) { index, module in
-                content(of: module, at: index)
+        VStack(spacing: 18) {
+            ForEach(modules, id: \.self) { module in
+                content(of: module)
                     .transition(.blurReplace)
             }
             if let activity = model.homeless {
                 ActivityRow(activity: activity, perform: model.perform) { model.open($0) }
-                    .card(modules.count)
                     .transition(.blurReplace)
             } else if modules.isEmpty {
                 AllClear()
@@ -26,14 +25,14 @@ struct HomeView: View {
         .animation(IslandMotion.contentIn, value: model.homeless)
     }
 
-    @ViewBuilder private func content(of module: HomeList.Module, at index: Int) -> some View {
+    @ViewBuilder private func content(of module: HomeList.Module) -> some View {
         switch module {
-        case .music: PlayerSection(model: model, isFirst: index == 0)
-        case .timer: TimerModule(store: model.timer) { [model] in model.ringMoved(to: $0) }.card(index)
-        case .event: EventModule(store: model.calendar).card(index)
-        case .system: SystemCards(store: model.system, order: index)
-        case .sound: SoundCard(store: model.audio, listener: model.microphone.listener, order: index)
-        case .shelf: ShelfModule(store: model.shelf) { model.open(.shelf) }.card(index)
+        case .music: PlayerSection(model: model)
+        case .timer: TimerModule(store: model.timer)
+        case .event: EventModule(store: model.calendar)
+        case .system: SystemCards(store: model.system)
+        case .sound: SoundCard(store: model.audio)
+        case .shelf: ShelfModule(store: model.shelf) { model.open(.shelf) }
         }
     }
 }
@@ -64,7 +63,6 @@ private struct AllClear: View {
 /// The running timer, or one tap to start one.
 private struct TimerModule: View {
     var store: TimerStore
-    var ringMoved: (Double) -> Void
 
     var body: some View {
         if store.timer == nil {
@@ -76,7 +74,7 @@ private struct TimerModule: View {
                 TextButton(title: "Pomodoro", isMain: true, color: .islandTimer) { store.start(.classic) }
             }
         } else {
-            TimerScreen(store: store, ringMoved: ringMoved)
+            TimerScreen(store: store)
         }
     }
 }
@@ -88,6 +86,8 @@ private struct EventModule: View {
         if store.access == .allowed {
             if let event = CalendarEvent.next(in: store.events, now: .now) {
                 EventRow(event: event, now: .now, showsDay: true)
+                    .padding(10)
+                    .smoked(in: .rect(cornerRadius: 18), 0.3)
             } else {
                 HStack(spacing: 12) {
                     RowSymbol(symbol: "calendar", tint: .islandCalendar)
@@ -112,10 +112,15 @@ private struct ShelfModule: View {
                 RowSymbol(symbol: "tray.fill", tint: .islandShelf)
                 Text(store.files.isEmpty ? "Shelf is empty" : store.files.count == 1 ? "1 file" : "\(store.files.count) files")
                     .font(.islandTitle)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .smoked(in: .capsule)
                 Spacer(minLength: 0)
                 HStack(spacing: -10) {
                     ForEach(store.files.prefix(4), id: \.self) { url in
-                        FileThumbnail(url: url, size: 34)
+                        Image(nsImage: NSWorkspace.shared.icon(forFile: url.path(percentEncoded: false)))
+                            .resizable()
+                            .frame(width: 34, height: 34)
                     }
                 }
                 .accessibilityHidden(true)

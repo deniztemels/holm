@@ -14,8 +14,8 @@ struct WelcomeCard: View {
             ZStack {
                 switch step {
                 case .hello: hello.transition(slide)
-                case .gestures: gestures.card().transition(slide)
-                case .choices: choices.card().transition(slide)
+                case .gestures: gestures.transition(slide)
+                case .choices: choices.transition(slide)
                 }
             }
             .frame(maxWidth: .infinity)

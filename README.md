@@ -1,25 +1,24 @@
 # Lately
 
-A live island at the top of your Mac, black like the bezel above it and melting into clear glass as it opens. It shows the one thing that matters now and lets you act on it: join the next call, pause the timer, see that Claude Code needs you, drop a file for later.
+A live island at the top of your Mac, black like the bezel above it and clear glass in its lower half. It shows the one thing that matters now and lets you act on it: join the next call, pause the timer, see that Claude Code needs you, drop a file for later.
 
 ![The closed island, a quick look and an announcement](docs/island.png)
 ![The player and a pomodoro](docs/panel.png)
 ![Calendar, controls, shelf and the editor of the first page](docs/screens.png)
 
-The images show the real panel with sample data over a test backdrop. They were taken before the pages were rebuilt out of cards.
+The images show the real panel with sample data over a test backdrop.
 
 ## What it does
 
 - **A first page of your own**: music, timer, next event, system, sound and shelf, in the order you like.
-- **Timer** that you set by turning a dial, up to three hours, or start from a preset, and **Pomodoro** with four rounds of focus and break. Nothing starts by itself: the island lights up when a phase is over, with a soft sound if you turn it on. Both survive sleep and a relaunch.
+- **Timer** with presets, and **Pomodoro** with four rounds of focus and break. Nothing starts by itself: the island lights up when a phase is over, with a soft sound if you turn it on. Both survive sleep and a relaunch.
 - **Calendar**: the next seven days, and the next event ten minutes ahead with a Join button for Zoom, Meet and Teams links.
-- **Shelf** for files and folders. Drop them on the island and drag them out later or send them with AirDrop. It shows a small preview of each file, keeps references, never copies, and is empty after a relaunch.
+- **Shelf** for files and folders. Drop them on the island and drag them out later or send them with AirDrop. It keeps references, never copies, and is empty after a relaunch.
 - **Claude Code** status: working, needs you, done. It needs a small hook, see [Integrations](Integrations/README.md).
 - **Music** from Spotify and Music, with controls and a bar to jump inside the track. The cover turns over when the song changes, and a small icon on it says which app plays.
 - **Everything else that plays**, such as YouTube in a browser: whatever macOS itself shows as Now Playing, with the same picture, bar and buttons. This needs no permission.
 - **Controls**: volume, output device, processor, memory, disk and battery on one page.
 - **Charger and headphones** say hello for a moment when they connect.
-- **Microphone**: an orange dot while an app listens, and its name on the Controls page. Lately only learns that an app listens, never what it hears.
 - **Warnings** only when there is a problem: battery at 10% or less, processor above 90% for two minutes, disk above 95%.
 
 When several things happen at once, the most urgent one gets the island and the second one splits off into a small bubble beside it.

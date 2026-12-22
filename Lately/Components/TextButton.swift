@@ -6,7 +6,6 @@ struct TextButton: View {
     var isMain = false
     /// The label turns black on it, because these colors are light.
     var color: Color?
-    var isWide = false
     var action: () -> Void
     @State private var isHovered = false
 
@@ -18,8 +17,8 @@ struct TextButton: View {
                 .fixedSize()
                 .foregroundStyle(isMain ? AnyShapeStyle(color == nil ? .white : .black) : AnyShapeStyle(.primary))
                 .padding(.horizontal, 16)
-                .frame(minWidth: 44, maxWidth: isWide ? .infinity : nil)
-                .frame(height: isWide ? 38 : 34)
+                .frame(minWidth: 44)
+                .frame(height: 34)
                 .background {
                     if isMain {
                         Capsule().fill((color ?? .accentColor).opacity(isHovered ? 0.85 : 1))

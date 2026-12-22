@@ -19,7 +19,7 @@ enum SnapshotRenderer {
         let isLive = UserDefaults.standard.bool(forKey: "live")
         let model = IslandModel(
             timer: TimerStore(defaults: defaults), calendar: CalendarStore(isLive: false), agents: AgentStore(folder: folder.appending(path: "agents")),
-            audio: AudioStore(isLive: isLive), microphone: MicrophoneStore(isLive: isLive), system: SystemStore(isLive: isLive),
+            audio: AudioStore(isLive: isLive), system: SystemStore(isLive: isLive),
             music: MusicStore(isLive: isLive), preferences: Preferences(defaults: defaults),
             shortcut: ShortcutStore(defaults: defaults, isLive: isLive)
         )

@@ -93,7 +93,7 @@ private extension ActivityGroup {
         case .calendar: "Next event"
         case .system: "Battery and system warnings"
         case .music: "Music"
-        case .devices: "Charger, headphones and microphone"
+        case .devices: "Charger and headphones"
         }
     }
 

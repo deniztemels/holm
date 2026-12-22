@@ -6,10 +6,11 @@ struct ControlsScreen: View {
     var model: IslandModel
 
     var body: some View {
-        VStack(spacing: IslandLayout.cardSpacing) {
-            SoundCard(store: model.audio, listener: model.microphone.listener)
-            SystemCards(store: model.system, order: 1)
+        VStack(spacing: Card.spacing) {
+            SoundCard(store: model.audio)
+            SystemCards(store: model.system)
         }
+        .padding([.horizontal, .top], -Card.outset)
     }
 }
 
@@ -19,9 +20,6 @@ struct SoundCard: View {
     private static let shortcuts = 3
 
     var store: AudioStore
-    /// The app that uses the microphone.
-    var listener: String?
-    var order = 0
     @State private var showsAll = false
 
     var body: some View {
@@ -67,17 +65,8 @@ struct SoundCard: View {
                 .transition(.blurReplace)
             }
             VolumeSlider(store: store)
-            if let listener {
-                Label("\(listener) is using the microphone", systemImage: "mic.fill")
-                    .font(.islandDetail)
-                    .foregroundStyle(.orange)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .transition(.blurReplace)
-            }
         }
-        .animation(IslandMotion.contentIn, value: listener)
-        .card(order)
+        .card()
         .fixedSize(horizontal: false, vertical: true)
         .animation(IslandMotion.page, value: showsAll)
         .animation(IslandMotion.page, value: store.current)

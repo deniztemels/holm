@@ -11,15 +11,14 @@ struct OpenView: View {
             Group {
                 switch model.screen {
                 case .home: HomeView(model: model)
-                case .timer: TimerScreen(store: model.timer) { [model] in model.ringMoved(to: $0) }.card()
-                case .calendar: CalendarScreen(store: model.calendar).card()
-                case .shelf: ShelfScreen(store: model.shelf).card()
+                case .timer: TimerScreen(store: model.timer)
+                case .calendar: CalendarScreen(store: model.calendar)
+                case .shelf: ShelfScreen(store: model.shelf)
                 case .controls: ControlsScreen(model: model)
-                case .edit: deeper { EditScreen(preferences: model.preferences).card() }
+                case .edit: deeper { EditScreen(preferences: model.preferences) }
                 case .welcome: WelcomeCard(model: model)
                 }
             }
-            .environment(\.cardsArrive, !model.isTurningPage)
             .padding(IslandLayout.openPadding)
             .padding(.bottom, model.screen.isPage ? IslandLayout.pagePadding - IslandLayout.openPadding : 0)
             .fixedSize(horizontal: false, vertical: true)

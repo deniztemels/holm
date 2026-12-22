@@ -1,4 +1,3 @@
-import IslandCore
 import SwiftUI
 
 /// Black at the top like the bezel above it, clear glass in the lower half.
@@ -27,13 +26,7 @@ struct IslandGlass: View {
             }
         }
         .overlay {
-            if isHighContrast {
-                shape.stroke(.white.opacity(0.7), lineWidth: 1)
-            } else {
-                // Clear glass bends the colors behind it into its edge. This keeps the edge neutral.
-                shape.stroke(.black.opacity(isSolid ? 0 : 0.45), lineWidth: 3).clipShape(shape)
-                shape.stroke(rim, lineWidth: 0.75)
-            }
+            shape.stroke(isHighContrast ? AnyShapeStyle(.white.opacity(0.7)) : AnyShapeStyle(rim), lineWidth: isHighContrast ? 1 : 0.75)
         }
         .accessibilityHidden(true)
     }
@@ -42,21 +35,25 @@ struct IslandGlass: View {
     private var rim: LinearGradient {
         let panel = IslandLayout.panelSize.height
         return LinearGradient(
-            colors: [.white.opacity(isSolid ? 0 : 0.03), .white.opacity(isSolid ? 0 : 0.28)],
+            colors: [.white.opacity(isSolid ? 0 : 0.03), .white.opacity(isSolid ? 0 : 0.35)],
             startPoint: UnitPoint(x: 0.5, y: motion.gap.value / panel), endPoint: UnitPoint(x: 0.5, y: motion.bottom / panel)
         )
     }
 
-    /// The shape is drawn in a much taller panel, so the stops are measured there.
+    /// Solid down to the middle and gone before the lower edge. The shape is drawn in a much taller panel.
+    /// A low island has its only line of text in the middle, so the black reaches a little further there.
     private var fade: LinearGradient {
         let panel = IslandLayout.panelSize.height
-        let visible = max(motion.height.value - topInset, 1)
-        let top = motion.bottom - visible
-        let fade = GlassFade(height: visible)
-        let steps = 14
+        let visible = max(motion.height.value - topInset, 0)
+        let lowness = min(max((140 - visible) / 60, 0), 1)
+        let length = visible * 0.26
+        let start = motion.bottom - visible * (0.66 - 0.16 * lowness)
+        let steps = 8
         let stops = (0...steps).map { step in
-            let position = fade.start + (1 - fade.start) * Double(step) / Double(steps)
-            return Gradient.Stop(color: .black.opacity(fade.black(at: position)), location: (top + visible * position) / panel)
+            let progress = Double(step) / Double(steps)
+            // Smoothstep hides where the fade begins and ends.
+            let eased = progress * progress * (3 - 2 * progress)
+            return Gradient.Stop(color: .black.opacity(1 - eased), location: (start + length * progress) / panel)
         }
         return LinearGradient(stops: stops, startPoint: .top, endPoint: .bottom)
     }

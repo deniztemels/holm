@@ -126,7 +126,7 @@ struct SnapshotScene {
         SnapshotScene(name: "live-music", state: .open(.home)),
         SnapshotScene(name: "live-controls", state: .open(.controls)),
         SnapshotScene(name: "sound-fixed", setUp: { $0.audio.show(MockData.outputs.reversed(), volume: nil) }, state: .open(.controls)),
-        SnapshotScene(name: "key-slider", setUp: { $0.audio.show(MockData.outputs, volume: 0.5) }, state: .open(.controls), keys: [.tab, .tab, .tab, .right, .right]),
+        SnapshotScene(name: "key-slider", setUp: { $0.audio.show(MockData.outputs, volume: 0.5) }, state: .open(.controls), keys: [.tab, .right, .right]),
         SnapshotScene(name: "edit", setUp: { $0.preferences.home = HomeList([.music, .timer, .system]) }, state: .open(.edit)),
         SnapshotScene(name: "now-full", setUp: { model in
             MockData.play(on: model)

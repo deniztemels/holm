@@ -21,7 +21,7 @@ struct PeekView: View {
                             .frame(width: 24, height: 16)
                             .padding(.trailing, 10)
                     } else if activity.kind.isCountdown, let timer = model.timer.timer {
-                        TimerPeek(store: model.timer, timer: timer, drawsRing: !model.showsRing)
+                        TimerPeek(store: model.timer, timer: timer, activity: activity)
                     } else if activity.kind.isNotice {
                         NoticePeek(activity: activity)
                     } else {
@@ -119,12 +119,12 @@ private struct NoticePeek: View {
 private struct TimerPeek: View {
     var store: TimerStore
     var timer: CountdownTimer
-    var drawsRing: Bool
+    var activity: Activity
 
     var body: some View {
         TimerTicker(timer: timer) { remaining in
             HStack(spacing: 12) {
-                TimerRingButton(timer: timer, remaining: remaining, color: store.color, size: 40, drawsRing: drawsRing, action: store.toggle)
+                TimerRingButton(timer: timer, remaining: remaining, color: store.color, size: 40, action: store.toggle)
                 Text(store.pomodoro?.phase.name ?? "Timer")
                     .font(.islandTitle)
                     .lineLimit(1)

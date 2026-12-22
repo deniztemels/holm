@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The pages of the open island along its lower edge. The dot of the current page opens into its name.
 struct PageDots: View {
-    static let height = 24.0
+    static let height = 28.0
 
     var model: IslandModel
 
@@ -16,17 +16,17 @@ struct PageDots: View {
         .padding(.horizontal, 6)
         .frame(height: Self.height)
         // Dark enough to read on clear glass, whatever lies behind it.
-        .smoked(in: .capsule, 0.72)
+        .smoked(in: .capsule)
         .frame(width: IslandLayout.openWidth - 2 * IslandLayout.openPadding)
         .overlay(alignment: .trailing) {
             ZStack {
                 if model.page == .home {
-                    CircleButton(title: "Edit this page", symbol: "slider.horizontal.3", size: 26) { model.open(.edit) }
-                        .smoked(in: .circle, 0.72)
+                    CircleButton(title: "Edit this page", symbol: "slider.horizontal.3", size: 28) { model.open(.edit) }
+                        .smoked(in: .circle)
                         .transition(.blurReplace)
                 } else if model.page == .controls {
-                    CircleButton(title: "Settings", symbol: "gearshape.fill", size: 26, action: model.openSettings)
-                        .smoked(in: .circle, 0.72)
+                    CircleButton(title: "Settings", symbol: "gearshape.fill", size: 28, action: model.openSettings)
+                        .smoked(in: .circle)
                         .transition(.blurReplace)
                 }
             }
@@ -50,19 +50,19 @@ private struct PageDot: View {
             ZStack {
                 if isCurrent {
                     Text(page.title)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.islandBody)
                         .fixedSize()
                         .padding(.horizontal, 7)
                         .transition(.blurReplace)
                 } else {
                     Circle()
                         .fill(news ?? .primary.opacity(isHovered ? 0.9 : 0.5))
-                        .frame(width: 6, height: 6)
+                        .frame(width: 7, height: 7)
                         .scaleEffect(isHovered ? 1.35 : 1)
                         .transition(.blurReplace)
                 }
             }
-            .frame(minWidth: 22, maxHeight: .infinity)
+            .frame(minWidth: 28, maxHeight: .infinity)
             .contentShape(.rect)
         }
         .buttonStyle(PressableButtonStyle())
