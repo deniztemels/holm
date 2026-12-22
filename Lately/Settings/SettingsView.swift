@@ -34,6 +34,7 @@ struct SettingsView: View {
                 Text("Claude Code needs the hook from the Integrations folder.")
                     .foregroundStyle(.secondary)
             }
+            PlacementSection(preferences: model.preferences)
             Section {
                 Toggle("Play a sound when a timer is over", isOn: Binding { model.preferences.playsSound } set: { isOn in
                     model.preferences.playsSound = isOn
@@ -43,8 +44,8 @@ struct SettingsView: View {
             PermissionSection(calendar: model.calendar)
         }
         .formStyle(.grouped)
-        .frame(width: 460)
-        .fixedSize(horizontal: false, vertical: true)
+        // Scrolls, because all of it is taller than a small screen.
+        .frame(width: 460, height: 700)
         .onAppear { loginItem.refresh() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             loginItem.refresh()

@@ -40,6 +40,14 @@ final class IslandModel {
 
     @ObservationIgnored let motion = FluidMotion(layout: .closed(isQuiet: true, notch: nil))
     @ObservationIgnored var onPhaseChange: (() -> Void)?
+    /// Sent away for a while from the menu. Something important brings the island back.
+    private(set) var isHidden = false {
+        didSet { if isHidden != oldValue { onHiddenChange?() } }
+    }
+    @ObservationIgnored var onHiddenChange: (() -> Void)?
+    /// The screen or the place among full-screen apps may be another one now.
+    @ObservationIgnored var onPlacementChange: (() -> Void)?
+    @ObservationIgnored private var hideTask: Task<Void, Never>?
     @ObservationIgnored var onOpenSettings: (() -> Void)?
     @ObservationIgnored private var hover = HoverMachine()
     @ObservationIgnored private var board = ActivityBoard()
@@ -181,10 +189,13 @@ final class IslandModel {
             activities = ranked
         }
         if let activity = limiter.next(in: ranked, at: now) {
+            if activity.kind.isImportant { unhide() }
             if activity.kind == .timerFinished, activity.hasJustBegun(at: now) { celebrateEnd(of: activity) }
             if !isOpen, phase != .peek {
                 announced = activity
                 updateHover { $0.announce(at: $1) }
+                // A short notice may have been there already, and then the phase does not change.
+                onPlacementChange?()
             }
         }
         moveOutline()
@@ -200,7 +211,7 @@ final class IslandModel {
 
     /// Shows what was connected, unless the island already has something to say.
     func notify(_ notice: Activity) {
-        guard preferences.shows(ActivityGroup(notice.kind)) else { return }
+        guard !isHidden, preferences.shows(ActivityGroup(notice.kind)) else { return }
         guard phase == .closed || (phase == .announcement && announced?.kind.isNotice == true) else { return }
         announced = notice
         updateHover { $0.announce(at: $1, for: HoverMachine.noticeDuration) }
@@ -241,6 +252,26 @@ final class IslandModel {
     private func applyPreferences() {
         hover.hoverAction = preferences.hoverAction
         refresh()
+        onPlacementChange?()
+    }
+
+    // MARK: Hiding
+
+    func hide() {
+        close()
+        isHidden = true
+        hideTask?.cancel()
+        hideTask = Task { [weak self] in
+            // The wall clock keeps counting while the Mac sleeps.
+            try? await Task.sleep(for: .seconds(3600), clock: .continuous)
+            guard !Task.isCancelled else { return }
+            self?.isHidden = false
+        }
+    }
+
+    func unhide() {
+        hideTask?.cancel()
+        isHidden = false
     }
 
     // MARK: Opening and closing
@@ -268,6 +299,7 @@ final class IslandModel {
     }
 
     func open(_ screen: IslandScreen) {
+        unhide()
         isTurningPage = isOpen
         movesForward = screen.rawValue > self.screen.rawValue
         self.screen = screen

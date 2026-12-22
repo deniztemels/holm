@@ -1,0 +1,47 @@
+import AppKit
+import IslandCore
+
+/// The menu of a right click on the island. Built anew every time, so it fits what goes on.
+final class IslandMenu: NSObject {
+    private let model: IslandModel
+
+    init(model: IslandModel) {
+        self.model = model
+    }
+
+    func show(with event: NSEvent, in view: NSView) {
+        NSMenu.popUpContextMenu(makeMenu(), with: event, for: view)
+    }
+
+    private func makeMenu() -> NSMenu {
+        let menu = NSMenu()
+        // Starting another timer would replace the one that runs.
+        if let timer = model.timer.timer, !timer.isFinished(at: .now) {
+            if timer.isPaused {
+                add("Resume Timer", "play.fill", to: menu) { $0.timer.resume() }
+            } else {
+                add("Pause Timer", "pause.fill", to: menu) { $0.timer.pause() }
+            }
+            add("End Timer", "xmark", to: menu) { $0.timer.stop() }
+        } else {
+            add("Start 5 Minutes", "timer", to: menu) { $0.timer.start(minutes: 5) }
+            add("Start 25 Minutes", "timer", to: menu) { $0.timer.start(minutes: 25) }
+            add("Start Pomodoro", "cup.and.saucer", to: menu) { $0.timer.start(.classic) }
+        }
+        menu.addItem(.separator())
+        add("Hide for 1 Hour", "eye.slash", to: menu) { $0.hide() }
+        add("Settings…", "gearshape", to: menu) { $0.openSettings() }
+        return menu
+    }
+
+    private func add(_ title: String, _ symbol: String, to menu: NSMenu, action: @escaping (IslandModel) -> Void) {
+        let item = menu.addItem(withTitle: title, action: #selector(run), keyEquivalent: "")
+        item.target = self
+        item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        item.representedObject = action
+    }
+
+    @objc private func run(_ sender: NSMenuItem) {
+        (sender.representedObject as? (IslandModel) -> Void)?(model)
+    }
+}

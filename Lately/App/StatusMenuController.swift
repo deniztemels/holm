@@ -2,6 +2,7 @@ import AppKit
 
 final class StatusMenuController: NSObject {
     private let model: IslandModel
+    private let hideItem = NSMenuItem(title: "", action: #selector(toggleHidden), keyEquivalent: "")
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
 
     init(model: IslandModel) {
@@ -16,8 +17,11 @@ final class StatusMenuController: NSObject {
 
     private func makeMenu() -> NSMenu {
         let menu = NSMenu()
+        menu.delegate = self
         add("Open Lately", #selector(openIsland), to: menu)
         add("System Status", #selector(openSystem), to: menu)
+        hideItem.target = self
+        menu.addItem(hideItem)
         #if DEBUG
         let demo = NSMenu()
         // The menu works on the real model, which must keep its timer, shelf and settings.
@@ -44,6 +48,8 @@ final class StatusMenuController: NSObject {
 
     @objc private func openSettings() { model.openSettings() }
 
+    @objc private func toggleHidden() { model.isHidden ? model.unhide() : model.hide() }
+
     @objc private func openSystem() { model.open(.controls) }
 
     #if DEBUG
@@ -51,4 +57,10 @@ final class StatusMenuController: NSObject {
         SnapshotScene.all.first { $0.name == sender.representedObject as? String }?.prepare(model)
     }
     #endif
+}
+
+extension StatusMenuController: NSMenuDelegate {
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        hideItem.title = model.isHidden ? "Show the Island Again" : "Hide for 1 Hour"
+    }
 }

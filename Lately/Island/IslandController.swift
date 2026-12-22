@@ -9,6 +9,8 @@ final class IslandController {
 
     private let model: IslandModel
     private let panel = IslandPanel(size: IslandLayout.panelSize)
+    private let menu: IslandMenu
+    private var fullScreenTask: Task<Void, Never>?
     private var monitors: [Any] = []
     private var dragWatcher = DragWatcher()
     /// Says how far a drag came, never what was dragged.
@@ -35,6 +37,7 @@ final class IslandController {
 
     init(model: IslandModel) {
         self.model = model
+        menu = IslandMenu(model: model)
         let hostingView = IslandHostingView(rootView: IslandView(model: model))
         hostingView.sizingOptions = []
         hostingView.onMouseMove = { [weak self] in self?.updateHitTesting() }
@@ -50,12 +53,26 @@ final class IslandController {
         panel.onSwipe = { [weak model] in model?.turnPage($0) }
         panel.turnsPages = { [weak model] in model?.isOpen ?? true }
         panel.onClosedGesture = { [weak model] in model?.perform($0) }
+        panel.onContextMenu = { [weak self] event in
+            guard let self, let view = panel.contentView else { return }
+            menu.show(with: event, in: view)
+        }
         model.onPhaseChange = { [weak self] in self?.phaseDidChange() }
+        model.onHiddenChange = { [weak self] in
+            guard let self else { return }
+            panel.isHiddenByUser = self.model.isHidden
+            updateHitTesting()
+        }
+        model.onPlacementChange = { [weak self] in
+            self?.reposition()
+            self?.updateFullScreen()
+        }
         installMonitors()
     }
 
     func show() {
         reposition()
+        updateFullScreen()
         panel.orderFrontRegardless()
     }
 
@@ -91,8 +108,8 @@ final class IslandController {
     }
 
     @objc private func reposition() {
-        // The first screen is always the one that carries the menu bar.
-        guard let screen = NSScreen.screens.first else { return }
+        guard let screen = IslandScreens.screen(for: model.preferences.screen) else { return }
+        model.motion.screen = screen
         model.notch = DebugOptions.simulatedNotch ?? NotchGeometry(
             screenWidth: screen.frame.width,
             topInset: screen.safeAreaInsets.top,
@@ -104,8 +121,26 @@ final class IslandController {
         panel.setFrame(CGRect(origin: origin, size: size), display: true)
     }
 
+    /// The island may cover a full-screen app always, or from an important announcement until it has closed again.
+    private func updateFullScreen() {
+        fullScreenTask?.cancel()
+        let preference = model.preferences.fullScreen
+        let calls = model.phase == .announcement && model.announced?.kind.isImportant == true
+        if preference == .always || (preference == .important && (calls || (panel.joinsFullScreen && model.phase != .closed))) {
+            panel.joinsFullScreen = true
+        } else if panel.joinsFullScreen {
+            // The closing movement still belongs on the screen.
+            fullScreenTask = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(0.7))
+                guard !Task.isCancelled else { return }
+                self?.panel.joinsFullScreen = false
+            }
+        }
+    }
+
     private func phaseDidChange() {
         updateHitTesting()
+        updateFullScreen()
         if model.wantsKeyboard, !DebugOptions.staysInactive {
             panel.makeKey()
         } else if !model.isOpen {
@@ -129,7 +164,7 @@ final class IslandController {
     }
 
     private func followDrag() {
-        guard isDraggingFiles else { return }
+        guard !model.isHidden, isDraggingFiles else { return }
         if model.isOpen {
             // No other event tells an open panel that files are above it.
             let ignoresMouse = !NSMouseInRect(pointer, outline, false)
@@ -162,6 +197,10 @@ final class IslandController {
     private func updateHitTesting() {
         // While files are on their way the whole panel listens.
         guard model.phase != .receiving else { return }
+        guard !model.isHidden else {
+            model.movePointer(to: .outside)
+            return
+        }
         let layout = model.layout
         let shape = outline
         if model.phase == .closed || !model.pointsAtSecond { bubble = .null }

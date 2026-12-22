@@ -23,6 +23,8 @@ final class FluidMotion: NSObject {
     private static let lowHeight = 64.0
     private static let splitting = Spring(duration: 0.55, bounce: 0.32)
     @ObservationIgnored private var displayLink: CADisplayLink?
+    /// The screen whose refresh drives the springs.
+    @ObservationIgnored weak var screen: NSScreen?
     @ObservationIgnored private var lastTimestamp: Double?
 
     private static let channels: [ReferenceWritableKeyPath<FluidMotion, SpringChannel>] = [
@@ -109,7 +111,7 @@ final class FluidMotion: NSObject {
     }
 
     private func start() {
-        guard displayLink == nil, let screen = NSScreen.screens.first else { return }
+        guard displayLink == nil, let screen = screen ?? NSScreen.screens.first else { return }
         lastTimestamp = nil
         let link = screen.displayLink(target: self, selector: #selector(step))
         link.add(to: .main, forMode: .common)

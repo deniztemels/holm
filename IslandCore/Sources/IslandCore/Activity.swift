@@ -31,6 +31,14 @@ public struct Activity: Identifiable, Equatable, Sendable {
             }
         }
 
+        /// Worth covering a full-screen app or coming back from hiding.
+        public var isImportant: Bool {
+            switch self {
+            case .agentWaiting, .timerFinished, .eventSoon, .batteryCritical: true
+            default: false
+            }
+        }
+
         public var isNotice: Bool { self == .powerConnected || self == .outputConnected }
 
         /// These wait for an answer, so they are announced every time.
