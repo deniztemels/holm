@@ -226,3 +226,20 @@ Holm was in use while this was written, so the app itself was never started. Vie
 ## The first swipe after a click on a tab
 
 - The page stood still and its neighbor slid across it, so their texts lay on top of each other. The view that places a page left early while a click was turning it, before it had read how far the fingers are, so it was not drawn again when they moved. It now reads that first. The cover had the same mistake. Only compiled, not seen.
+
+## Controls like a Live Activity
+
+- After Apple's own examples: large digits with a small unit, a quiet name above them, and nothing around anything. The round gauges, the gray circles and the words below the output are gone. Color means charging or a problem.
+- The output has its own symbol, such as the real AirPods, and its name beside it. A click opens a list below it, and only a click on another output moves the sound. A symbol on the right used to do that at once, which nobody expects.
+- The volume is a plain bar with a speaker in front. Without the speaker it looked like the battery of the AirPods.
+- Tried on the real island and taken back: the volume as capsules that rise like a mountain, and a color with a small bar for each of battery, processor, memory and disk.
+- AirPods and Beats are known by their name. With another name they are headphones.
+- Drawn into a file over light and dark text, without a window. Not seen in the real island: the names over the numbers.
+
+## Around a camera housing
+
+- Two activities stand on the two sides of the camera, one symbol each, and there is no bubble. It covered the menu bar, and the time of the first one gives way to that.
+- A side is 32 pt for a symbol, with as much room around it as above and below. Alone, a timer or an event also shows its time, and both sides grow for it, so the camera stays in the middle. The time used to touch the edge.
+- Resting on the right side, or clicking it, opens what is there.
+- An island that comes down starts 6 pt below the camera instead of 22.
+- Still no Mac with a camera housing here. Drawn into a file with a housing of 185x32 pt.

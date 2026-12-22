@@ -1,7 +1,7 @@
 /// The camera housing of the screen that carries the menu bar.
 public struct NotchGeometry: Equatable, Sendable {
-    /// How far the closed island may reach out on each side of the notch.
-    public static let sideWidth = 36.0
+    /// How far the closed island reaches out on each side of the notch for one symbol. As much room around it as above and below.
+    public static let sideWidth = 32.0
 
     public var width: Double
     public var height: Double

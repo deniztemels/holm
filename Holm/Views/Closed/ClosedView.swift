@@ -2,6 +2,7 @@ import IslandCore
 import SwiftUI
 
 /// The closed island: what it is on the left, how it stands on the right, or nothing at all.
+/// Around a camera housing a second activity takes the right side, because a bubble beside it would cover the menu bar.
 struct ClosedView: View {
     var model: IslandModel
 
@@ -12,13 +13,21 @@ struct ClosedView: View {
             HStack(spacing: 0) {
                 if let activity = model.activities.first {
                     if let notch = model.notch {
+                        let side = ClosedMetrics.side(for: activity, hasSecond: model.second != nil)
                         // The camera covers the middle.
                         leading(activity)
-                            .frame(width: NotchGeometry.sideWidth)
+                            .frame(width: side)
                         Spacer(minLength: notch.width)
-                        trailing(activity)
-                            .minimumScaleFactor(0.8)
-                            .frame(width: NotchGeometry.sideWidth)
+                        Group {
+                            if let second = model.second {
+                                ClosedSymbol(activity: second)
+                            } else {
+                                trailing(activity)
+                                    .minimumScaleFactor(0.8)
+                                    .padding(.horizontal, 4)
+                            }
+                        }
+                        .frame(width: side)
                     } else {
                         leading(activity)
                         Spacer(minLength: 0)
@@ -37,6 +46,9 @@ struct ClosedView: View {
         .accessibilityLabel("Holm")
         .accessibilityValue(model.activities.first.map { "\($0.title), \($0.detail)" } ?? "All clear")
         .accessibilityHint("Opens the island")
+        .accessibilityActions {
+            if model.notch != nil, let second = model.second { Button(second.title, action: model.openSecond) }
+        }
     }
 
     private func leading(_ activity: Activity) -> some View {

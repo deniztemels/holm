@@ -10,7 +10,7 @@ nonisolated struct IslandLayout: Equatable {
     var flare = 0.0
     /// Distance from the top edge. The closed island touches it, the open one floats.
     var gap = 0.0
-    /// Space at the top that the camera housing covers.
+    /// How far the content moves down to clear the camera housing.
     var topInset = 0.0
     /// Where an album cover rests.
     var cover: CoverPlace
@@ -66,16 +66,15 @@ nonisolated struct IslandLayout: Equatable {
             : CGSize(width: width, height: height)
     }
 
-    static func closed(isQuiet: Bool, width: Double = minimumTarget.width, hasSecond: Bool = false, notch: NotchGeometry?) -> IslandLayout {
-        if let notch {
-            let sides = isQuiet ? 0 : NotchGeometry.sideWidth * 2
-            let width = notch.width + sides
-            return IslandLayout(
-                width: width, height: notch.height, cornerRadius: 14, flare: isQuiet ? 0 : 6,
-                cover: CoverPlace(size: 20, inset: (NotchGeometry.sideWidth - 20) / 2, top: (notch.height - 20) / 2, in: width),
-                split: hasSecond ? 1 : 0
-            )
-        }
+    /// Without a side there is nothing to say, and the island hides behind the camera housing.
+    static func closed(around notch: NotchGeometry, side: Double?, hasCoverOnRight: Bool) -> IslandLayout {
+        let width = notch.width + (side ?? 0) * 2
+        var cover = CoverPlace(size: 20, inset: ((side ?? NotchGeometry.sideWidth) - 20) / 2, top: (notch.height - 20) / 2, in: width)
+        if hasCoverOnRight { cover.center = -cover.center }
+        return IslandLayout(width: width, height: notch.height, cornerRadius: 14, flare: side == nil ? 0 : 6, cover: cover)
+    }
+
+    static func closed(isQuiet: Bool, width: Double = minimumTarget.width, hasSecond: Bool = false) -> IslandLayout {
         let small = CoverPlace(size: 20, inset: ClosedMetrics.leading, top: 5, in: isQuiet ? 96 : width)
         if isQuiet { return IslandLayout(width: 96, height: 18, cornerRadius: 9, flare: 6, cover: small) }
         return IslandLayout(width: width, height: minimumTarget.height, cornerRadius: 15, flare: 7, cover: small, split: hasSecond ? 1 : 0)
@@ -99,26 +98,27 @@ nonisolated struct IslandLayout: Equatable {
     }
 
     static func peek(notch: NotchGeometry?) -> IslandLayout {
-        floating(width: 300, height: 60, cornerRadius: 30, coverSize: 40, coverInset: 10, notch: notch)
+        floating(width: 300, height: 60, cornerRadius: 30, coverSize: 40, coverInset: 10, spareTop: 4, notch: notch)
     }
 
     /// A larger target than the peek, because aiming while dragging is harder.
     static func receiving(notch: NotchGeometry?) -> IslandLayout {
-        floating(width: 320, height: 76, cornerRadius: 34, coverSize: 40, coverInset: 10, notch: notch)
+        floating(width: 320, height: 76, cornerRadius: 34, coverSize: 40, coverInset: 10, spareTop: 4, notch: notch)
     }
 
     static func open(contentHeight: Double, coverTop: Double, notch: NotchGeometry?) -> IslandLayout {
         let room = panelSize.height - floatingGap - tabReach - 20
         return floating(
             width: openWidth, height: min(contentHeight, room - (notch?.height ?? 0)), cornerRadius: openRadius,
-            coverSize: openCover, coverInset: openPadding, coverTop: coverTop, notch: notch
+            coverSize: openCover, coverInset: openPadding, coverTop: coverTop, spareTop: openPadding - 6, notch: notch
         )
     }
 
     /// Next to a camera housing the island cannot leave the edge, so it stays attached and grows around it.
+    /// The content brings its own room above it, made for the edge of a floating island. Below the housing most of that is spare.
     private static func floating(
         width: Double, height: Double, cornerRadius: Double, coverSize: Double, coverInset: Double, coverTop: Double? = nil,
-        notch: NotchGeometry?
+        spareTop: Double, notch: NotchGeometry?
     ) -> IslandLayout {
         let top = coverTop ?? coverInset
         guard let notch else {
@@ -128,10 +128,11 @@ nonisolated struct IslandLayout: Equatable {
             )
         }
         let attached = max(width, notch.width + NotchGeometry.sideWidth * 2)
+        let inset = notch.height - spareTop
         // The content keeps its own width in the middle of a wider outline.
         return IslandLayout(
-            width: attached, height: height + notch.height, cornerRadius: cornerRadius, flare: 12, topInset: notch.height,
-            cover: CoverPlace(size: coverSize, inset: coverInset, top: top + notch.height, in: attached)
+            width: attached, height: height + inset, cornerRadius: cornerRadius, flare: 12, topInset: inset,
+            cover: CoverPlace(size: coverSize, inset: coverInset, top: top + inset, in: attached)
         )
     }
 }
