@@ -85,6 +85,11 @@ final class IslandModel {
         audio.onNotice = { [weak self] in self?.notify($0) }
         audio.start()
         music.onChange = { [weak self] in self?.publish($0, from: "music") }
+        music.onNewCover = { [weak self] color in
+            // Barely there, and never on top of a light that means something.
+            guard let self, preferences.shows(.music), showsCover, glow == nil else { return }
+            shine(Glow(color: Color(nsColor: color), strength: 0.35))
+        }
         music.start()
         refreshAfterClockChanges()
     }

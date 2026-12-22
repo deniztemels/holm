@@ -40,8 +40,14 @@ struct ActivityText: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(activity.title)
-                .font(.islandTitle)
+            Group {
+                if activity.kind == .music {
+                    ScrollingText(text: activity.title)
+                } else {
+                    Text(activity.title)
+                }
+            }
+            .font(.islandTitle)
             ActivityDetailText(activity: activity)
                 .font(.islandDetail)
                 .foregroundStyle(Color.islandSecondary)

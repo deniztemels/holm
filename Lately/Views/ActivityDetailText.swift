@@ -8,8 +8,11 @@ struct ActivityDetailText: View {
     var body: some View {
         if let deadline = activity.deadline {
             TimelineView(CountdownSchedule(deadline: deadline, step: activity.kind.isCountdown ? 1 : 60)) { context in
-                Text(text(until: deadline, now: context.date))
+                let text = text(until: deadline, now: context.date)
+                Text(text)
                     .monospacedDigit()
+                    .contentTransition(IslandMotion.reduceMotion ? .identity : .numericText(countsDown: true))
+                    .animation(IslandMotion.reduceMotion ? nil : .snappy(duration: 0.3), value: text)
             }
         } else {
             Text(activity.detail)

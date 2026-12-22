@@ -14,6 +14,7 @@ final class MusicStore {
     private(set) var state: PlayerState? {
         didSet {
             guard state != oldValue else { return }
+            if state?.app != oldValue?.app { sourceIcon = state.flatMap { Self.icon(of: $0.app) } }
             onChange?(state?.activities ?? [])
             progress = TrackProgress.next(after: progress, from: oldValue, to: state, at: .now)
             guard let state else {
@@ -29,8 +30,19 @@ final class MusicStore {
     }
     /// Stays on the previous track until the next cover is there.
     private(set) var cover: Cover? {
-        didSet { if cover?.image !== oldValue?.image { tint = cover?.image?.accent } }
+        didSet {
+            if cover?.image !== oldValue?.image { tint = cover?.image?.accent }
+            // Once for every track, as soon as its picture is there. The first one is no change.
+            if let cover, let tint, cover.track != shownTrack {
+                if shownTrack != nil, state?.isPlaying == true { onNewCover?(tint) }
+                shownTrack = cover.track
+            }
+        }
     }
+    /// Icon of the app that plays.
+    private(set) var sourceIcon: NSImage?
+    @ObservationIgnored var onNewCover: ((NSColor) -> Void)?
+    @ObservationIgnored private var shownTrack: String?
     /// The main color of the cover, bright enough for a black island.
     private(set) var tint: NSColor?
     /// Unknown until the player has said it.
@@ -162,6 +174,10 @@ final class MusicStore {
                   let current = self.state, current.isSameTrack(as: state) else { return }
             progress = TrackProgress(position: position, duration: duration, isPlaying: current.isPlaying, at: .now)
         }
+    }
+
+    private static func icon(of app: String) -> NSImage? {
+        NSWorkspace.shared.urlForApplication(withBundleIdentifier: app).map { NSWorkspace.shared.icon(forFile: $0.path(percentEncoded: false)) }
     }
 
     func openPlayer() {
