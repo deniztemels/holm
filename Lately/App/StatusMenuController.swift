@@ -20,7 +20,8 @@ final class StatusMenuController: NSObject {
         add("System Status", #selector(openSystem), to: menu)
         #if DEBUG
         let demo = NSMenu()
-        for scene in SnapshotScene.all {
+        // The menu works on the real model, which must keep its timer, shelf and settings.
+        for scene in SnapshotScene.all where scene.setUp == nil && scene.droppedFiles.isEmpty {
             add(scene.name, #selector(showScene), to: demo).representedObject = scene.name
         }
         menu.addItem(withTitle: "Demo", action: nil, keyEquivalent: "").submenu = demo

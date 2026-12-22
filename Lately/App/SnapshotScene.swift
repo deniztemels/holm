@@ -27,7 +27,8 @@ struct SnapshotScene {
     static let away = CGPoint(x: -10_000, y: -10_000)
 
     var name: String
-    var setUp: @MainActor (IslandModel) -> Void = { _ in }
+    /// Changes the stores themselves, so these scenes only run on the model made for pictures.
+    var setUp: (@MainActor (IslandModel) -> Void)?
     var activities: [Activity] = []
     var state = State.closed
     /// Typed into the panel once it is open.
@@ -39,7 +40,7 @@ struct SnapshotScene {
         model.close()
         model.publish([], from: "mock")
         model.publish(activities, from: "mock")
-        setUp(model)
+        setUp?(model)
         switch state {
         case .closed, .peek: model.close()
         case .announcement: break

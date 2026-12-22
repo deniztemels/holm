@@ -1,6 +1,6 @@
 # Lately
 
-A live island at the top of your Mac. It shows the one thing that matters now and lets you act on it: join the next call, pause the timer, answer Claude Code, drop a file for later.
+A live island at the top of your Mac. It shows the one thing that matters now and lets you act on it: join the next call, pause the timer, see that Claude Code needs you, drop a file for later.
 
 ![The closed island, a quick look and an announcement](docs/island.png)
 ![The open panel over two backdrops](docs/panel.png)
@@ -25,6 +25,8 @@ When several things happen at once, the most urgent one wins.
 - Rest the pointer on the island for a quick look. Click it, or press ⌥Space, to open it.
 - Tab and the arrow keys move between controls, Return presses them, Escape closes the island.
 - Settings has the shortcut, the hover behavior, opening at login and what the island may show.
+
+<img src="docs/settings.png" width="460" alt="The settings window">
 
 ## Permissions
 

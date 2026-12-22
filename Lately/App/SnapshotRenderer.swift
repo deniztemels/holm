@@ -43,6 +43,9 @@ enum SnapshotRenderer {
                 try await Task.sleep(for: .seconds(2))
                 for scene in scenes {
                     controller.simulatedPointer = SnapshotScene.away
+                    model.music.show(nil)
+                    model.calendar.show([], access: .notAsked)
+                    model.shortcut.show(nil)
                     scene.prepare(model)
                     if case .peek = scene.state {
                         // The real path: the pointer rests on the closed island.
