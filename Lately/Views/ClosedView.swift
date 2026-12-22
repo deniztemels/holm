@@ -21,6 +21,7 @@ struct ClosedView: View {
                         leading(activity)
                         Spacer(minLength: 8)
                         trailing(activity)
+                            .modifier(ClearOfCover(model: model, leading: 0, trailing: IslandLayout.minimumTarget.width / 2 - 11, distance: 10))
                     }
                 }
             }

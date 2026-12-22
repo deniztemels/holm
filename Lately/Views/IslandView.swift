@@ -17,11 +17,12 @@ struct IslandView: View {
                     if model.showsPages {
                         PageDots(model: model)
                             .focusSection()
-                            .transition(.liquid)
+                            // Inside of the transition, so the dots stay on the edge while they leave.
+                            .modifier(AtLowerEdge(motion: model.motion))
+                            .transition(LiquidTransition(leaving: .easeOut(duration: 0.08), scales: false))
                     }
                 }
                 .animation(IslandMotion.contentIn, value: model.showsPages)
-                .modifier(AtLowerEdge(motion: model.motion))
             }
             .modifier(FluidClip(motion: model.motion))
             .foregroundStyle(.white)

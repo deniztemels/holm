@@ -17,6 +17,7 @@ final class FluidMotion: NSObject {
 
     @ObservationIgnored private var destination: IslandLayout
     @ObservationIgnored private var closedWidth: Double
+    @ObservationIgnored private var isGrowing = false
     /// A tall island comes down first. The bubble would otherwise tear off its side.
     @ObservationIgnored private var splitsWhenLow = false
 
@@ -76,10 +77,15 @@ final class FluidMotion: NSObject {
     }
 
     func move(to layout: IslandLayout, cover coverMove: CoverMove) {
-        let isGrowing = layout.height > destination.height
-        let spring = IslandMotion.outline(isGrowing: isGrowing)
         // A repeated request must not swap the springs of a movement in progress.
         guard layout != destination || coverMove == .appears else { return }
+        // Neither does a page that turns out a little taller or shorter than remembered. Every state has its own corners.
+        if layout.cornerRadius != destination.cornerRadius {
+            isGrowing = layout.height > height.value
+        } else if displayLink == nil {
+            isGrowing = layout.height > destination.height
+        }
+        let spring = IslandMotion.outline(isGrowing: isGrowing)
         let waits = layout.split > 0 && height.value > Self.lowHeight
         let isInBubble = layout.split > 0 && layout.cover.center > layout.width / 2
         splitsWhenLow = waits

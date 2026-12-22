@@ -29,7 +29,7 @@ struct IslandContent: View {
                 case .open:
                     OpenView(model: model)
                         .modifier(InsideLayout(layout: layout, motion: model.motion))
-                        .transition(.liquid)
+                        .transition(LiquidTransition(leaving: .easeOut(duration: 0.15)))
                 }
             }
             if model.phase == .closed, let second = model.second {
@@ -40,7 +40,7 @@ struct IslandContent: View {
             if model.showsCover {
                 // One view for all sizes. It grows from the closed island into the player instead of being replaced.
                 FlippingCover(cover: model.music.cover)
-                    .overlay(alignment: .bottomTrailing) { SourceBadge(icon: model.phase == .open ? model.music.sourceIcon : nil) }
+                    .overlay(alignment: .bottomTrailing) { SourceBadge(icon: model.music.sourceIcon, isShown: model.phase == .open) }
                     .modifier(OnCoverPath(cover: model.motion.cover, motion: model.motion))
                     .allowsHitTesting(false)
                     .id(ObjectIdentifier(model.motion.cover))
@@ -95,20 +95,19 @@ private struct OnCoverPath: ViewModifier {
 /// The app that plays, on the corner of the cover. Stands beside the flipping card, so it does not turn with it.
 private struct SourceBadge: View {
     var icon: NSImage?
+    /// Only faded, never removed. A view that leaves stays where it was while the cover travels on.
+    var isShown: Bool
 
     var body: some View {
-        ZStack {
-            if let icon {
-                Image(nsImage: icon)
-                    .resizable()
-                    .frame(width: 28, height: 28)
-                    .shadow(color: .black.opacity(0.5), radius: 3, y: 1)
-                    .transition(.scale(0.4).combined(with: .opacity))
-            }
-        }
-        .offset(x: 7, y: 7)
-        .animation(IslandMotion.contentIn, value: icon)
-        .accessibilityHidden(true)
+        Image(nsImage: icon ?? NSImage())
+            .resizable()
+            .frame(width: 28, height: 28)
+            .shadow(color: .black.opacity(0.5), radius: 3, y: 1)
+            .scaleEffect(isShown ? 1 : 0.4)
+            .opacity(isShown && icon != nil ? 1 : 0)
+            .offset(x: 7, y: 7)
+            .animation(isShown ? IslandMotion.contentIn : IslandMotion.contentOut, value: isShown)
+            .accessibilityHidden(true)
     }
 }
 

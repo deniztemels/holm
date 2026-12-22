@@ -17,7 +17,8 @@ nonisolated struct FluidIslandShape: Shape {
     func path(in rect: CGRect) -> Path {
         let island = outline(center: rect.midX, width: width, top: rect.minY + gap, height: height)
         guard split > 0.01 else { return island }
-        let bubble = outline(center: rect.midX + bubbleCenter, width: IslandLayout.bubbleWidth, top: rect.minY + gap, height: min(height, 32))
+        // As tall as the island at any moment. Lower than that it hung on the side of a growing island and cut the cover.
+        let bubble = outline(center: rect.midX + bubbleCenter, width: IslandLayout.bubbleWidth, top: rect.minY + gap, height: height)
         return island.union(bubble)
     }
 
