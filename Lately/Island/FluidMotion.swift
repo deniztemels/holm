@@ -82,7 +82,7 @@ final class FluidMotion: NSObject {
         // Neither does a page that turns out a little taller or shorter than remembered. Every state has its own corners.
         if layout.cornerRadius != destination.cornerRadius {
             isGrowing = layout.height > height.value
-        } else if displayLink == nil {
+        } else if height.isSettled, width.isSettled {
             isGrowing = layout.height > destination.height
         }
         let spring = IslandMotion.outline(isGrowing: isGrowing)
