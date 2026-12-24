@@ -31,6 +31,17 @@ public struct TrackProgress: Equatable, Sendable {
         date = now
     }
 
+    /// macOS notices when somebody moves the position in Spotify, which Spotify itself does not tell.
+    /// Its clock runs a little differently, so only a real jump counts.
+    /// For a song that rests macOS still names the place where it last began to play.
+    public func corrected(by state: PlayerState, current: PlayerState, at now: Date) -> TrackProgress? {
+        guard state.app == current.app, state.isSameTrack(as: current), state.isPlaying, current.isPlaying,
+              let reported = state.position, abs(reported - position(at: now)) > 1.5 else { return nil }
+        var result = self
+        result.move(to: reported, at: now)
+        return result
+    }
+
     /// Returns nothing while the position is unknown, because a guess would be wrong on screen.
     public static func next(after current: TrackProgress?, from old: PlayerState?, to new: PlayerState?, at now: Date) -> TrackProgress? {
         guard let new else { return nil }

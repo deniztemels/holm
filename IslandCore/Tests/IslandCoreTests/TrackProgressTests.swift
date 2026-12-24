@@ -44,6 +44,18 @@ struct TrackProgressTests {
         #expect(reported?.position(at: now + 61) == 43)
     }
 
+    @Test func followsAJumpThatOnlyMacOSReports() {
+        let progress = TrackProgress(position: 10, duration: 200, isPlaying: true, at: now)
+        #expect(progress.corrected(by: song(position: 150), current: song(), at: now + 5)?.position(at: now + 6) == 151)
+        #expect(progress.corrected(by: song(position: 0), current: song(), at: now + 5)?.position(at: now + 5) == 0)
+        // Only another clock, another song, or an old word from before the pause.
+        #expect(progress.corrected(by: song(position: 15.9), current: song(), at: now + 5) == nil)
+        #expect(progress.corrected(by: song("B", position: 150), current: song(), at: now + 5) == nil)
+        #expect(progress.corrected(by: song(plays: false, position: 150), current: song(), at: now + 5) == nil)
+        #expect(progress.corrected(by: song(plays: false, position: 150), current: song(plays: false), at: now + 5) == nil)
+        #expect(progress.corrected(by: song(), current: song(), at: now + 5) == nil)
+    }
+
     @Test func writesTimes() {
         #expect(TrackProgress.clock(26.9) == "0:26")
         #expect(TrackProgress.clock(3727) == "1:02:07")
