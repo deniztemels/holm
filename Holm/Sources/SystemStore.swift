@@ -113,9 +113,11 @@ final class SystemStore {
             .flatMap { source in
                 guard let current = source[kIOPSCurrentCapacityKey] as? Double,
                       let maximum = source[kIOPSMaxCapacityKey] as? Double, maximum > 0 else { return nil }
-                return BatteryState(
-                    level: current / maximum, isPluggedIn: source[kIOPSPowerSourceStateKey] as? String == kIOPSACPowerValue
-                )
+                let isPluggedIn = source[kIOPSPowerSourceStateKey] as? String == kIOPSACPowerValue
+                // Plugged in without charging, such as at the limit of 80 %, there is nothing to wait for.
+                let isCharging = source[kIOPSIsChargingKey] as? Bool == true
+                let time = isCharging ? kIOPSTimeToFullChargeKey : isPluggedIn ? nil : kIOPSTimeToEmptyKey
+                return BatteryState(level: current / maximum, isPluggedIn: isPluggedIn, minutesLeft: time.flatMap { source[$0] as? Int })
             }
         if let notice = power.notice(for: battery) { onNotice?(notice) }
         publish()

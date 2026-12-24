@@ -7,12 +7,13 @@ struct SystemFigures: View {
 
     var body: some View {
         let reading = store.reading
-        HStack(spacing: 0) {
+        HStack(alignment: .top, spacing: 0) {
             if let battery = store.battery {
                 let isLow = !battery.activities.isEmpty
                 Figure(
                     title: "Battery", number: percent(battery.level), unit: "%",
-                    color: isLow ? .red : battery.isPluggedIn ? .islandBreak : .white
+                    color: isLow ? .red : battery.isPluggedIn ? .islandBreak : .white,
+                    note: battery.timeLeft, noteMeaning: battery.isPluggedIn ? "until full" : "left"
                 )
                 Spacer(minLength: 0)
             }
@@ -30,6 +31,7 @@ struct SystemFigures: View {
         .shadow(color: .black.opacity(0.9), radius: 3)
         .shadow(color: .black.opacity(0.7), radius: 8)
         .animation(IslandMotion.control, value: reading)
+        .animation(IslandMotion.control, value: store.battery)
         .onAppear { store.beginWatching() }
         .onDisappear { store.endWatching() }
     }
@@ -51,6 +53,9 @@ private struct Figure: View {
     var number: String
     var unit: String
     var color: Color
+    var note: String?
+    /// Only for VoiceOver. On screen the color says it.
+    var noteMeaning = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
@@ -66,12 +71,19 @@ private struct Figure: View {
                     .font(.system(size: 14, weight: .semibold))
             }
             .foregroundStyle(color)
+            if let note {
+                Text(note)
+                    .font(.system(size: 12, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(.white.opacity(0.75))
+                    .contentTransition(IslandMotion.reduceMotion ? .identity : .numericText())
+            }
         }
         .fixedSize()
         // One digit more must not push the others aside.
         .frame(minWidth: 52, alignment: .leading)
         .accessibilityElement()
         .accessibilityLabel(title)
-        .accessibilityValue(number + unit)
+        .accessibilityValue(number + unit + (note.map { ", \($0) \(noteMeaning)" } ?? ""))
     }
 }

@@ -14,6 +14,17 @@ struct SystemTests {
         #expect(results == [false, false, true, false, false, false])
     }
 
+    @Test func batteryTellsItsTimeOnlyWhenKnown() {
+        func time(_ minutes: Int?) -> String? { BatteryState(level: 0.5, isPluggedIn: false, minutesLeft: minutes).timeLeft }
+        #expect(time(200) == "3h 20m")
+        #expect(time(120) == "2h")
+        #expect(time(45) == "45m")
+        // macOS says -1 while it still counts, and 0 once the battery is full.
+        #expect(time(-1) == nil)
+        #expect(time(0) == nil)
+        #expect(time(nil) == nil)
+    }
+
     @Test func batteryWarnsAtTenPercentWithoutPower() {
         #expect(BatteryState(level: 0.11, isPluggedIn: false).activities.isEmpty)
         #expect(BatteryState(level: 0.1, isPluggedIn: true).activities.isEmpty)
