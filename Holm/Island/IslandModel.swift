@@ -19,9 +19,10 @@ final class IslandModel {
     /// The island was opened from the music, so its player shows even if the Now page goes without it.
     private(set) var callsPlayer = false
     private(set) var announced: Activity?
-    /// The volume stands in the quick look while two fingers change it.
-    private(set) var showsLevel = false {
-        didSet { if showsLevel != oldValue { moveOutline() } }
+    enum Level { case volume, brightness }
+    /// Stands in the quick look while two fingers or the keys change it.
+    private(set) var shownLevel: Level? {
+        didSet { if (shownLevel == nil) != (oldValue == nil) { moveOutline() } }
     }
     /// Light around the island for a moment.
     private(set) var glow: Glow?
@@ -42,11 +43,12 @@ final class IslandModel {
     let clipboard: ClipboardStore
     let screenshots: ScreenshotStore
     let audio: AudioStore
+    let brightness: BrightnessStore
     let system: SystemStore
     let music: MusicStore
     let preferences: Preferences
     let shortcut: ShortcutStore
-    let volumeKeys = VolumeKeys()
+    let levelKeys = LevelKeys()
     private let agents: AgentStore
     private let feed = ActivityFeed()
 
@@ -71,7 +73,7 @@ final class IslandModel {
 
     init(
         timer: TimerStore = TimerStore(), calendar: CalendarStore = CalendarStore(), agents: AgentStore = AgentStore(),
-        audio: AudioStore = AudioStore(), system: SystemStore = SystemStore(),
+        audio: AudioStore = AudioStore(), brightness: BrightnessStore = BrightnessStore(), system: SystemStore = SystemStore(),
         music: MusicStore = MusicStore(), preferences: Preferences = Preferences(), shortcut: ShortcutStore = ShortcutStore(),
         clipboard: ClipboardStore = ClipboardStore(), screenshots: ScreenshotStore = ScreenshotStore()
     ) {
@@ -79,6 +81,7 @@ final class IslandModel {
         self.calendar = calendar
         self.agents = agents
         self.audio = audio
+        self.brightness = brightness
         self.system = system
         self.music = music
         self.preferences = preferences
@@ -99,17 +102,15 @@ final class IslandModel {
 
     private func connectSources() {
         shortcut.onPress = { [weak self] in self?.toggle() }
-        volumeKeys.onPress = { [weak self] in self?.press($0, isFine: $1) ?? false }
+        levelKeys.onPress = { [weak self] in self?.press($0, isFine: $1) ?? false }
         timer.onChange = { [weak self] in self?.publish($0, from: "timer") }
         calendar.onChange = { [weak self] in self?.publish($0, from: "calendar") }
         agents.onChange = { [weak self] in self?.publish($0, from: "agents") }
         system.onChange = { [weak self] in self?.publish($0, from: "system") }
         system.onNotice = { [weak self] in self?.notify($0) }
         audio.onNotice = { [weak self] in self?.notify($0) }
-        audio.onVolumeChange = { [weak self] in
-            guard let self, preferences.showsVolume, !isHidden, !isOpen, phase != .receiving else { return }
-            showLevel()
-        }
+        audio.onVolumeChange = { [weak self] in self?.levelDidChange(.volume) }
+        brightness.onChange = { [weak self] in self?.levelDidChange(.brightness) }
         music.onChange = { [weak self] in self?.publish($0, from: "music") }
         music.onNewCover = { [weak self] color in
             // Barely there, and never on top of a light that means something.
@@ -126,6 +127,7 @@ final class IslandModel {
         agents.start()
         system.start()
         audio.start()
+        brightness.start()
         music.start()
         if preferences.keepsClipboard { clipboard.resume() }
         if preferences.collectsScreenshots { screenshots.start() }
@@ -134,7 +136,7 @@ final class IslandModel {
 
     private func adoptPreferences() {
         hover.hoverAction = preferences.hoverAction
-        volumeKeys.isOn = preferences.showsVolume && preferences.hidesSystemVolume
+        levelKeys.isOn = preferences.hidesSystemLevels && (preferences.showsVolume || preferences.showsBrightness)
         feed.hidden = ActivityGroup.kinds(in: preferences.hiddenGroups)
     }
 
@@ -394,21 +396,32 @@ final class IslandModel {
             let new = LevelGeometry.clamp(old + points / 260)
             if LevelNotch.isCrossed(from: old, to: new) { Haptics.step() }
             if new != old { audio.setVolume(new) }
-            showLevel()
+            show(.volume)
         }
     }
 
-    /// Takes a volume key only if the change can be seen here. Otherwise macOS does it and shows it.
-    private func press(_ key: VolumeKey, isFine: Bool) -> Bool {
-        let showsSlider = screen == .controls || (screen == .home && preferences.home.shown.contains(.sound))
-        guard !isHidden, isOnScreen(), phase != .receiving, !isOpen || showsSlider, audio.press(key, isFine: isFine) else { return false }
-        if !isOpen { showLevel() }
+    /// Takes a key only if the change can be seen here. Otherwise macOS does it and shows it.
+    private func press(_ key: LevelKey, isFine: Bool) -> Bool {
+        guard !isHidden, isOnScreen(), phase != .receiving else { return false }
+        if key.isBrightness {
+            guard preferences.showsBrightness, !isOpen, brightness.press(key, isFine: isFine) else { return false }
+        } else {
+            let showsSlider = screen == .controls || (screen == .home && preferences.home.shown.contains(.sound))
+            guard preferences.showsVolume, !isOpen || showsSlider, audio.press(key, isFine: isFine) else { return false }
+        }
+        if !isOpen { show(key.isBrightness ? .brightness : .volume) }
         return true
     }
 
-    private func showLevel() {
-        showsLevel = true
-        // Without a quick look there is no room for the volume, so the island makes some.
+    private func levelDidChange(_ level: Level) {
+        guard level == .volume ? preferences.showsVolume : preferences.showsBrightness else { return }
+        guard !isHidden, !isOpen, phase != .receiving else { return }
+        show(level)
+    }
+
+    private func show(_ level: Level) {
+        shownLevel = level
+        // Without a quick look there is no room for the level, so the island makes some.
         // A key that is held keeps it.
         if phase == .closed || (phase == .announcement && announced == nil) {
             announced = nil
@@ -416,7 +429,7 @@ final class IslandModel {
         }
         endOfLevel.once(after: 1.2) { [weak self] in
             guard let self else { return }
-            showsLevel = false
+            shownLevel = nil
             if phase == .announcement, announced == nil { close() }
         }
     }

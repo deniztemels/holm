@@ -33,6 +33,8 @@ struct SnapshotScene {
     var state = State.closed
     /// Typed into the panel once it is open.
     var keys: [Key] = []
+    /// Until the picture is taken. A level is gone again after a moment.
+    var rest = 1.3
     /// Dropped through the same view that a real drag reaches.
     var droppedFiles: [URL] = []
 
@@ -67,7 +69,9 @@ struct SnapshotScene {
         SnapshotScene(name: "volume", setUp: { model in
             model.audio.show(MockData.outputs, volume: 0.5)
             model.perform(ClosedGesture.Event.level(20))
-        }, state: .announcement),
+        }, state: .announcement, rest: 0.8),
+        SnapshotScene(name: "brightness", setUp: { $0.brightness.show(0.81) }, state: .announcement, rest: 0.8),
+        SnapshotScene(name: "brightness-low", setUp: { $0.brightness.show(0.19) }, state: .announcement, rest: 0.8),
         SnapshotScene(name: "long-title", setUp: { model in
             model.music.show(PlayerState(
                 player: .music, title: "A Very Long Title That Does Not Fit Beside the Cover", artist: "Neon Harbor",

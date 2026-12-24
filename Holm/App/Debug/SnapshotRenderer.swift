@@ -19,7 +19,7 @@ enum SnapshotRenderer {
         let isLive = UserDefaults.standard.bool(forKey: "live")
         let model = IslandModel(
             timer: TimerStore(defaults: defaults), calendar: CalendarStore(isLive: false), agents: AgentStore(folder: folder.appending(path: "agents")),
-            audio: AudioStore(isLive: isLive), system: SystemStore(isLive: isLive),
+            audio: AudioStore(isLive: isLive), brightness: BrightnessStore(isLive: isLive), system: SystemStore(isLive: isLive),
             music: MusicStore(isLive: isLive), preferences: Preferences(defaults: defaults),
             shortcut: ShortcutStore(defaults: defaults, isLive: isLive)
         )
@@ -67,7 +67,7 @@ enum SnapshotRenderer {
                         try await Task.sleep(for: .seconds(0.4))
                         type(key, into: controller.window)
                     }
-                    try await Task.sleep(for: .seconds(1.3))
+                    try await Task.sleep(for: .seconds(scene.rest))
                     sheets[scene.name, default: []].append(try await capture(camera))
                     print("\(backdrop) \(scene.name) key=\(NSApp.keyWindow == controller.window) phase=\(model.phase)")
                 }

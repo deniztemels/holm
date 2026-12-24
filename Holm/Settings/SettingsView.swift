@@ -36,7 +36,7 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
             PlacementSection(preferences: model.preferences)
-            SoundSection(model: model)
+            LevelSection(model: model)
             CollectSection(model: model)
             PermissionSection(calendar: model.calendar)
         }

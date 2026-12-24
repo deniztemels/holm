@@ -56,12 +56,12 @@ final class AudioStore {
     }
 
     /// Does what macOS would have done. Returns false for an output that leaves its volume to something else.
-    func press(_ key: VolumeKey, isFine: Bool) -> Bool {
+    func press(_ key: LevelKey, isFine: Bool) -> Bool {
         guard isLive, let current, volume != nil else { return false }
         guard key != .mute else { return toggleMute(current) }
         // `volume` is zero while muted, but the next step counts from the level behind it.
         guard let level = Self.value(of: current, Self.volumeAddress, initial: Float32(0)) else { return false }
-        let next = VolumeKey.step(from: Double(level), up: key == .up, isFine: isFine)
+        let next = LevelKey.step(from: Double(level), up: key.goesUp, isFine: isFine)
         setVolume(next)
         unmute(current)
         return true

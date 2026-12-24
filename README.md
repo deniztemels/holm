@@ -23,7 +23,7 @@ Closed, it is only as wide as what it has to say. When two things happen at once
 
 ![Timer, calendar, shelf, clipboard, controls and the editor of the first page](docs/pages.png)
 
-It also speaks up for a moment when the volume changes, a screenshot is taken, or a charger or headphones connect. Warnings appear only when there is a problem: battery at 10% or less, processor above 90% for two minutes, disk above 95%.
+It also speaks up for a moment when the volume or the brightness changes, a screenshot is taken, or a charger or headphones connect. Warnings appear only when there is a problem: battery at 10% or less, processor above 90% for two minutes, disk above 95%.
 
 ![The volume and a new screenshot](docs/moments.png)
 
@@ -51,13 +51,15 @@ Holm has no account and no analytics. A new installation asks for nothing at lau
 |---|---|---|
 | Calendar | Your events | You press Allow |
 | Automation | The buttons of Spotify and Music | You press a music button |
-| Accessibility | Taking the volume keys, so macOS does not show its own display | You turn on "Hide the volume display of macOS" |
+| Accessibility | Taking the keys for volume and brightness, so macOS does not show its own display | You turn on "Hide the displays of macOS" |
 | The folder of your screenshots | Noticing new ones | You turn on screenshots |
 | Paste from other apps | Keeping what you copy, if your macOS asks about it | You turn on the clipboard |
 
 Without them, the rest keeps working. The only network request loads a Spotify album cover, once music control is allowed.
 
 Now Playing from other apps relies on MediaRemote, an undocumented part of macOS that an update may break. Spotify and Music take another path and would keep working.
+
+The brightness comes from DisplayServices, which is undocumented as well. Without it, only the brightness display is missing.
 
 ## Build
 

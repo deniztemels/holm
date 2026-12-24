@@ -1,17 +1,17 @@
 import AppKit
 import IslandCore
 
-/// Takes the volume keys before macOS does, because its own display only stays away when it never hears of them.
+/// Takes the keys for volume and brightness before macOS does, because its own display only stays away when it never hears of them.
 /// Needs the Accessibility permission. Listens to nothing but the special keys, never to typing.
 @Observable
-final class VolumeKeys {
+final class LevelKeys {
     private(set) var isAllowed = AXIsProcessTrusted()
     /// Asked for every key. A key that is not taken goes on to macOS as usual.
-    @ObservationIgnored var onPress: ((VolumeKey, _ isFine: Bool) -> Bool)?
+    @ObservationIgnored var onPress: ((LevelKey, _ isFine: Bool) -> Bool)?
     @ObservationIgnored private var tap: CFMachPort?
     @ObservationIgnored private var source: CFRunLoopSource?
     /// The end of a press belongs to whoever got its beginning.
-    @ObservationIgnored private var taken: Set<VolumeKey> = []
+    @ObservationIgnored private var taken: Set<LevelKey> = []
     @ObservationIgnored private var watch: Task<Void, Never>?
 
     /// Never asks for anything. Without the permission the keys stay with macOS.
@@ -52,7 +52,7 @@ final class VolumeKeys {
             eventsOfInterest: 1 << CGEventMask(NSEvent.EventType.systemDefined.rawValue),
             callback: { _, type, event, context in
                 guard let context else { return Unmanaged.passUnretained(event) }
-                let keys = Unmanaged<VolumeKeys>.fromOpaque(context).takeUnretainedValue()
+                let keys = Unmanaged<LevelKeys>.fromOpaque(context).takeUnretainedValue()
                 nonisolated(unsafe) let event = event
                 let isTaken = MainActor.assumeIsolated { keys.receive(type, event) }
                 return isTaken ? nil : Unmanaged.passUnretained(event)
@@ -81,10 +81,10 @@ final class VolumeKeys {
             return false
         }
         guard type.rawValue == NSEvent.EventType.systemDefined.rawValue, let event = NSEvent(cgEvent: event),
-              let press = VolumeKey.press(subtype: Int(event.subtype.rawValue), data: event.data1) else { return false }
+              let press = LevelKey.press(subtype: Int(event.subtype.rawValue), data: event.data1) else { return false }
         guard press.isDown else { return taken.remove(press.key) != nil }
         let modifiers = event.modifierFlags.intersection([.shift, .option, .command, .control])
-        // Option alone opens the sound settings of macOS.
+        // Option alone opens the settings of macOS, and Control means another display.
         guard modifiers.isEmpty || modifiers == .shift || modifiers == [.shift, .option] else { return false }
         guard onPress?(press.key, modifiers == [.shift, .option]) == true else {
             taken.remove(press.key)
