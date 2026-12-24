@@ -26,6 +26,8 @@ public struct Activity: Identifiable, Equatable, Sendable {
         case downloadFinished
         case connectionLost
         case connectionBack
+        case diskConnected
+        case diskEjected
 
         public var priority: Int { rawValue }
 
@@ -37,7 +39,7 @@ public struct Activity: Identifiable, Equatable, Sendable {
             switch self {
             case .agentWaiting, .timerFinished, .eventSoon, .reminderDue, .batteryCritical, .systemStrained, .agentFinished: true
             case .timerRunning, .breakRunning, .microphone, .agentRunning, .downloading, .music, .awake: false
-            case .powerConnected, .outputConnected, .screenshotTaken, .downloadFinished, .connectionLost, .connectionBack: false
+            case .powerConnected, .outputConnected, .screenshotTaken, .downloadFinished, .connectionLost, .connectionBack, .diskConnected, .diskEjected: false
             }
         }
 
@@ -51,7 +53,7 @@ public struct Activity: Identifiable, Equatable, Sendable {
 
         public var isNotice: Bool {
             switch self {
-            case .powerConnected, .outputConnected, .screenshotTaken, .downloadFinished, .connectionLost, .connectionBack: true
+            case .powerConnected, .outputConnected, .screenshotTaken, .downloadFinished, .connectionLost, .connectionBack, .diskConnected, .diskEjected: true
             default: false
             }
         }
@@ -73,6 +75,7 @@ public struct Activity: Identifiable, Equatable, Sendable {
         case muteMicrophone
         case unmuteMicrophone
         case addToShelf(URL)
+        case eject(URL)
     }
 
     public var id: String

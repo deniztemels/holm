@@ -10,7 +10,7 @@ public enum ActivityGroup: String, CaseIterable, Codable, Sendable {
         case .batteryCritical, .systemStrained, .awake: .system
         case .microphone: .microphone
         case .music: .music
-        case .powerConnected, .outputConnected, .screenshotTaken: .devices
+        case .powerConnected, .outputConnected, .screenshotTaken, .diskConnected, .diskEjected: .devices
         case .connectionLost, .connectionBack: .internet
         case .downloading, .downloadFinished: .downloads
         }

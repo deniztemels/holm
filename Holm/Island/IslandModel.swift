@@ -49,6 +49,7 @@ final class IslandModel {
     let clipboard: ClipboardStore
     let screenshots: ScreenshotStore
     let downloads: DownloadStore
+    let disks: DiskStore
     let audio: AudioStore
     let microphone: MicrophoneStore
     let brightness: BrightnessStore
@@ -89,7 +90,7 @@ final class IslandModel {
         audio: AudioStore = AudioStore(), microphone: MicrophoneStore = MicrophoneStore(), brightness: BrightnessStore = BrightnessStore(), awake: AwakeStore = AwakeStore(), system: SystemStore = SystemStore(),
         music: MusicStore = MusicStore(), lyrics: LyricsStore = LyricsStore(), preferences: Preferences = Preferences(), shortcut: ShortcutStore = ShortcutStore(),
         clipboard: ClipboardStore = ClipboardStore(), screenshots: ScreenshotStore = ScreenshotStore(), downloads: DownloadStore = DownloadStore(),
-        connection: ConnectionStore = ConnectionStore(), locks: LockStore = LockStore()
+        disks: DiskStore = DiskStore(), connection: ConnectionStore = ConnectionStore(), locks: LockStore = LockStore()
     ) {
         self.timer = timer
         self.calendar = calendar
@@ -107,6 +108,7 @@ final class IslandModel {
         self.clipboard = clipboard
         self.screenshots = screenshots
         self.downloads = downloads
+        self.disks = disks
         self.connection = connection
         self.locks = locks
         motion.onSettle = { [weak self] in self?.swipeDidSettle() }
@@ -145,6 +147,7 @@ final class IslandModel {
         downloads.onChange = { [weak self] in self?.publish($0, from: "downloads") }
         downloads.onFinish = { [weak self] in self?.downloadDidFinish($0) }
         connection.onNotice = { [weak self] in self?.notify($0, for: HoverMachine.announcementDuration) }
+        disks.onNotice = { [weak self] in self?.notify($0, for: $0.action == nil ? HoverMachine.noticeDuration : HoverMachine.screenshotDuration) }
         locks.onChange = { [weak self] in $0 ? self?.screenDidLock() : self?.screenDidUnlock() }
         screenshots.onNew = { [weak self] url in Task { await self?.collect(url) } }
     }
@@ -161,6 +164,7 @@ final class IslandModel {
         brightness.start()
         music.start()
         connection.start()
+        disks.start()
         locks.start()
         if preferences.keepsClipboard { clipboard.resume() }
         if preferences.collectsScreenshots { screenshots.start() }
@@ -258,6 +262,7 @@ final class IslandModel {
         case .addToShelf(let url):
             shelf.add([.file(url)])
             open(.shelf)
+        case .eject(let url): disks.eject(url)
         }
     }
 
@@ -279,9 +284,10 @@ final class IslandModel {
     /// Shows what was connected, unless the island already has something to say.
     func notify(_ notice: Activity, for duration: Double = HoverMachine.noticeDuration) {
         guard !isHidden, preferences.shows(ActivityGroup(notice.kind)) else { return }
-        guard phase == .closed || (phase == .announcement && announced?.kind.isNotice == true) else { return }
+        let isAnswer = notice.kind == .diskEjected
+        guard phase == .closed || (phase == .announcement && announced?.kind.isNotice == true) || (isAnswer && phase == .peek) else { return }
         announced = notice
-        updateHover { $0.announce(at: $1, for: duration) }
+        updateHover { $0.announce(at: $1, for: duration, isAnswer: isAnswer) }
         // A screenshot has its own flash.
         guard notice.kind != .screenshotTaken else { return }
         shine(Glow(color: notice.kind.tint, strength: 0.3))

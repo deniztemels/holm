@@ -34,6 +34,8 @@ extension Activity.Kind {
         case .screenshotTaken: "photo"
         case .connectionLost: "wifi.slash"
         case .connectionBack: "wifi"
+        case .diskConnected: "externaldrive.fill"
+        case .diskEjected: "eject.fill"
         case .downloading, .downloadFinished: "arrow.down.circle.fill"
         }
     }
@@ -49,6 +51,7 @@ extension Activity.Kind {
         case .microphone: .islandMicrophone
         case .music: .primary
         case .connectionLost: .islandWarning
+        case .diskConnected, .diskEjected: .white
         case .powerConnected, .connectionBack: .islandBreak
         case .outputConnected: .islandSound
         case .screenshotTaken, .downloading, .downloadFinished: .islandShelf

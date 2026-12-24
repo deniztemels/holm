@@ -99,7 +99,7 @@ private extension ActivityGroup {
         case .system: "Battery and system warnings"
         case .microphone: "Microphone in use"
         case .music: "Music"
-        case .devices: "Charger, headphones and screenshots"
+        case .devices: "Charger, headphones, disks and screenshots"
         case .internet: "Internet lost and back"
         case .downloads: "Downloads"
         }

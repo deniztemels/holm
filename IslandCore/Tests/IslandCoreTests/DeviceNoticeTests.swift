@@ -46,4 +46,21 @@ struct DeviceNoticeTests {
         machine.announce(at: 1)
         #expect(machine.nextDeadline == 1 + HoverMachine.announcementDuration)
     }
+
+    @Test func onlyAnAnswerTakesThePlaceOfTheQuickLook() {
+        var machine = HoverMachine()
+        machine.movePointer(to: .over, at: 0)
+        machine.tick(at: 1)
+        #expect(machine.phase == .peek)
+        machine.announce(at: 2)
+        #expect(machine.phase == .peek)
+        machine.announce(at: 2, for: HoverMachine.noticeDuration, isAnswer: true)
+        #expect(machine.phase == .announcement)
+        // It waits for the pointer like every other one.
+        machine.tick(at: 60)
+        #expect(machine.phase == .announcement)
+        machine.movePointer(to: .outside, at: 61)
+        machine.tick(at: 64)
+        #expect(machine.phase == .closed)
+    }
 }
