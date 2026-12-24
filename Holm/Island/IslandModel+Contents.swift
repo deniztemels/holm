@@ -43,7 +43,7 @@ extension IslandModel {
     /// The cover is one view that travels between all sizes of the island.
     var showsCover: Bool {
         switch phase {
-        case .closed: activities.prefix(2).contains { $0.kind == .music }
+        case .closed: lock == nil && activities.prefix(2).contains { $0.kind == .music }
         case .announcement, .peek: focus?.kind == .music && shownLevel == nil
         case .receiving: false
         case .open: screen == .lyrics ? music.state != nil : mounted.contains(.home) && showsPlayer

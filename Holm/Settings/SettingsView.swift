@@ -27,6 +27,7 @@ struct SettingsView: View {
                 ForEach(ActivityGroup.allCases, id: \.self) { group in
                     Toggle(isOn: isShown(group)) { Label(group.title, systemImage: group.symbol) }
                 }
+                Toggle(isOn: Bindable(model.preferences).showsUnlocking) { Label("Unlocking the Mac", systemImage: "lock.open") }
                 if model.downloads.state == .blocked {
                     SettingsNote(text: "Allow the Downloads folder under Files and Folders, then turn Downloads off and on.", isWarning: true)
                 }
