@@ -24,7 +24,7 @@ struct PeekView: View {
                     } else if activity.kind.isCountdown, let timer = model.timer.timer {
                         TimerPeek(store: model.timer, timer: timer, activity: activity)
                     } else if activity.kind == .screenshotTaken, let url = model.shelf.list.screenshots.last {
-                        ScreenshotPeek(url: url, preview: model.shelf.previews[url]) { model.open(.shelf) }
+                        ScreenshotPeek(url: url, store: model.shelf) { model.open(.shelf) }
                     } else if case .addToShelf(let url) = activity.action {
                         DownloadPeek(activity: activity, url: url, model: model)
                     } else if activity.kind.isNotice || activity.kind == .downloading {
@@ -100,18 +100,22 @@ private struct LevelPeek: View {
 /// A new screenshot, ready to be dragged into another app.
 private struct ScreenshotPeek: View {
     var url: URL
-    var preview: NSImage?
+    var store: ShelfStore
     var open: () -> Void
 
     var body: some View {
+        let preview = store.previews[url], note = store.note?.file == url ? store.note : nil
         HStack(spacing: 12) {
             FilePicture(url: url, preview: preview, size: 40)
-            TextPair(title: "Screenshot", detail: "On the shelf, ready to drag")
+            TextPair(title: "Screenshot", detail: note?.text ?? "On the shelf, ready to drag")
                 .lineLimit(1)
+                .contentTransition(.opacity)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .overlay { ShelfDragSource(item: .file(url), preview: preview, onClick: open) }
         .accessibilityElement(children: .combine)
+        CircleButton(title: "Copy Text", symbol: note?.isDone == true ? "checkmark" : "text.viewfinder", size: 36) { store.copyText(in: url) }
+            .animation(IslandMotion.control, value: note)
     }
 }
 

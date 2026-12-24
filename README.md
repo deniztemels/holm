@@ -18,8 +18,8 @@ Closed, it is only as wide as what it has to say. When two things happen at once
 | **Calendar** | Today's date, large, with the next six days beside it. Click it for the whole month. Also the next event ten minutes ahead with a Join button for Zoom, Meet and Teams. |
 | **Quick entry** | Type while the island is open. "tomorrow 14:00 dentist" becomes a reminder and "25 min" a timer. Understands English and Turkish, and shows what it understood before you press Return. |
 | **Reminders** | Below the events of a day, ready to be ticked off. One with a time shows up when it is due. |
-| **Shelf** | Drop files, folders, links or text on the island, drag them out later or send them with AirDrop. <kbd>Space</kbd> previews a file. Of files it keeps references, never copies. |
-| **Screenshots** | New ones land on the shelf and show up for a moment, ready to be dragged. *Off until you turn it on.* |
+| **Shelf** | Drop files, folders, links or text on the island, drag them out later or send them with AirDrop. <kbd>Space</kbd> previews a file. Of files it keeps references, never copies. A right click on a picture copies its text. |
+| **Screenshots** | New ones land on the shelf and show up for a moment, ready to be dragged. A button copies the text in it, which is read on your Mac. *Off until you turn it on.* |
 | **Clipboard** | The last 20 copies, a click away. Type to search, and pin what you need again. Only pins are kept on disk, and what a password manager marks as secret is never read. *Off until you turn it on.* |
 | **Microphone** | An orange symbol while an app listens, with its name and a button to mute. Holm itself never listens. |
 | **Downloads** | How far they are, and the finished file ready to be dragged. *Off until you turn it on.* |

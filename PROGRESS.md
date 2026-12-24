@@ -367,3 +367,10 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - Whoever was never asked about reminders is asked at the first Return. The window of macOS closes the island, so the line comes back with the answer.
 - Reminders with a time also get an alarm, because the time alone may not ring on the phone.
 - Tried with real key events and sample reminders. Not seen: the question of macOS, a real reminder, and its alarm.
+
+## Text in screenshots
+
+- A button in the notice of a new screenshot copies the words in it. For pictures on the shelf the same is in the menu of a right click, which is about the file under the pointer now.
+- Vision reads them on this Mac. Turkish came out letter by letter in the samples. In code the spaces around brackets may differ.
+- Only after a click, never in advance, because reading every screenshot would cost time and battery for nothing.
+- Tried with a real click on sample pictures and a pasteboard of its own, with text, without text, and around a simulated camera housing.

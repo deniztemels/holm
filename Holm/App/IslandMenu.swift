@@ -15,6 +15,10 @@ final class IslandMenu: NSObject {
 
     func makeMenu() -> NSMenu {
         let menu = NSMenu()
+        if model.isOpen, model.screen == .shelf, let file = model.shelf.hovered, model.shelf.files.contains(file) {
+            addTools(for: file, to: menu)
+            return menu
+        }
         // Starting another timer would replace the one that runs.
         if let timer = model.timer.timer, !timer.isFinished(at: .now) {
             if timer.isPaused {
@@ -41,6 +45,17 @@ final class IslandMenu: NSObject {
         add("Hide for 1 Hour", "eye.slash", to: menu) { $0.hide() }
         add("Settings…", "gearshape", to: menu) { $0.openSettings() }
         return menu
+    }
+
+    /// A right click on a file of the shelf is about that file.
+    private func addTools(for file: URL, to menu: NSMenu) {
+        if TextReader.canRead(file) {
+            add("Copy Text", "text.viewfinder", to: menu) { $0.shelf.copyText(in: file) }
+            menu.addItem(.separator())
+        }
+        add("Preview", "eye", to: menu) { $0.shelf.preview(file) }
+        add("Show in Finder", "magnifyingglass", to: menu) { $0.shelf.showInFinder(file) }
+        add("Remove from Shelf", "minus", to: menu) { $0.shelf.remove(.file(file)) }
     }
 
     /// Only what the player tells, because a wrong check mark is worse than none.
