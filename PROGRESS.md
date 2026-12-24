@@ -251,3 +251,12 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - There is no public way to the brightness. DisplayServices is looked up while running, and if a function is missing there is no brightness display.
 - Only the built-in display. While the island is open the keys stay with macOS, because no page shows the brightness.
 - A real step of the brightness was seen in the island. Not seen: the keys themselves, which need the Accessibility permission, the light sensor, and a real camera housing.
+
+## Battery of headphones
+
+- Headphones that connect show how full they are, green like on an iPhone and red from 20%. The words "Sound plays here" are gone. Nobody needed them.
+- Of two earbuds the emptier one counts. The case is left out, because it says nothing about how long the music plays.
+- Controls shows the same number beside the name, with a small battery, so it is not taken for the volume.
+- The number comes from the report of macOS about Bluetooth devices, a tenth of a second away from the main thread. Asking the Bluetooth framework would need a permission. It is read when headphones connect and every minute while Controls is open, and never otherwise.
+- Headphones say it a moment after they connect, so the notice may get its number later. A notice that is gone does not come back for it.
+- Real AirPods were seen in Controls. Not seen: the notice when they really connect.

@@ -78,12 +78,12 @@ enum MockData {
     }
 
     static func play(on model: IslandModel) {
-        model.audio.show(outputs, volume: 0.62)
+        model.audio.show(outputs, volume: 0.62, battery: 0.52)
         model.music.show(song, image: covers[0])
     }
 
     static func fillControls(on model: IslandModel) {
-        model.audio.show(outputs, volume: 0.62)
+        model.audio.show(outputs, volume: 0.62, battery: 0.52)
         model.system.show(reading, battery: BatteryState(level: 0.68, isPluggedIn: true))
     }
 

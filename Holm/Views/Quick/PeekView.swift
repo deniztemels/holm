@@ -46,6 +46,8 @@ struct PeekView: View {
         .padding(.horizontal, 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(IslandMotion.contentIn, value: model.shownLevel)
+        // The battery of headphones arrives a moment after them.
+        .animation(IslandMotion.contentIn, value: model.announced?.badge)
         .contentShape(.rect)
         .onTapGesture { model.open() }
         .accessibilityAction(named: "Open", { model.open() })
@@ -128,8 +130,9 @@ private struct NoticePeek: View {
             Text(badge)
                 .font(.system(size: 26, weight: .medium, design: .rounded))
                 .monospacedDigit()
-                .foregroundStyle(activity.kind.tint)
+                .foregroundStyle(activity.progress.map(Color.battery) ?? activity.kind.tint)
                 .padding(.trailing, 8)
+                .transition(.blurReplace)
         }
     }
 }

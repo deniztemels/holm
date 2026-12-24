@@ -64,7 +64,13 @@ struct SnapshotScene {
             model.notify(Activity(id: "power", kind: .powerConnected, title: "Plugged in", badge: "68%"))
         }, state: .announcement),
         SnapshotScene(name: "headphones", setUp: { model in
-            model.notify(Activity(id: "output", kind: .outputConnected, title: "AirPods Pro", detail: "Sound plays here", symbol: "headphones"))
+            model.notify(Activity(id: "output", kind: .outputConnected, title: "AirPods Pro", badge: "52%", symbol: "airpods.pro", progress: 0.52))
+        }, state: .announcement),
+        SnapshotScene(name: "headphones-low", setUp: { model in
+            model.notify(Activity(id: "output", kind: .outputConnected, title: "Headphones With a Very Long Name", badge: "9%", symbol: "headphones", progress: 0.09))
+        }, state: .announcement),
+        SnapshotScene(name: "headphones-silent", setUp: { model in
+            model.notify(Activity(id: "output", kind: .outputConnected, title: "Living Room", symbol: "hifispeaker"))
         }, state: .announcement),
         SnapshotScene(name: "volume", setUp: { model in
             model.audio.show(MockData.outputs, volume: 0.5)
@@ -125,6 +131,10 @@ struct SnapshotScene {
         SnapshotScene(name: "calendar-ask", state: .open(.calendar)),
         SnapshotScene(name: "calendar-denied", setUp: { $0.calendar.show([], access: .denied) }, state: .open(.calendar)),
         SnapshotScene(name: "controls", setUp: MockData.fillControls, state: .open(.controls)),
+        SnapshotScene(name: "controls-low", setUp: { model in
+            MockData.fillControls(on: model)
+            model.audio.show([AudioOutput(id: 9, name: "Headphones With a Very Long Name", symbol: "headphones")] + MockData.outputs, volume: 0.3, battery: 0.09)
+        }, state: .open(.controls)),
         SnapshotScene(name: "music-blocked", setUp: { $0.music.show(MockData.song, isBlocked: true) }, activities: [MockData.timer], state: .open(.home)),
         SnapshotScene(name: "music-gone", setUp: { $0.music.show(nil) }, state: .open(.home)),
         SnapshotScene(name: "live-music", state: .open(.home)),

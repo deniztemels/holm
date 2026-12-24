@@ -33,6 +33,6 @@ public struct OutputWatch: Sendable {
         last = output
         defer { chosen = nil }
         guard let output, !isFirst, !isBuiltIn, output != chosen else { return nil }
-        return Activity(id: "output-\(output)", kind: .outputConnected, title: name, detail: "Sound plays here", symbol: symbol)
+        return Activity(id: "output-\(output)", kind: .outputConnected, title: name, symbol: symbol)
     }
 }

@@ -14,6 +14,9 @@ extension Color {
     static let islandSound = Color.white
     static let islandWarning = Color(red: 1, green: 0.85, blue: 0.3)
 
+    /// Green like on an iPhone, and red once it has to be charged.
+    static func battery(_ level: Double) -> Color { level <= HeadphoneBattery.low ? .red : .islandBreak }
+
     init(_ color: CalendarEvent.RGB) {
         self.init(red: color.red, green: color.green, blue: color.blue)
     }
