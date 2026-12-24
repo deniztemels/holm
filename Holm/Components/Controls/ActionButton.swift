@@ -7,6 +7,7 @@ extension Activity.Action {
         case .join: "Join"
         case .completeReminder: "Done"
         case .stopTimer: "Done"
+        case .letSleep: "End"
         case .pauseTimer: "Pause"
         case .resumeTimer: "Resume"
         case .togglePlayback: "Pause"
@@ -18,7 +19,7 @@ extension Activity.Action {
     /// Actions with a symbol are secondary. The others are the one thing to do and are filled.
     var symbol: String? {
         switch self {
-        case .join, .completeReminder, .stopTimer, .startBreak, .startFocus: nil
+        case .join, .completeReminder, .stopTimer, .letSleep, .startBreak, .startFocus: nil
         case .pauseTimer: "pause.fill"
         case .resumeTimer: "play.fill"
         case .togglePlayback: "pause.fill"

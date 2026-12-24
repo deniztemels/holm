@@ -39,7 +39,7 @@ It also speaks up for a moment when the volume or the brightness changes, a scre
 | Open it | Click it, or press <kbd>⌥</kbd> <kbd>Space</kbd> |
 | Change the page | Two fingers sideways, and the page follows them. Or click a tab below the island. |
 | Change the track or the volume | Two fingers on the closed island: sideways or up and down |
-| Start a timer, or hide the island for an hour | Right-click it |
+| Start a timer, keep the Mac awake, or hide the island for an hour | Right-click it |
 | Choose what the first page shows | The slider button in its corner |
 | Use the keyboard | <kbd>Tab</kbd> and the arrow keys move, <kbd>Return</kbd> presses, <kbd>Esc</kbd> closes |
 

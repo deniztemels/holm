@@ -8,14 +8,19 @@ enum ClosedMetrics {
     static let symbol = 20.0
     static let spacing = 7.0
     static let trailing = 12.0
+    /// A symbol without a word stands in the middle.
+    static let alone = 46.0
     static let clockSize = 14.0
     static let waveform = CGSize(width: 18, height: 12)
 
     /// The outline is asked for with every movement of the pointer, and there are only a few texts.
     private static var measured: [String: Double] = [:]
 
+    static func isAlone(_ activity: Activity) -> Bool { activity.kind != .music && activity.deadline == nil && activity.badge == nil }
+
     static func width(for activity: Activity) -> Double {
-        leading + symbol + spacing + (activity.kind == .music ? waveform.width + 4 : textWidth(for: activity)) + trailing
+        guard !isAlone(activity) else { return alone }
+        return leading + symbol + spacing + (activity.kind == .music ? waveform.width + 4 : textWidth(for: activity)) + trailing
     }
 
     /// Room on each side of a camera housing. Both sides are equal, so the camera stays in the middle.
