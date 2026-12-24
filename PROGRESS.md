@@ -142,7 +142,6 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - Controls stands on cards: sound, battery and the Mac. Color there means charging or a problem.
 - A larger redesign was tried and taken back after a look at the real island. It had cards on every page, a light in the color of the cover, a timer ring that travels between the states and a dial for the timer. The pages felt boxed in and the ring dropped into place from above when a timer started. It is in the history of this branch.
 - One more thing stayed from it: the closed island is nearly all black with a thin light at its lower edge (`GlassFade`). Pages look as before.
-- The pictures in the README show Controls and the closed island before this.
 
 ## Smoother movements
 
@@ -197,7 +196,6 @@ Holm was in use while this was written, so the app itself was never started. Vie
 ### Not verified
 
 - Only compiled. Nothing of this was looked at or tried: the way the tabs come down, how dark the glass is, the gauges, and clicks and hovering on the tabs.
-- The pictures in the README show the island before this.
 
 ## Lighter while open, and a drop between the tabs
 
@@ -350,3 +348,10 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - The notice at the end can be dragged like a screenshot, a click shows the file in the Finder, and its button puts it on the shelf.
 - Chrome names a file it does not trust only at the end. Until then it is just "Download".
 - Tried with a real Chrome with a profile of its own, a slow server on this Mac and a folder for tests: percentage, end, unknown size. Firefox and Safari are only covered by tests with their names. Not seen: the question of macOS for the real folder.
+
+## A last look at all of it
+
+- The scenes from before these features were compared with their pictures from the start. What changed is what was meant to: lyrics and their button in the player, the battery of the headphones, the time under the battery.
+- The load is not higher than before. Debug, a core at rest: closed 0 %, open with music 0.5 %, 21 to 42 MB. The whole app with all real sources took 0.5 % and 33 MB.
+- The pictures in the README are photographs of the running app now, over a backdrop that only exists for them (`-backdrops poster`).
+- Still not seen anywhere: a Mac with a real camera housing. Its layout was only checked with a simulated one.

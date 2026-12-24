@@ -7,10 +7,14 @@ enum SnapshotBackdrop: String, CaseIterable {
     case light
     case color
     case colorLight
+    /// For the pictures in the README, and only when it is asked for.
+    case poster
+
+    static let forTests: [SnapshotBackdrop] = [.dark, .light, .color, .colorLight]
 
     var appearance: NSAppearance? {
         switch self {
-        case .dark, .color: NSAppearance(named: .darkAqua)
+        case .dark, .color, .poster: NSAppearance(named: .darkAqua)
         case .light, .colorLight: NSAppearance(named: .aqua)
         }
     }
@@ -27,6 +31,16 @@ struct SnapshotBackdropView: View {
             case .color, .colorLight:
                 text(.white).background(
                     LinearGradient(colors: [.orange, .pink, .indigo, .teal], startPoint: .topLeading, endPoint: .bottomTrailing)
+                )
+            case .poster:
+                MeshGradient(
+                    width: 3, height: 3,
+                    points: [[0, 0], [0.5, 0], [1, 0], [0, 0.5], [0.45, 0.4], [1, 0.5], [0, 1], [0.5, 1], [1, 1]],
+                    colors: [
+                        Color(red: 0.13, green: 0.2, blue: 0.5), Color(red: 0.36, green: 0.27, blue: 0.7), Color(red: 0.78, green: 0.36, blue: 0.62),
+                        Color(red: 0.1, green: 0.42, blue: 0.72), Color(red: 0.6, green: 0.42, blue: 0.82), Color(red: 1, green: 0.52, blue: 0.48),
+                        Color(red: 0.08, green: 0.55, blue: 0.66), Color(red: 0.5, green: 0.6, blue: 0.9), Color(red: 1, green: 0.75, blue: 0.5)
+                    ]
                 )
             }
         }

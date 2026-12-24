@@ -140,7 +140,6 @@ struct SnapshotScene {
         SnapshotScene(name: "modes-spotify", setUp: { model in
             sing(model, at: 13)
             model.music.show(MockData.song, image: MockData.covers[0], modes: PlayerModes(isShuffling: true, repeats: .off))
-            model.awake.start(.twoHours)
         }, state: .open(.home)),
         SnapshotScene(name: "modes-music", setUp: { model in
             var song = MockData.song
@@ -222,6 +221,33 @@ struct SnapshotScene {
         SnapshotScene(name: "download-peek", activities: [MockData.download], state: .peek),
         SnapshotScene(name: "download-music", setUp: { $0.music.show(MockData.song, image: MockData.covers[0]) }, activities: [MockData.download, MockData.music]),
         SnapshotScene(name: "download-done", setUp: { $0.downloadDidFinish(URL(filePath: "/System/Applications/Chess.app")) }, state: .announcement),
+        // Only for the README.
+        SnapshotScene(name: "poster-hero", setUp: { model in
+            sing(model, at: 28)
+            model.timer.show(MockData.countdown(25, left: 1072))
+        }, state: .open(.home)),
+        SnapshotScene(name: "poster-calendar", setUp: { model in
+            let orange = CalendarEvent.RGB(red: 1, green: 0.62, blue: 0.2), blue = CalendarEvent.RGB(red: 0.35, green: 0.7, blue: 1)
+            model.calendar.show([CalendarEvent(
+                id: "poster", title: "Design review", location: "Studio", start: .now - 600, end: .now + 2400, meetingLink: URL(string: "https://zoom.us/j/1"), color: orange
+            )], access: .allowed)
+            let today = Calendar.current.startOfDay(for: .now)
+            model.reminders.show([
+                Reminder(id: "plants", title: "Water the plants", due: today, hasTime: false, color: blue),
+                Reminder(id: "book", title: "Return the book", due: today, hasTime: false, color: orange)
+            ], access: .allowed)
+        }, state: .open(.calendar)),
+        SnapshotScene(name: "poster-controls", setUp: { model in
+            MockData.fillControls(on: model)
+            model.system.show(SystemReading(processor: 0.26, memory: 0.58, disk: 0.6), battery: BatteryState(level: 0.68, isPluggedIn: true, minutesLeft: 47))
+        }, state: .open(.controls)),
+        SnapshotScene(name: "poster-shelf", setUp: { model in
+            model.shelf.removeAll()
+            model.shelf.add([
+                .file(URL(filePath: "/System/Applications/Notes.app")), .link(URL(string: "https://www.apple.com/macos")!, title: "What is new in macOS"),
+                .text("Meet at the ferry at seven")
+            ])
+        }, state: .open(.shelf)),
         SnapshotScene(name: "live-controls", state: .open(.controls)),
         SnapshotScene(name: "sound-fixed", setUp: { $0.audio.show(MockData.outputs.reversed(), volume: nil) }, state: .open(.controls)),
         SnapshotScene(name: "key-slider", setUp: { $0.audio.show(MockData.outputs, volume: 0.5) }, state: .open(.controls), keys: [.tab, .right, .right]),
