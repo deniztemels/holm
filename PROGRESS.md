@@ -318,3 +318,11 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - Holm is never the active app, so the preview does not get the keyboard. The island keeps it and passes these keys on.
 - The preview grows out of the picture of the file. Links and texts have none.
 - Tried with real key events in the panel. The preview reported the right files, but it was not photographed, and the click was not tried.
+
+## Shuffle, repeat and favorite
+
+- Shuffle and repeat are in the right-click menu while Spotify or Music plays. They were tried as small symbols beside the buttons of the player: seven in a row were too many, and the quiet ones vanished over a white window.
+- The star beside the title marks a song as a favorite. Only for Music, because Spotify allows that only with an account, and then there is no star at all.
+- Spotify can only repeat everything, Music also a single song.
+- Players do not announce these, so they are asked with every new song, when the player comes into sight and after every change. Only with the permission for the music buttons, and never by asking for it.
+- Seen with sample data, the menu as a list of its items. Not seen: a real player that changes, because no music was to be played at night.

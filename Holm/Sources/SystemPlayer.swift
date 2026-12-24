@@ -39,6 +39,8 @@ final class SystemPlayer {
         case .next: "next"
         case .previous: "previous"
         case .seek(let position): "seek \(position)"
+        // Holm only offers these for the players it talks to directly.
+        case .shuffle, .repeats, .favorite: "look"
         }
         write("\(app) \(text)")
     }

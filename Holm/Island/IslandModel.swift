@@ -546,7 +546,10 @@ final class IslandModel {
             screen = choosePage(for: focus)
             page = screen
         }
-        if hover.phase == .open { music.readPosition() }
+        if hover.phase == .open {
+            music.readPosition()
+            music.readModes()
+        }
         isTurningPage = false
         abandonSwipe()
         phase = hover.phase

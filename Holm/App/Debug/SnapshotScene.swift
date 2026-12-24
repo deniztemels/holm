@@ -137,6 +137,17 @@ struct SnapshotScene {
         SnapshotScene(name: "agent-files", state: .open(.home)),
         SnapshotScene(name: "music-peek", setUp: MockData.play, state: .peek),
         SnapshotScene(name: "music-home", setUp: MockData.play, state: .open(.home)),
+        SnapshotScene(name: "modes-spotify", setUp: { model in
+            sing(model, at: 13)
+            model.music.show(MockData.song, image: MockData.covers[0], modes: PlayerModes(isShuffling: true, repeats: .off))
+            model.awake.start(.twoHours)
+        }, state: .open(.home)),
+        SnapshotScene(name: "modes-music", setUp: { model in
+            var song = MockData.song
+            song.app = MusicPlayer.music.rawValue
+            model.preferences.showsLyrics = false
+            model.music.show(song, image: MockData.covers[0], modes: PlayerModes(isShuffling: false, repeats: .one, isFavorite: true))
+        }, state: .open(.home)),
         SnapshotScene(name: "lyrics-home", setUp: { sing($0, at: 13) }, state: .open(.home)),
         SnapshotScene(name: "lyrics", setUp: { sing($0, at: 18) }, state: .open(.lyrics)),
         SnapshotScene(name: "lyrics-start", setUp: { sing($0, at: 0) }, state: .open(.lyrics)),

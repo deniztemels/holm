@@ -79,6 +79,7 @@ enum SnapshotRenderer {
             try await Task.sleep(for: .seconds(UserDefaults.standard.double(forKey: "hold")))
             if UserDefaults.standard.bool(forKey: "settings") { try await photographSettings(model, folder) }
             if UserDefaults.standard.bool(forKey: "touch") { try await tryGestures(model, controller, camera, folder) }
+            if UserDefaults.standard.bool(forKey: "menu") { describe(IslandMenu(model: model).makeMenu()) }
             if UserDefaults.standard.bool(forKey: "preview") { try await tryPreview(model, controller) }
             if UserDefaults.standard.string(forKey: "film") == "lyrics" { try await filmLyrics(model, camera, folder) }
             if UserDefaults.standard.bool(forKey: "film") {
@@ -319,6 +320,14 @@ enum SnapshotRenderer {
 
     private static func capture(_ camera: Camera) async throws -> CGImage {
         try await SCScreenshotManager.captureImage(contentFilter: camera.filter, configuration: camera.configuration)
+    }
+
+    /// `-menu YES` says what the right-click menu of the last scene holds.
+    private static func describe(_ menu: NSMenu, indent: String = "menu ") {
+        for item in menu.items {
+            print(indent + (item.isSeparatorItem ? "---" : "\(item.state == .on ? "✓ " : "")\(item.title)"))
+            item.submenu.map { describe($0, indent: indent + "    ") }
+        }
     }
 
     /// Space on a file, and space again in the preview.
