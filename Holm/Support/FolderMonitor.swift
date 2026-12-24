@@ -13,4 +13,17 @@ final class FolderMonitor {
     }
 
     func stop() { source.cancel() }
+
+    /// macOS may ask the user first, and opening waits for the answer.
+    /// Returns nothing for a folder that cannot be read. It must not look empty, or all of its files would be new once it opens.
+    @concurrent nonisolated static func open(_ folder: URL) async -> (descriptor: Int32, names: [String])? {
+        let path = folder.path(percentEncoded: false)
+        let descriptor = Darwin.open(path, O_EVTONLY)
+        guard descriptor >= 0 else { return nil }
+        guard let names = try? FileManager.default.contentsOfDirectory(atPath: path) else {
+            close(descriptor)
+            return nil
+        }
+        return (descriptor, names)
+    }
 }

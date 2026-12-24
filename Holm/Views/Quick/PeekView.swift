@@ -25,7 +25,9 @@ struct PeekView: View {
                         TimerPeek(store: model.timer, timer: timer, activity: activity)
                     } else if activity.kind == .screenshotTaken, let url = model.shelf.list.screenshots.last {
                         ScreenshotPeek(url: url, preview: model.shelf.previews[url]) { model.open(.shelf) }
-                    } else if activity.kind.isNotice {
+                    } else if case .addToShelf(let url) = activity.action {
+                        DownloadPeek(activity: activity, url: url, model: model)
+                    } else if activity.kind.isNotice || activity.kind == .downloading {
                         NoticePeek(activity: activity)
                     } else {
                         ActivityRow(activity: activity, perform: model.perform)
@@ -113,7 +115,32 @@ private struct ScreenshotPeek: View {
     }
 }
 
-/// Something was connected. Nothing to press, only to see.
+/// A finished download, ready to be dragged into another app. A click shows it in the Finder.
+private struct DownloadPeek: View {
+    var activity: Activity
+    var url: URL
+    var model: IslandModel
+
+    var body: some View {
+        HStack(spacing: 12) {
+            FilePicture(url: url, preview: nil, size: 40)
+            TextPair(title: activity.title, detail: activity.detail)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .overlay {
+            ShelfDragSource(item: .file(url), preview: nil) {
+                model.shelf.showInFinder(url)
+                model.close()
+            }
+        }
+        .accessibilityElement(children: .combine)
+        ActionButton(action: .addToShelf(url), color: activity.tint, perform: model.perform)
+    }
+}
+
+/// Something was connected or is on its way. Nothing to press, only to see.
 private struct NoticePeek: View {
     var activity: Activity
     @State private var hasAppeared = false

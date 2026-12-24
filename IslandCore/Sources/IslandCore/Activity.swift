@@ -14,6 +14,7 @@ public struct Activity: Identifiable, Equatable, Sendable {
         case breakRunning
         case microphone
         case agentRunning
+        case downloading
         case agentFinished
         case music
         /// Only seen while there is nothing else.
@@ -22,6 +23,7 @@ public struct Activity: Identifiable, Equatable, Sendable {
         case powerConnected
         case outputConnected
         case screenshotTaken
+        case downloadFinished
 
         public var priority: Int { rawValue }
 
@@ -32,7 +34,8 @@ public struct Activity: Identifiable, Equatable, Sendable {
         public var isAnnounced: Bool {
             switch self {
             case .agentWaiting, .timerFinished, .eventSoon, .reminderDue, .batteryCritical, .systemStrained, .agentFinished: true
-            case .timerRunning, .breakRunning, .microphone, .agentRunning, .music, .awake, .powerConnected, .outputConnected, .screenshotTaken: false
+            case .timerRunning, .breakRunning, .microphone, .agentRunning, .downloading, .music, .awake: false
+            case .powerConnected, .outputConnected, .screenshotTaken, .downloadFinished: false
             }
         }
 
@@ -44,7 +47,12 @@ public struct Activity: Identifiable, Equatable, Sendable {
             }
         }
 
-        public var isNotice: Bool { self == .powerConnected || self == .outputConnected || self == .screenshotTaken }
+        public var isNotice: Bool {
+            switch self {
+            case .powerConnected, .outputConnected, .screenshotTaken, .downloadFinished: true
+            default: false
+            }
+        }
 
         /// These wait for an answer, so they are announced every time.
         public var ignoresRepeatLimit: Bool { self == .agentWaiting || self == .timerFinished }
@@ -62,6 +70,7 @@ public struct Activity: Identifiable, Equatable, Sendable {
         case letSleep
         case muteMicrophone
         case unmuteMicrophone
+        case addToShelf(URL)
     }
 
     public var id: String

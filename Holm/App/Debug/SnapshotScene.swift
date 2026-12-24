@@ -218,6 +218,10 @@ struct SnapshotScene {
             MockData.fillControls(on: model)
             model.system.show(MockData.reading, battery: BatteryState(level: 0.68, isPluggedIn: true, minutesLeft: 47))
         }, state: .open(.controls)),
+        SnapshotScene(name: "download", activities: [MockData.download]),
+        SnapshotScene(name: "download-peek", activities: [MockData.download], state: .peek),
+        SnapshotScene(name: "download-music", setUp: { $0.music.show(MockData.song, image: MockData.covers[0]) }, activities: [MockData.download, MockData.music]),
+        SnapshotScene(name: "download-done", setUp: { $0.downloadDidFinish(URL(filePath: "/System/Applications/Chess.app")) }, state: .announcement),
         SnapshotScene(name: "live-controls", state: .open(.controls)),
         SnapshotScene(name: "sound-fixed", setUp: { $0.audio.show(MockData.outputs.reversed(), volume: nil) }, state: .open(.controls)),
         SnapshotScene(name: "key-slider", setUp: { $0.audio.show(MockData.outputs, volume: 0.5) }, state: .open(.controls), keys: [.tab, .right, .right]),

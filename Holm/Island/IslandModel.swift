@@ -43,6 +43,7 @@ final class IslandModel {
     let shelf = ShelfStore()
     let clipboard: ClipboardStore
     let screenshots: ScreenshotStore
+    let downloads: DownloadStore
     let audio: AudioStore
     let microphone: MicrophoneStore
     let brightness: BrightnessStore
@@ -79,7 +80,7 @@ final class IslandModel {
         timer: TimerStore = TimerStore(), calendar: CalendarStore = CalendarStore(), reminders: ReminderStore = ReminderStore(), agents: AgentStore = AgentStore(),
         audio: AudioStore = AudioStore(), microphone: MicrophoneStore = MicrophoneStore(), brightness: BrightnessStore = BrightnessStore(), awake: AwakeStore = AwakeStore(), system: SystemStore = SystemStore(),
         music: MusicStore = MusicStore(), lyrics: LyricsStore = LyricsStore(), preferences: Preferences = Preferences(), shortcut: ShortcutStore = ShortcutStore(),
-        clipboard: ClipboardStore = ClipboardStore(), screenshots: ScreenshotStore = ScreenshotStore()
+        clipboard: ClipboardStore = ClipboardStore(), screenshots: ScreenshotStore = ScreenshotStore(), downloads: DownloadStore = DownloadStore()
     ) {
         self.timer = timer
         self.calendar = calendar
@@ -96,6 +97,7 @@ final class IslandModel {
         self.shortcut = shortcut
         self.clipboard = clipboard
         self.screenshots = screenshots
+        self.downloads = downloads
         motion.onSettle = { [weak self] in self?.swipeDidSettle() }
         feed.onRefresh = { [weak self] in self?.feedDidRefresh(news: $0, at: $1) }
         preferences.onChange = { [weak self] in
@@ -129,6 +131,8 @@ final class IslandModel {
             guard let self, preferences.shows(.music), showsCover, glow == nil else { return }
             shine(Glow(color: Color(nsColor: color), strength: 0.12))
         }
+        downloads.onChange = { [weak self] in self?.publish($0, from: "downloads") }
+        downloads.onFinish = { [weak self] in self?.downloadDidFinish($0) }
         screenshots.onNew = { [weak self] url in Task { await self?.collect(url) } }
     }
 
@@ -145,6 +149,7 @@ final class IslandModel {
         music.start()
         if preferences.keepsClipboard { clipboard.resume() }
         if preferences.collectsScreenshots { screenshots.start() }
+        if preferences.showsDownloads { downloads.start() }
         feed.followClock()
     }
 
@@ -169,6 +174,18 @@ final class IslandModel {
     func collectScreenshots(_ isOn: Bool) {
         preferences.collectsScreenshots = isOn
         isOn ? screenshots.start() : screenshots.stop()
+    }
+
+    func showDownloads(_ isOn: Bool) {
+        preferences.showsDownloads = isOn
+        isOn ? downloads.start() : downloads.stop()
+    }
+
+    func downloadDidFinish(_ url: URL) {
+        notify(
+            Activity(id: "download-\(url.lastPathComponent)", kind: .downloadFinished, title: url.lastPathComponent, detail: "Downloaded", action: .addToShelf(url)),
+            for: HoverMachine.screenshotDuration
+        )
     }
 
     private func collect(_ url: URL) async {
@@ -221,6 +238,9 @@ final class IslandModel {
         case .letSleep: awake.stop()
         case .muteMicrophone: microphone.mute()
         case .unmuteMicrophone: microphone.unmute()
+        case .addToShelf(let url):
+            shelf.add([.file(url)])
+            open(.shelf)
         }
     }
 

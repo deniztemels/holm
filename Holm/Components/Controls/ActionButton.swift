@@ -10,6 +10,7 @@ extension Activity.Action {
         case .letSleep: "End"
         case .muteMicrophone: "Mute"
         case .unmuteMicrophone: "Unmute"
+        case .addToShelf: "Put on the Shelf"
         case .pauseTimer: "Pause"
         case .resumeTimer: "Resume"
         case .togglePlayback: "Pause"
@@ -27,6 +28,7 @@ extension Activity.Action {
         case .togglePlayback: "pause.fill"
         case .muteMicrophone: "mic.slash.fill"
         case .unmuteMicrophone: "mic.fill"
+        case .addToShelf: "tray.and.arrow.down.fill"
         }
     }
 }

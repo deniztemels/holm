@@ -43,7 +43,7 @@ extension Activity.Kind {
         case .eventSoon, .reminderDue: .calendar
         case .powerConnected, .outputConnected: .controls
         case .screenshotTaken: .shelf
-        case .agentWaiting, .agentRunning, .agentFinished, .microphone, .awake: nil
+        case .agentWaiting, .agentRunning, .agentFinished, .microphone, .awake, .downloading, .downloadFinished: nil
         }
     }
 }
