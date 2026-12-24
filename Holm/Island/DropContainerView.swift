@@ -1,17 +1,20 @@
 import AppKit
+import IslandCore
 
-/// Takes dropped files for the whole panel. Works below SwiftUI, which has no say in when the panel accepts events.
+/// Takes what is dropped anywhere on the panel. Works below SwiftUI, which has no say in when the panel accepts events.
 final class DropContainerView: NSView {
     var onEnter: (() -> Void)?
     var onExit: (() -> Void)?
-    var onDrop: (([URL]) -> Void)?
+    var onDrop: (([ShelfItem]) -> Void)?
+
+    static let types: [NSPasteboard.PasteboardType] = [.fileURL, .URL, .string]
 
     init(content: NSView) {
         super.init(frame: content.frame)
         content.frame = bounds
         content.autoresizingMask = [.width, .height]
         addSubview(content)
-        registerForDraggedTypes([.fileURL])
+        registerForDraggedTypes(Self.types)
     }
 
     @available(*, unavailable)
@@ -28,17 +31,22 @@ final class DropContainerView: NSView {
     override func draggingExited(_ sender: (any NSDraggingInfo)?) { onExit?() }
 
     override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
-        let options: [NSPasteboard.ReadingOptionKey: Any] = [.urlReadingFileURLsOnly: true]
-        let urls = sender.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: options) as? [URL] ?? []
-        guard !urls.isEmpty else { return false }
-        onDrop?(urls)
+        let board = sender.draggingPasteboard
+        guard !ClipboardFormat.isSecret(board.types?.map(\.rawValue) ?? []) else { return false }
+        let urls = board.readObjects(forClasses: [NSURL.self]) as? [URL] ?? []
+        let items = ShelfItem.items(
+            files: urls.filter(\.isFileURL), links: urls.filter { !$0.isFileURL },
+            linkTitle: board.string(forType: .init("public.url-name")), text: board.string(forType: .string)
+        )
+        guard !items.isEmpty else { return false }
+        onDrop?(items)
         return true
     }
 
     /// Never answers with a move, so the source keeps its file.
     private func operation(for sender: any NSDraggingInfo) -> NSDragOperation {
-        // Files dragged off the shelf are on it already.
-        guard sender.draggingSource as? FileDragView == nil else { return [] }
+        // What is dragged off the shelf is on it already.
+        guard sender.draggingSource as? ShelfDragView == nil else { return [] }
         let offered = sender.draggingSourceOperationMask
         return [.copy, .link, .generic].first { offered.contains($0) } ?? []
     }

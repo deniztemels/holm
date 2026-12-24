@@ -108,7 +108,7 @@ private struct ScreenshotPeek: View {
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .overlay { FileDragSource(url: url, preview: preview, onClick: open) }
+        .overlay { ShelfDragSource(item: .file(url), preview: preview, onClick: open) }
         .accessibilityElement(children: .combine)
     }
 }

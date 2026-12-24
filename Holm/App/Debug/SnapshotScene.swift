@@ -122,6 +122,14 @@ struct SnapshotScene {
         SnapshotScene(name: "drop", state: .receiving),
         SnapshotScene(name: "drop-done", state: .receiving, droppedFiles: MockData.files),
         SnapshotScene(name: "shelf", state: .open(.shelf)),
+        SnapshotScene(name: "drop-link", setUp: { $0.shelf.removeAll() }, state: .receiving, droppedFiles: [URL(string: "https://www.example.com/reading/later")!]),
+        SnapshotScene(name: "shelf-mixed", setUp: { model in
+            model.shelf.removeAll()
+            model.shelf.add([
+                .file(MockData.files[0]), .link(URL(string: "https://www.example.com/reading/later")!, title: "An article worth reading twice, or at least once"),
+                .text("The one sentence that explains the whole chapter and then some more"), .link(URL(string: "https://www.example.com/reading/later/again")!, title: nil)
+            ])
+        }, state: .open(.shelf)),
         // Uses whatever the hook script left in `<folder>/agents`.
         SnapshotScene(name: "agent-running", activities: [MockData.working]),
         SnapshotScene(name: "agent-running-peek", activities: [MockData.working], state: .peek),
@@ -184,7 +192,7 @@ struct SnapshotScene {
             MockData.play(on: model)
             MockData.fillControls(on: model)
             model.timer.stop()
-            model.shelf.add(MockData.files)
+            model.shelf.add(MockData.files.map(ShelfItem.file))
             model.calendar.show(MockData.week, access: .allowed)
             model.preferences.home = HomeList([.event, .music, .sound, .shelf, .timer])
         }, state: .open(.home)),

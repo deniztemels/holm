@@ -62,7 +62,7 @@ enum SnapshotRenderer {
                     }
                     if !scene.droppedFiles.isEmpty {
                         try await Task.sleep(for: .seconds(0.4))
-                        print("drop accepted:", drop(scene.droppedFiles, on: controller.window))
+                        print("drop accepted:", drop(scene.droppedFiles as [NSURL], on: controller.window))
                     }
                     for key in scene.keys {
                         try await Task.sleep(for: .seconds(0.4))
@@ -181,10 +181,10 @@ enum SnapshotRenderer {
         window.close()
     }
 
-    private static func drop(_ urls: [URL], on window: NSWindow) -> Bool {
+    private static func drop(_ objects: [any NSPasteboardWriting], on window: NSWindow) -> Bool {
         let board = NSPasteboard(name: .init("com.deniztemel.Lately.snapshots"))
         board.clearContents()
-        board.writeObjects(urls as [NSURL])
+        board.writeObjects(objects)
         let info = SnapshotDrag(pasteboard: board, window: window)
         guard let view = window.contentView, view.draggingEntered(info) == .copy else { return false }
         return view.performDragOperation(info)
@@ -279,7 +279,7 @@ enum SnapshotRenderer {
         model.shelf.removeAll()
         model.open(.shelf)
         try await Task.sleep(for: .seconds(1))
-        print("drop on open shelf:", drop([Bundle.main.bundleURL.appending(path: "Contents/MacOS", directoryHint: .isDirectory)], on: window))
+        print("drop on open shelf:", drop([Bundle.main.bundleURL.appending(path: "Contents/MacOS", directoryHint: .isDirectory) as NSURL], on: window))
         print("shelf holds folders:", model.shelf.files.map(\.hasDirectoryPath), "still open:", model.isOpen)
     }
 

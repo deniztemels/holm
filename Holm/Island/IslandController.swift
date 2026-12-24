@@ -54,9 +54,9 @@ final class IslandController {
         let container = DropContainerView(content: content)
         container.onEnter = { [weak model] in model?.beginDrop() }
         container.onExit = { [weak model] in model?.cancelDrop() }
-        container.onDrop = { [weak model, log] urls in
-            log.notice("Dropped \(urls.count) items, \(urls.count(where: \.hasDirectoryPath)) of them folders")
-            model?.drop(urls)
+        container.onDrop = { [weak model, log] items in
+            log.notice("Dropped \(items.count) items, \(items.count { $0.file != nil }) of them files")
+            model?.drop(items)
         }
         return container
     }
@@ -123,7 +123,7 @@ final class IslandController {
         }
         let released = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseUp) { [weak self] _ in
             guard let self else { return }
-            let wasDragging = isDraggingFiles
+            let wasDragging = isDragging
             dragWatcher.mouseReleased(changeCount: Self.dragPasteboard.changeCount)
             if closesOnOutsideClick, model.isOpen, model.screen == .shelf, !wasDragging, !NSMouseInRect(pointer, outline, false) { model.close() }
             // A drop on the island arrives by itself. Everything else ends here.
@@ -175,7 +175,7 @@ final class IslandController {
         }
     }
 
-    // MARK: Files on their way
+    // MARK: Things on their way
 
     private static let dragPasteboard = NSPasteboard(name: .drag)
 
@@ -184,26 +184,34 @@ final class IslandController {
         CGRect(x: panel.frame.midX - 200, y: panel.frame.maxY - 90, width: 400, height: 91)
     }
 
-    /// Only the type is looked at, and only once something is on its way. The content is read after a drop.
-    private var isDraggingFiles: Bool {
+    /// Texts and links are often dragged close by, such as the tabs of a browser, so they have to come to the island itself.
+    private var closeDropArea: CGRect {
+        let height = (model.notch?.height ?? 24) + 6
+        return CGRect(x: panel.frame.midX - 120, y: panel.frame.maxY - height, width: 240, height: height + 1)
+    }
+
+    /// Only the types are looked at, and only once something is on its way. The content is read after a drop.
+    private var isDragging: Bool {
         let board = Self.dragPasteboard
-        return dragWatcher.isDraggingFiles(changeCount: board.changeCount, hasFiles: board.types?.contains(.fileURL) ?? false)
+        return dragWatcher.isDragging(changeCount: board.changeCount, hasContent: board.availableType(from: DropContainerView.types) != nil)
     }
 
     private func followDrag() {
-        guard !model.isHidden, isDraggingFiles else { return }
+        guard !model.isHidden, isDragging else { return }
         if model.isOpen {
-            // No other event tells an open panel that files are above it.
+            // No other event tells an open panel that something is above it.
             let ignoresMouse = !NSMouseInRect(pointer, outline, false)
             if panel.ignoresMouseEvents != ignoresMouse {
                 panel.ignoresMouseEvents = ignoresMouse
-                log.notice("Files are \(ignoresMouse ? "beside" : "above", privacy: .public) the open island")
+                log.notice("A drag is \(ignoresMouse ? "beside" : "above", privacy: .public) the open island")
             }
             return
         }
-        if dropArea.contains(pointer) {
+        let isFile = Self.dragPasteboard.types?.contains(.fileURL) ?? false
+        let area = isFile || model.phase == .receiving ? dropArea : closeDropArea
+        if area.contains(pointer) {
             if model.phase != .receiving {
-                log.notice("Files came near the island")
+                log.notice("A drag came near the island")
                 model.beginDrop()
             }
             panel.ignoresMouseEvents = false
@@ -223,7 +231,7 @@ final class IslandController {
     }
 
     private func updateHitTesting() {
-        // While files are on their way the whole panel listens.
+        // While something is on its way the whole panel listens.
         guard model.phase != .receiving else { return }
         guard !model.isHidden else {
             model.movePointer(to: .outside)

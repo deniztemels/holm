@@ -112,12 +112,12 @@ private struct ShelfModule: View {
         Button(action: open) {
             HStack(spacing: 12) {
                 RowSymbol(symbol: "tray.fill", tint: .islandShelf)
-                Text(store.files.isEmpty ? "Shelf is empty" : store.files.count == 1 ? "1 file" : "\(store.files.count) files")
+                Text(store.items.isEmpty ? "Shelf is empty" : ShelfItem.count(store.items))
                     .font(.islandTitle)
                 Spacer(minLength: 0)
                 HStack(spacing: -10) {
-                    ForEach(store.files.prefix(4), id: \.self) { url in
-                        FilePicture(url: url, size: 34)
+                    ForEach(store.items.prefix(4), id: \.self) { item in
+                        ShelfPicture(item: item, size: 34)
                     }
                 }
                 .accessibilityHidden(true)

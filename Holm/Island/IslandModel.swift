@@ -505,8 +505,8 @@ final class IslandModel {
         updateHover { $0.endDrop(accepted: false, at: $1) }
     }
 
-    func drop(_ urls: [URL]) {
-        shelf.add(urls)
+    func drop(_ items: [ShelfItem]) {
+        shelf.add(items)
         if isOpen {
             open(.shelf)
         } else {

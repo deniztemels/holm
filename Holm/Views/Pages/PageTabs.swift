@@ -14,7 +14,7 @@ struct PageTabs: View {
             ForEach(Array(pages.enumerated()), id: \.element) { index, page in
                 PageTab(
                     page: page, isCurrent: model.page == page, news: model.news(on: page)?.kind.tint,
-                    count: page == .shelf ? model.shelf.files.count : 0
+                    count: page == .shelf ? model.shelf.items.count : 0
                 ) { model.open(page) }
                     // The middle ones let go first.
                     .modifier(Drop(isDown: isDown, delay: Self.delay(of: index, middle: middle)))
