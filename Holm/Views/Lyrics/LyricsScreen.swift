@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The song on top and its words below, as in Apple's Music. The cover comes along from the player and gets smaller.
 struct LyricsScreen: View {
-    static let height = 336.0
+    static let height = 384.0
     private static let gap = 12.0
 
     var model: IslandModel

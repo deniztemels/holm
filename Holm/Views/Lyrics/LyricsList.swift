@@ -5,7 +5,7 @@ import SwiftUI
 struct LyricsList: View {
     private static let width = IslandLayout.openWidth - 2 * IslandLayout.openPadding
     /// Where the current line stands. One line that is over still shows above it.
-    private static let anchor = 48.0
+    private static let anchor = 58.0
 
     var lyrics: Lyrics
     var progress: TrackProgress
@@ -13,7 +13,7 @@ struct LyricsList: View {
     var seek: (Double) -> Void
 
     private let metrics: LyricsMetrics
-    @State private var height = 250.0
+    @State private var height = 298.0
     /// Set while the user looks around. Follows the song again a moment later.
     @State private var scrolled: Double?
     @State private var visits = 0
