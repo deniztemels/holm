@@ -148,6 +148,27 @@ struct SnapshotScene {
             model.preferences.showsLyrics = false
             model.music.show(song, image: MockData.covers[0], modes: PlayerModes(isShuffling: false, repeats: .one, isFavorite: true))
         }, state: .open(.home)),
+        // Set up shortly before the notice, so the picture also proves that it comes by itself.
+        SnapshotScene(name: "next-song", setUp: { model in
+            var song = MockData.song
+            song.app = MusicPlayer.music.rawValue
+            song.position = 240.2
+            model.preferences.showsLyrics = false
+            model.music.show(nil)
+            model.music.show(song, image: MockData.covers[0], modes: PlayerModes(isShuffling: false, repeats: .off, isFavorite: false), nextSong: "Paper Lanterns")
+        }, state: .open(.home), rest: 2),
+        SnapshotScene(name: "next-song-early", setUp: { model in
+            var song = MockData.song
+            song.app = MusicPlayer.music.rawValue
+            song.position = 230
+            model.preferences.showsLyrics = false
+            model.music.show(nil)
+            model.music.show(song, image: MockData.covers[0], modes: PlayerModes(isShuffling: false, repeats: .off, isFavorite: false), nextSong: "Paper Lanterns")
+        }, state: .open(.home)),
+        // Starts a second before the next line, which has to come by itself.
+        SnapshotScene(name: "lyrics-turn", setUp: { sing($0, at: 11) }, state: .open(.home), rest: 2.5),
+        SnapshotScene(name: "lyrics-last-turn", setUp: { sing($0, at: 66) }, state: .open(.lyrics), rest: 2.5),
+        SnapshotScene(name: "lyrics-page-turn", setUp: { sing($0, at: 11) }, state: .open(.lyrics), rest: 2.5),
         SnapshotScene(name: "lyrics-home", setUp: { sing($0, at: 13) }, state: .open(.home)),
         SnapshotScene(name: "lyrics", setUp: { sing($0, at: 18) }, state: .open(.lyrics)),
         SnapshotScene(name: "lyrics-start", setUp: { sing($0, at: 0) }, state: .open(.lyrics)),

@@ -12,6 +12,9 @@ public struct PlayerModes: Equatable, Sendable {
     /// Only for the current song.
     public var isFavorite: Bool?
 
+    /// Shuffled songs come in an order that nobody tells.
+    public var keepsOrder: Bool { isShuffling == false && repeats != .one }
+
     public init(isShuffling: Bool? = nil, repeats: Repeat? = nil, isFavorite: Bool? = nil) {
         self.isShuffling = isShuffling
         self.repeats = repeats

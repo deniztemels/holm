@@ -326,3 +326,11 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - Spotify can only repeat everything, Music also a single song.
 - Players do not announce these, so they are asked with every new song, when the player comes into sight and after every change. Only with the permission for the music buttons, and never by asking for it.
 - Seen with sample data, the menu as a list of its items. Not seen: a real player that changes, because no music was to be played at night.
+
+## Next song
+
+- In the last ten seconds "Next: …" stands in the place of the artist, or of the sung line.
+- Only in Music, and only while the order is certain: a playlist it knows, no shuffle, no repeat of a single song. Spotify does not tell its queue.
+- Music does not tell about songs that were put into the queue by hand. When another song comes than the one that was announced, there are no more announcements until Holm starts again.
+- SwiftUI never draws the last date of a schedule. Because of that the notice did not come at first, and the last line of the lyrics had the same problem. Both use `MomentSchedule` now, which adds one more date.
+- Seen with sample data, where the notice came by itself. Not seen: a real playlist in Music.
