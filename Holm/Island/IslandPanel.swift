@@ -1,4 +1,5 @@
 import AppKit
+import Quartz
 import IslandCore
 
 /// Floats above the menu bar and accepts input without activating the app.
@@ -185,6 +186,14 @@ final class IslandPanel: NSPanel {
             charactersIgnoringModifiers: characters, isARepeat: false, keyCode: 48
         ).map(sendEvent)
     }
+
+    // The preview of macOS looks for somebody who knows the files.
+    nonisolated override func acceptsPreviewPanelControl(_ panel: QLPreviewPanel!) -> Bool { true }
+
+    // AppKit calls these on the main thread and only forgot to say so.
+    nonisolated override func beginPreviewPanelControl(_ panel: QLPreviewPanel!) { MainActor.assumeIsolated { ShelfPreview.shared.takeControl() } }
+
+    nonisolated override func endPreviewPanelControl(_ panel: QLPreviewPanel!) { MainActor.assumeIsolated { ShelfPreview.shared.giveControlBack() } }
 
     override func cancelOperation(_ sender: Any?) {
         onCancel?()

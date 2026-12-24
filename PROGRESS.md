@@ -311,3 +311,10 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - Of files the shelf still only knows where they are. Links and texts live in memory until Holm quits, like the rest of the shelf.
 - Files open the drop area from a wide area below the island. Links and text only do so on the island itself, because the tabs of a browser are links too and are dragged right below it.
 - Seen with sample data and drops that go straight to the panel. Not seen: a drag by hand from a browser, and one out of the shelf.
+
+## Preview on the shelf
+
+- Space on the file under the pointer opens the Quick Look of macOS, and so does a click on the file. Space again closes it, the arrow keys walk through the files of the shelf, and Escape first closes the preview and then the island.
+- Holm is never the active app, so the preview does not get the keyboard. The island keeps it and passes these keys on.
+- The preview grows out of the picture of the file. Links and texts have none.
+- Tried with real key events in the panel. The preview reported the right files, but it was not photographed, and the click was not tried.

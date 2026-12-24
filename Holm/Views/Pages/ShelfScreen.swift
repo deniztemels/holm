@@ -31,7 +31,7 @@ struct ShelfScreen: View {
                 .scrollBounceBehavior(.basedOnSize)
                 .frame(height: Double(min(store.items.count, Self.visibleRows)) * Self.rowHeight)
                 HStack(spacing: 8) {
-                    if !store.files.isEmpty { Hint(text: "Originals stay put") }
+                    if !store.files.isEmpty { Hint(text: "Space to preview") }
                     Spacer(minLength: 0)
                     TextButton(title: "Remove All", action: store.removeAll)
                     TextButton(title: "AirDrop", isMain: true, color: .islandShelf, action: store.sendWithAirDrop)
@@ -69,6 +69,12 @@ private struct ShelfRow: View {
     var isMissing: Bool
     var store: ShelfStore
 
+    /// Only files have a preview.
+    private var look: (() -> Void)? {
+        guard let url = item.file, !isMissing else { return nil }
+        return { store.preview(url) }
+    }
+
     var body: some View {
         let preview = item.file.flatMap { store.previews[$0] }
         HStack(spacing: 10) {
@@ -84,7 +90,12 @@ private struct ShelfRow: View {
             }
             .opacity(isMissing ? 0.45 : 1)
             .contentShape(.rect)
-            .overlay { if !isMissing { ShelfDragSource(item: item, preview: preview) } }
+            .overlay { if !isMissing { ShelfDragSource(item: item, preview: preview, onClick: look) } }
+            .modifier(Previewable(isOn: look != nil) { look?() })
+            .onHover { isHovered in
+                guard let url = item.file, !isMissing else { return }
+                if isHovered { store.hovered = url } else if store.hovered == url { store.hovered = nil }
+            }
             .accessibilityElement(children: .combine)
             switch item {
             case .file(let url):
@@ -94,6 +105,15 @@ private struct ShelfRow: View {
             }
             CircleButton(title: "Remove from Shelf", symbol: "minus", size: 32) { store.remove(item) }
         }
+    }
+}
+
+private struct Previewable: ViewModifier {
+    var isOn: Bool
+    var action: () -> Void
+
+    func body(content: Content) -> some View {
+        if isOn { content.keyboardReachable(in: .rect(cornerRadius: 14), action: action).accessibilityHint("Shows a preview") } else { content }
     }
 }
 

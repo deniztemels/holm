@@ -1,5 +1,6 @@
 #if DEBUG
 import IslandCore
+import Quartz
 import ScreenCaptureKit
 import SwiftUI
 
@@ -78,6 +79,7 @@ enum SnapshotRenderer {
             try await Task.sleep(for: .seconds(UserDefaults.standard.double(forKey: "hold")))
             if UserDefaults.standard.bool(forKey: "settings") { try await photographSettings(model, folder) }
             if UserDefaults.standard.bool(forKey: "touch") { try await tryGestures(model, controller, camera, folder) }
+            if UserDefaults.standard.bool(forKey: "preview") { try await tryPreview(model, controller) }
             if UserDefaults.standard.string(forKey: "film") == "lyrics" { try await filmLyrics(model, camera, folder) }
             if UserDefaults.standard.bool(forKey: "film") {
                 model.timer.stop()
@@ -317,6 +319,36 @@ enum SnapshotRenderer {
 
     private static func capture(_ camera: Camera) async throws -> CGImage {
         try await SCScreenshotManager.captureImage(contentFilter: camera.filter, configuration: camera.configuration)
+    }
+
+    /// Space on a file, and space again in the preview.
+    private static func tryPreview(_ model: IslandModel, _ controller: IslandController) async throws {
+        model.shelf.removeAll()
+        model.shelf.add([.text("Some text"), .file(MockData.files[1]), .file(MockData.files[0])])
+        model.open(.shelf)
+        try await Task.sleep(for: .seconds(1.2))
+        model.shelf.hovered = model.shelf.files.first
+        type(.space, into: controller.window)
+        try await Task.sleep(for: .seconds(1.5))
+        guard let panel = QLPreviewPanel.shared() else { return }
+        print("preview visible=\(panel.isVisible) key=\(panel.isKeyWindow) shows=\(panel.currentPreviewItem?.previewItemURL?.lastPathComponent ?? "-") items=\(panel.dataSource?.numberOfPreviewItems(in: panel) ?? 0) island open=\(model.isOpen)")
+        model.shelf.hovered = nil
+        type(.down, into: controller.window)
+        try await Task.sleep(for: .seconds(0.6))
+        print("after arrow shows=\(panel.currentPreviewItem?.previewItemURL?.lastPathComponent ?? "-")")
+        type(.space, into: controller.window)
+        try await Task.sleep(for: .seconds(1))
+        print("after space visible=\(panel.isVisible) island open=\(model.isOpen) key=\(controller.window.isKeyWindow)")
+        model.shelf.hovered = model.shelf.files.last
+        type(.space, into: controller.window)
+        try await Task.sleep(for: .seconds(1))
+        print("again shows=\(panel.currentPreviewItem?.previewItemURL?.lastPathComponent ?? "-") visible=\(panel.isVisible)")
+        type(.escape, into: controller.window)
+        try await Task.sleep(for: .seconds(1))
+        print("after escape visible=\(panel.isVisible) island open=\(model.isOpen)")
+        type(.escape, into: controller.window)
+        try await Task.sleep(for: .seconds(0.5))
+        print("after second escape island open=\(model.isOpen)")
     }
 
     /// Opens the lyrics, waits for the next line, scrolls away by a click on another one, and goes back.

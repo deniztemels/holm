@@ -64,6 +64,10 @@ final class IslandController {
     private func connectPanel() {
         panel.onCancel = { [weak model] in model?.cancel() }
         panel.onType = { [weak model] in model?.type($0) ?? false }
+        ShelfPreview.shared.onClose = { [weak self] in
+            guard let self, model.wantsKeyboard, !DebugOptions.staysInactive else { return }
+            panel.makeKey()
+        }
         panel.onSwipe = { [weak model] in model?.turnPage($0) }
         panel.turnsPages = { [weak model] in model?.isOpen ?? true }
         panel.pagesFollow = { [weak model] in model?.showsPages == true && !IslandMotion.reduceMotion }

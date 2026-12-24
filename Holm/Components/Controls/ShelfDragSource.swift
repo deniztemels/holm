@@ -12,6 +12,7 @@ struct ShelfDragSource: NSViewRepresentable {
 
     func updateNSView(_ view: ShelfDragView, context: Context) {
         view.item = item
+        if let url = item.file { ShelfPreview.shared.note(view, for: url) }
         view.preview = preview
         view.onClick = onClick
     }
