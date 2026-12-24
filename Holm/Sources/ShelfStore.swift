@@ -11,8 +11,21 @@ final class ShelfStore {
     /// What the last drop did, shown for a moment in the drop area.
     private(set) var receipt: String?
 
-    /// The file under the pointer, which the space bar previews.
+    /// What was just done with a file, shown in the place of its folder for a moment.
+    private(set) var note: Note?
+
+    struct Note: Equatable {
+        var file: URL
+        var text: String
+        var isDone = false
+    }
+
+    /// The file under the pointer. The space bar previews it, and a right click is about it.
     @ObservationIgnored var hovered: URL?
+    @ObservationIgnored private let board: NSPasteboard
+    private let endOfNote = Schedule()
+
+    init(board: NSPasteboard = .general) { self.board = board }
 
     var files: [URL] { list.files }
     var items: [ShelfItem] { list.items }
@@ -56,7 +69,9 @@ final class ShelfStore {
     /// Only forgets the reference. The file stays where it is.
     func remove(_ item: ShelfItem) {
         list.remove(item)
-        if let url = item.file { previews[url] = nil }
+        guard let url = item.file else { return }
+        previews[url] = nil
+        if hovered == url { hovered = nil }
     }
 
     func removeAll() {
@@ -81,8 +96,24 @@ final class ShelfStore {
     func open(_ link: URL) { NSWorkspace.shared.open(link) }
 
     func copy(_ text: String) {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
+        board.clearContents()
+        board.setString(text, forType: .string)
+    }
+
+    /// The words in a picture.
+    func copyText(in url: URL) {
+        // Reading takes a blink. Only the first time macOS has to load what it needs for it.
+        tell(Note(file: url, text: "Reading…"), for: 30)
+        Task {
+            let text = await TextReader.text(in: url)
+            if let text { copy(text) }
+            tell(Note(file: url, text: text == nil ? "No text found" : "Text copied", isDone: text != nil), for: 2)
+        }
+    }
+
+    private func tell(_ note: Note, for duration: Double) {
+        self.note = note
+        endOfNote.once(after: duration) { [weak self] in self?.note = nil }
     }
 
     func showInFinder(_ url: URL) { NSWorkspace.shared.activateFileViewerSelecting([url]) }

@@ -77,15 +77,18 @@ private struct ShelfRow: View {
 
     var body: some View {
         let preview = item.file.flatMap { store.previews[$0] }
+        let note = item.file == nil || store.note?.file != item.file ? nil : store.note
         HStack(spacing: 10) {
             HStack(spacing: 10) {
                 ShelfPicture(item: item, preview: preview, size: 36)
                 TextPair(
-                    title: item.title, detail: isMissing ? "Moved or deleted" : item.detail, spacing: 0,
+                    title: item.title, detail: isMissing ? "Moved or deleted" : note?.text ?? item.detail, spacing: 0,
                     // The end of a file name says what kind of file it is.
                     titleTruncation: item.file == nil ? .tail : .middle
                 )
                 .lineLimit(1)
+                .contentTransition(.opacity)
+                .animation(IslandMotion.control, value: note)
                 Spacer(minLength: 0)
             }
             .opacity(isMissing ? 0.45 : 1)

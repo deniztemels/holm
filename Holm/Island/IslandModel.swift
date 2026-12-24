@@ -45,7 +45,7 @@ final class IslandModel {
     let timer: TimerStore
     let calendar: CalendarStore
     let reminders: ReminderStore
-    let shelf = ShelfStore()
+    let shelf: ShelfStore
     let clipboard: ClipboardStore
     let screenshots: ScreenshotStore
     let downloads: DownloadStore
@@ -88,7 +88,7 @@ final class IslandModel {
     private let endOfEntry = Schedule()
 
     init(
-        timer: TimerStore = TimerStore(), calendar: CalendarStore = CalendarStore(), reminders: ReminderStore = ReminderStore(), agents: AgentStore = AgentStore(),
+        timer: TimerStore = TimerStore(), calendar: CalendarStore = CalendarStore(), reminders: ReminderStore = ReminderStore(), shelf: ShelfStore = ShelfStore(), agents: AgentStore = AgentStore(),
         audio: AudioStore = AudioStore(), microphone: MicrophoneStore = MicrophoneStore(), brightness: BrightnessStore = BrightnessStore(), awake: AwakeStore = AwakeStore(), system: SystemStore = SystemStore(),
         music: MusicStore = MusicStore(), lyrics: LyricsStore = LyricsStore(), preferences: Preferences = Preferences(), shortcut: ShortcutStore = ShortcutStore(),
         clipboard: ClipboardStore = ClipboardStore(), screenshots: ScreenshotStore = ScreenshotStore(), downloads: DownloadStore = DownloadStore(),
@@ -97,6 +97,7 @@ final class IslandModel {
         self.timer = timer
         self.calendar = calendar
         self.reminders = reminders
+        self.shelf = shelf
         self.agents = agents
         self.audio = audio
         self.microphone = microphone

@@ -19,7 +19,7 @@ enum SnapshotRenderer {
         // `-live YES` reads the real volume, battery and load. Reading needs no permission.
         let isLive = UserDefaults.standard.bool(forKey: "live")
         let model = IslandModel(
-            timer: TimerStore(defaults: defaults), calendar: CalendarStore(isLive: false), reminders: ReminderStore(isLive: false), agents: AgentStore(folder: folder.appending(path: "agents")),
+            timer: TimerStore(defaults: defaults), calendar: CalendarStore(isLive: false), reminders: ReminderStore(isLive: false), shelf: ShelfStore(board: NSPasteboard(name: .init("com.deniztemel.Lately.snapshots.copies"))), agents: AgentStore(folder: folder.appending(path: "agents")),
             audio: AudioStore(isLive: isLive), microphone: MicrophoneStore(isLive: false), brightness: BrightnessStore(isLive: isLive), awake: AwakeStore(isLive: isLive), system: SystemStore(isLive: isLive),
             music: MusicStore(isLive: isLive), lyrics: LyricsStore(isLive: false), preferences: Preferences(defaults: defaults),
             shortcut: ShortcutStore(defaults: defaults, isLive: isLive), clipboard: ClipboardStore(pins: nil),
@@ -83,6 +83,7 @@ enum SnapshotRenderer {
             if UserDefaults.standard.bool(forKey: "touch") { try await tryGestures(model, controller, camera, folder) }
             if UserDefaults.standard.bool(forKey: "menu") { describe(IslandMenu(model: model).makeMenu()) }
             if UserDefaults.standard.string(forKey: "downloads") != nil { try await followDownloads(model, camera, folder) }
+            if UserDefaults.standard.bool(forKey: "text") { try await tryText(model, controller, camera, folder) }
             if UserDefaults.standard.bool(forKey: "entry") { try await tryEntry(model, controller, camera, folder) }
             if UserDefaults.standard.bool(forKey: "preview") { try await tryPreview(model, controller) }
             if UserDefaults.standard.string(forKey: "film") == "lyrics" { try await filmLyrics(model, camera, folder) }
@@ -352,6 +353,56 @@ enum SnapshotRenderer {
             print("downloads \(model.downloads.state) \(Double(step) / 2) \(now)")
             try write(try await capture(camera), "live-download-\(step)", folder)
         }
+    }
+
+    /// `-text YES` takes the words out of a screenshot with a real click, and looks at the menu of a file.
+    private static func tryText(_ model: IslandModel, _ controller: IslandController, _ camera: Camera, _ folder: URL) async throws {
+        let board = NSPasteboard(name: .init("com.deniztemel.Lately.snapshots.copies"))
+        func picture(_ name: String, _ text: String) throws -> URL {
+            let image = NSImage(size: CGSize(width: 700, height: 300), flipped: true) { area in
+                NSColor.white.setFill()
+                area.fill()
+                (text as NSString).draw(in: area.insetBy(dx: 40, dy: 40), withAttributes: [.font: NSFont.systemFont(ofSize: 28), .foregroundColor: NSColor.black])
+                return true
+            }
+            let url = folder.appending(path: name)
+            guard let picture = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { throw CocoaError(.featureUnsupported) }
+            try NSBitmapImageRep(cgImage: picture).representation(using: .png, properties: [:])?.write(to: url)
+            return url.standardizedFileURL
+        }
+        func click(x: Double, y: Double) {
+            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                NSEvent.mouseEvent(
+                    with: type, location: CGPoint(x: controller.window.frame.width / 2 + x, y: controller.window.frame.height - y), modifierFlags: [],
+                    timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: controller.window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+                ).map(controller.window.sendEvent)
+            }
+        }
+        let words = try picture("words.png", "Güneş ığdır'a doğru çöküyor.\nToplam 1.250,50 TL"), blank = try picture("blank.png", "")
+        model.shelf.removeAll()
+        model.close()
+        for (index, url) in [words, blank].enumerated() {
+            board.clearContents()
+            try await Task.sleep(for: .seconds(0.8))
+            model.screenshots.onNew?(url)
+            try await Task.sleep(for: .seconds(1))
+            try Self.write(try await capture(camera), "text-\(index)-before", folder)
+            click(x: model.layout.target.width / 2 - 28, y: model.layout.gap + model.layout.topInset + 30)
+            try await Task.sleep(for: .seconds(1.2))
+            try Self.write(try await capture(camera), "text-\(index)-after", folder)
+            print("text: \(model.phase) \(model.shelf.note?.text ?? "-") board=\(board.string(forType: .string) ?? "-")")
+            model.close()
+        }
+        model.open(.shelf)
+        try await Task.sleep(for: .seconds(1))
+        model.shelf.hovered = words
+        describe(IslandMenu(model: model).makeMenu())
+        model.shelf.copyText(in: words)
+        try await Task.sleep(for: .seconds(0.7))
+        try Self.write(try await capture(camera), "text-shelf", folder)
+        try await Task.sleep(for: .seconds(2))
+        print("text: note gone=\(model.shelf.note == nil)")
+        model.shelf.removeAll()
     }
 
     /// `-entry YES` types reminders and a timer with real keys, and leaves the line in every way there is.
