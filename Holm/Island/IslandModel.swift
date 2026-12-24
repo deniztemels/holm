@@ -468,6 +468,11 @@ final class IslandModel {
 
     /// Letters nobody else wanted. Only the clipboard has something to search.
     func type(_ text: String) -> Bool {
+        if ShelfPreview.shared.press(text) { return true }
+        if isOpen, screen == .shelf, text == " ", let file = shelf.hovered {
+            shelf.preview(file)
+            return true
+        }
         guard isOpen, screen == .clipboard else { return false }
         if text == "\r", !clipboard.query.isEmpty, let first = clipboard.found.first {
             clipboard.copy(first)
@@ -476,8 +481,9 @@ final class IslandModel {
         return clipboard.type(text)
     }
 
-    /// Escape first ends the search and only then closes the island.
+    /// Escape first closes a preview or ends a search, and only then closes the island.
     func cancel() {
+        if ShelfPreview.shared.close() { return }
         if isOpen, screen == .clipboard, clipboard.endSearch() { return }
         close()
     }

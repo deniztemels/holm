@@ -11,6 +11,9 @@ final class ShelfStore {
     /// What the last drop did, shown for a moment in the drop area.
     private(set) var receipt: String?
 
+    /// The file under the pointer, which the space bar previews.
+    @ObservationIgnored var hovered: URL?
+
     var files: [URL] { list.files }
     var items: [ShelfItem] { list.items }
     /// What can be sent to another device.
@@ -69,6 +72,10 @@ final class ShelfStore {
         let files = files
         let gone = await Task.detached { Set(files.filter { !FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) }) }.value
         if gone != missing { missing = gone }
+    }
+
+    func preview(_ file: URL) {
+        ShelfPreview.shared.toggle(file, among: files.filter { !missing.contains($0) })
     }
 
     func open(_ link: URL) { NSWorkspace.shared.open(link) }
