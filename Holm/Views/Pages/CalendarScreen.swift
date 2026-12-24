@@ -129,6 +129,8 @@ private struct DayPlan: View {
                 }
             }
             .scrollBounceBehavior(.basedOnSize)
+            // It would lie on the buttons. The fade tells that there is more.
+            .scrollIndicators(.never)
             // The last row comes out of the fade when it is scrolled to.
             .contentMargins(.bottom, isLong ? Self.fade : 0, for: .scrollContent)
             .frame(height: min(count, Self.visibleRows) * Self.rowHeight)
