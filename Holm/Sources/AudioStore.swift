@@ -46,7 +46,7 @@ final class AudioStore {
     func start() {
         guard isLive else { return }
         for selector in [kAudioHardwarePropertyDefaultOutputDevice, kAudioHardwarePropertyDevices] {
-            var address = Self.address(selector)
+            var address = AudioProperty.address(selector)
             AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, .main, deviceListener)
         }
         refresh()
@@ -56,7 +56,7 @@ final class AudioStore {
         guard let current, volume != nil else { return }
         volume = value
         guard isLive else { return }
-        Self.set(Float32(value), of: current, Self.volumeAddress)
+        AudioProperty.set(Float32(value), of: current, Self.volumeAddress)
         // Moving the slider up while muted should be heard, as with the volume keys.
         if value > 0 { unmute(current) }
     }
@@ -66,7 +66,7 @@ final class AudioStore {
         guard isLive, let current, volume != nil else { return false }
         guard key != .mute else { return toggleMute(current) }
         // `volume` is zero while muted, but the next step counts from the level behind it.
-        guard let level = Self.value(of: current, Self.volumeAddress, initial: Float32(0)) else { return false }
+        guard let level = AudioProperty.value(of: current, Self.volumeAddress, initial: Float32(0)) else { return false }
         let next = LevelKey.step(from: Double(level), up: key.goesUp, isFine: isFine)
         setVolume(next)
         unmute(current)
@@ -74,9 +74,9 @@ final class AudioStore {
     }
 
     private func toggleMute(_ device: AudioDeviceID) -> Bool {
-        guard Self.canSet(Self.muteAddress, of: device),
-              let old = Self.value(of: device, Self.muteAddress, initial: UInt32(0)),
-              Self.set(UInt32(old == 1 ? 0 : 1), of: device, Self.muteAddress) else { return false }
+        guard AudioProperty.canSet(Self.muteAddress, of: device),
+              let old = AudioProperty.value(of: device, Self.muteAddress, initial: UInt32(0)),
+              AudioProperty.set(UInt32(old == 1 ? 0 : 1), of: device, Self.muteAddress) else { return false }
         volume = Self.volume(of: device)
         return true
     }
@@ -87,7 +87,7 @@ final class AudioStore {
             return
         }
         if output.id != current { watch.choose(output.id) }
-        Self.set(output.id, of: AudioObjectID(kAudioObjectSystemObject), Self.address(kAudioHardwarePropertyDefaultOutputDevice))
+        AudioProperty.set(output.id, of: AudioObjectID(kAudioObjectSystemObject), AudioProperty.address(kAudioHardwarePropertyDefaultOutputDevice))
     }
 
     #if DEBUG
@@ -103,9 +103,9 @@ final class AudioStore {
 
     private func refresh() {
         let system = AudioObjectID(kAudioObjectSystemObject)
-        let found = Self.list(of: system, Self.address(kAudioHardwarePropertyDevices)).compactMap(Self.output)
+        let found = AudioProperty.list(of: system, AudioProperty.address(kAudioHardwarePropertyDevices)).compactMap(Self.output)
         if found != outputs { outputs = found }
-        let device = Self.value(of: system, Self.address(kAudioHardwarePropertyDefaultOutputDevice), initial: AudioDeviceID(0))
+        let device = AudioProperty.value(of: system, AudioProperty.address(kAudioHardwarePropertyDefaultOutputDevice), initial: AudioDeviceID(0))
         if device == current {
             readVolume()
         } else {
@@ -179,32 +179,24 @@ final class AudioStore {
     }
 
     private func unmute(_ device: AudioDeviceID) {
-        guard Self.value(of: device, Self.muteAddress, initial: UInt32(0)) == 1 else { return }
-        Self.set(UInt32(0), of: device, Self.muteAddress)
+        guard AudioProperty.value(of: device, Self.muteAddress, initial: UInt32(0)) == 1 else { return }
+        AudioProperty.set(UInt32(0), of: device, Self.muteAddress)
     }
 
     private static func volume(of device: AudioDeviceID) -> Double? {
-        guard canSet(volumeAddress, of: device), let level = value(of: device, volumeAddress, initial: Float32(0)) else { return nil }
-        return value(of: device, muteAddress, initial: UInt32(0)) == 1 ? 0 : Double(level)
+        guard AudioProperty.canSet(volumeAddress, of: device), let level = AudioProperty.value(of: device, volumeAddress, initial: Float32(0)) else { return nil }
+        return AudioProperty.value(of: device, muteAddress, initial: UInt32(0)) == 1 ? 0 : Double(level)
     }
 
     private static func output(for device: AudioDeviceID) -> AudioOutput? {
-        let streams: [AudioStreamID] = list(of: device, address(kAudioDevicePropertyStreams, scope: kAudioObjectPropertyScopeOutput))
-        guard !streams.isEmpty, value(of: device, address(kAudioDevicePropertyIsHidden), initial: UInt32(0)) != 1 else { return nil }
-        guard let title = text(of: device, kAudioObjectPropertyName) else { return nil }
-        let transport = value(of: device, address(kAudioDevicePropertyTransportType), initial: UInt32(0))
+        let streams: [AudioStreamID] = AudioProperty.list(of: device, AudioProperty.address(kAudioDevicePropertyStreams, scope: kAudioObjectPropertyScopeOutput))
+        guard !streams.isEmpty, AudioProperty.value(of: device, AudioProperty.address(kAudioDevicePropertyIsHidden), initial: UInt32(0)) != 1 else { return nil }
+        guard let title = AudioProperty.text(of: device, kAudioObjectPropertyName) else { return nil }
+        let transport = AudioProperty.value(of: device, AudioProperty.address(kAudioDevicePropertyTransportType), initial: UInt32(0))
         return AudioOutput(
             id: device, name: title, symbol: symbol(for: transport, name: title), isBuiltIn: transport == kAudioDeviceTransportTypeBuiltIn,
-            address: text(of: device, kAudioDevicePropertyDeviceUID).flatMap(HeadphoneBattery.address)
+            address: AudioProperty.text(of: device, kAudioDevicePropertyDeviceUID).flatMap(HeadphoneBattery.address)
         )
-    }
-
-    private static func text(of device: AudioDeviceID, _ selector: AudioObjectPropertySelector) -> String? {
-        var address = address(selector)
-        var text: Unmanaged<CFString>?
-        var size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
-        guard AudioObjectGetPropertyData(device, &address, 0, nil, &size, &text) == noErr else { return nil }
-        return text?.takeRetainedValue() as String?
     }
 
     private static func symbol(for transport: UInt32?, name: String) -> String {
@@ -225,44 +217,6 @@ final class AudioStore {
 
     // MARK: Properties
 
-    private static let volumeAddress = address(kAudioHardwareServiceDeviceProperty_VirtualMainVolume, scope: kAudioObjectPropertyScopeOutput)
-    private static let muteAddress = address(kAudioDevicePropertyMute, scope: kAudioObjectPropertyScopeOutput)
-
-    private static func address(
-        _ selector: AudioObjectPropertySelector, scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal
-    ) -> AudioObjectPropertyAddress {
-        AudioObjectPropertyAddress(mSelector: selector, mScope: scope, mElement: kAudioObjectPropertyElementMain)
-    }
-
-    private static func value<Value: BitwiseCopyable>(
-        of object: AudioObjectID, _ address: AudioObjectPropertyAddress, initial: Value
-    ) -> Value? {
-        var address = address
-        var value = initial
-        var size = UInt32(MemoryLayout<Value>.size)
-        return AudioObjectGetPropertyData(object, &address, 0, nil, &size, &value) == noErr ? value : nil
-    }
-
-    private static func canSet(_ address: AudioObjectPropertyAddress, of object: AudioObjectID) -> Bool {
-        var address = address
-        var isSettable = DarwinBoolean(false)
-        return AudioObjectHasProperty(object, &address)
-            && AudioObjectIsPropertySettable(object, &address, &isSettable) == noErr && isSettable.boolValue
-    }
-
-    @discardableResult
-    private static func set<Value: BitwiseCopyable>(_ value: Value, of object: AudioObjectID, _ address: AudioObjectPropertyAddress) -> Bool {
-        var address = address
-        var value = value
-        return AudioObjectSetPropertyData(object, &address, 0, nil, UInt32(MemoryLayout<Value>.size), &value) == noErr
-    }
-
-    private static func list(of object: AudioObjectID, _ address: AudioObjectPropertyAddress) -> [AudioObjectID] {
-        var address = address
-        var size = UInt32(0)
-        guard AudioObjectGetPropertyDataSize(object, &address, 0, nil, &size) == noErr, size > 0 else { return [] }
-        var items = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
-        guard AudioObjectGetPropertyData(object, &address, 0, nil, &size, &items) == noErr else { return [] }
-        return Array(items.prefix(Int(size) / MemoryLayout<AudioObjectID>.size))
-    }
+    private static let volumeAddress = AudioProperty.address(kAudioHardwareServiceDeviceProperty_VirtualMainVolume, scope: kAudioObjectPropertyScopeOutput)
+    private static let muteAddress = AudioProperty.address(kAudioDevicePropertyMute, scope: kAudioObjectPropertyScopeOutput)
 }

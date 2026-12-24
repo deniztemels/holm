@@ -12,6 +12,8 @@ extension Color {
     static let islandShelf = Color(red: 0.4, green: 0.74, blue: 1)
     static let islandClipboard = Color(red: 0.42, green: 0.86, blue: 0.86)
     static let islandSound = Color.white
+    /// The orange that macOS and iPhones use for it.
+    static let islandMicrophone = Color(red: 1, green: 0.58, blue: 0.1)
     static let islandWarning = Color(red: 1, green: 0.85, blue: 0.3)
 
     /// Green like on an iPhone, and red once it has to be charged.

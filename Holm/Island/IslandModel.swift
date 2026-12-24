@@ -44,6 +44,7 @@ final class IslandModel {
     let clipboard: ClipboardStore
     let screenshots: ScreenshotStore
     let audio: AudioStore
+    let microphone: MicrophoneStore
     let brightness: BrightnessStore
     let awake: AwakeStore
     let system: SystemStore
@@ -76,7 +77,7 @@ final class IslandModel {
 
     init(
         timer: TimerStore = TimerStore(), calendar: CalendarStore = CalendarStore(), reminders: ReminderStore = ReminderStore(), agents: AgentStore = AgentStore(),
-        audio: AudioStore = AudioStore(), brightness: BrightnessStore = BrightnessStore(), awake: AwakeStore = AwakeStore(), system: SystemStore = SystemStore(),
+        audio: AudioStore = AudioStore(), microphone: MicrophoneStore = MicrophoneStore(), brightness: BrightnessStore = BrightnessStore(), awake: AwakeStore = AwakeStore(), system: SystemStore = SystemStore(),
         music: MusicStore = MusicStore(), lyrics: LyricsStore = LyricsStore(), preferences: Preferences = Preferences(), shortcut: ShortcutStore = ShortcutStore(),
         clipboard: ClipboardStore = ClipboardStore(), screenshots: ScreenshotStore = ScreenshotStore()
     ) {
@@ -85,6 +86,7 @@ final class IslandModel {
         self.reminders = reminders
         self.agents = agents
         self.audio = audio
+        self.microphone = microphone
         self.brightness = brightness
         self.awake = awake
         self.system = system
@@ -112,6 +114,7 @@ final class IslandModel {
         timer.onChange = { [weak self] in self?.publish($0, from: "timer") }
         calendar.onChange = { [weak self] in self?.publish($0, from: "calendar") }
         reminders.onChange = { [weak self] in self?.publish($0, from: "reminders") }
+        microphone.onChange = { [weak self] in self?.publish($0, from: "microphone") }
         awake.onChange = { [weak self] in self?.publish($0, from: "awake") }
         agents.onChange = { [weak self] in self?.publish($0, from: "agents") }
         system.onChange = { [weak self] in self?.publish($0, from: "system") }
@@ -137,6 +140,7 @@ final class IslandModel {
         agents.start()
         system.start()
         audio.start()
+        microphone.start()
         brightness.start()
         music.start()
         if preferences.keepsClipboard { clipboard.resume() }
@@ -215,6 +219,8 @@ final class IslandModel {
         case .startBreak, .startFocus: timer.startNextPhase()
         case .togglePlayback: music.send(.toggle)
         case .letSleep: awake.stop()
+        case .muteMicrophone: microphone.mute()
+        case .unmuteMicrophone: microphone.unmute()
         }
     }
 

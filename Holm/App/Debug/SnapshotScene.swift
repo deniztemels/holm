@@ -200,6 +200,11 @@ struct SnapshotScene {
         SnapshotScene(
             name: "battery-peek", activities: BatteryState(level: 0.08, isPluggedIn: false).activities, state: .peek
         ),
+        SnapshotScene(name: "microphone", activities: MicrophoneUse.activities(for: ["Zoom"], isMuted: false)),
+        SnapshotScene(name: "microphone-peek", activities: MicrophoneUse.activities(for: ["Zoom"], isMuted: false), state: .peek),
+        SnapshotScene(name: "microphone-muted", activities: MicrophoneUse.activities(for: ["Google Chrome"], isMuted: true), state: .peek),
+        SnapshotScene(name: "microphone-timer", activities: [MockData.timer] + MicrophoneUse.activities(for: ["Zoom"], isMuted: false)),
+        SnapshotScene(name: "microphone-music", setUp: MockData.play, activities: MicrophoneUse.activities(for: ["Zoom"], isMuted: false)),
         SnapshotScene(name: "awake", activities: [AwakeSpan.twoHours.activity(from: .now)]),
         SnapshotScene(name: "awake-peek", activities: [AwakeSpan.twoHours.activity(from: .now)], state: .peek),
         SnapshotScene(name: "awake-timer", activities: [MockData.timer, AwakeSpan.twoHours.activity(from: .now)]),
