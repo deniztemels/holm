@@ -15,6 +15,7 @@ final class MusicStore {
                 return
             }
             if oldValue?.isSameTrack(as: state) != true {
+                checkNextSong(against: state, after: oldValue)
                 // The next song may be liked or not, and another player has modes of its own.
                 modes = oldValue?.app == state.app ? PlayerModes(isShuffling: modes.isShuffling, repeats: modes.repeats) : PlayerModes()
                 readModes()
@@ -45,12 +46,16 @@ final class MusicStore {
     private(set) var progress: TrackProgress?
     /// Shuffle, repeat and the heart, as far as the player tells.
     private(set) var modes = PlayerModes()
+    /// The title of the next song, if it is certain.
+    private(set) var nextSong: String?
     /// The user turned the Automation permission down, so the buttons cannot work.
     private(set) var isBlocked = false
     @ObservationIgnored var onChange: (([Activity]) -> Void)?
     @ObservationIgnored private var artworkTask: Task<Void, Never>?
     @ObservationIgnored private var isSending = false
     @ObservationIgnored private var isGoingBack = false
+    /// Something else came than the playlist said, such as a song from the queue, which Music does not tell about.
+    @ObservationIgnored private var hasSurprised = false
     @ObservationIgnored private let isLive: Bool
     @ObservationIgnored private let system = SystemPlayer()
     @ObservationIgnored private var sources = PlayerSources()
@@ -185,12 +190,22 @@ final class MusicStore {
         send(.favorite(!isOn))
     }
 
+    /// A song that ended by itself has to be followed by the one that was announced. Otherwise there are no more announcements.
+    private func checkNextSong(against new: PlayerState, after old: PlayerState?) {
+        if let nextSong, let old, old.app == new.app, !isGoingBack, let progress, progress.duration - progress.position(at: .now) < 3, new.title != nextSong {
+            hasSurprised = true
+        }
+        nextSong = nil
+    }
+
     /// Players do not say when these change, so they are asked with every song, every look and after every command.
     func readModes() {
         guard isLive, let state, let player = state.player else { return }
         Task {
             guard let found = await PlayerRemote.modes(of: player), let current = self.state, current.isSameTrack(as: state), !isSending else { return }
             if found != modes { modes = found }
+            let next = found.keepsOrder && !hasSurprised ? await PlayerRemote.nextSong(of: player) : nil
+            if self.state?.isSameTrack(as: state) == true, next != nextSong { nextSong = next }
         }
     }
 
@@ -240,8 +255,9 @@ final class MusicStore {
     }
 
     #if DEBUG
-    func show(_ state: PlayerState?, image: NSImage? = nil, isBlocked: Bool = false, modes: PlayerModes = PlayerModes()) {
+    func show(_ state: PlayerState?, image: NSImage? = nil, isBlocked: Bool = false, modes: PlayerModes = PlayerModes(), nextSong: String? = nil) {
         self.state = state
+        self.nextSong = nextSong
         self.modes = modes
         self.isBlocked = isBlocked
         cover = state.map { Cover(track: $0.title, image: image) }

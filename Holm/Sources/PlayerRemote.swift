@@ -84,6 +84,16 @@ nonisolated enum PlayerRemote {
         }
     }
 
+    /// The song after this one in its playlist. Never asks for permission.
+    /// Only Music tells, and only while it plays a playlist it knows. Spotify keeps its queue to itself.
+    @concurrent static func nextSong(of player: MusicPlayer) async -> String? {
+        guard player == .music, currentPermission(for: player) == .allowed,
+              let index = try? get(property("pidx", of: property("pTrk", of: .null())), from: player)?.int32Value, index > 0 else { return nil }
+        let next = specifier(want: "cTrk", form: "indx", select: NSAppleEventDescriptor(int32: index + 1), of: property("pPla", of: .null()))
+        guard let title = try? get(property("pnam", of: next), from: player)?.stringValue, !title.isEmpty else { return nil }
+        return title
+    }
+
     private static let repeatCodes: [PlayerModes.Repeat: String] = [.off: "kRpO", .one: "kRp1", .all: "kAll"]
 
     /// What a command sets, and to what. Nothing for the commands that only do something.

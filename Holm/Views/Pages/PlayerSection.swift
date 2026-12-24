@@ -32,10 +32,12 @@ struct PlayerSection: View {
                     VStack(alignment: .leading, spacing: 2) {
                         ScrollingText(text: state.title)
                             .font(.islandHeadline)
-                        ArtistLine(
-                            artist: state.artist.isEmpty ? music.playerName : state.artist, lyrics: lyrics,
-                            progress: music.progress
-                        ) { model.open(.lyrics) }
+                        NextSongLine(title: music.nextSong, progress: music.progress) {
+                            ArtistLine(
+                                artist: state.artist.isEmpty ? music.playerName : state.artist, lyrics: lyrics,
+                                progress: music.progress
+                            ) { model.open(.lyrics) }
+                        }
                     }
                     .lineLimit(1)
                     .id(state.title + state.artist)
@@ -96,6 +98,37 @@ struct PlayerSection: View {
             .animation(IslandMotion.contentIn, value: state.title + state.artist)
             .animation(IslandMotion.contentIn, value: lyrics == nil)
             .animation(IslandMotion.contentIn, value: music.modes.isFavorite)
+        }
+    }
+}
+
+/// Says in the last seconds what comes next, in the place of the artist.
+private struct NextSongLine<Content: View>: View {
+    private static var notice: Double { 10 }
+
+    var title: String?
+    var progress: TrackProgress?
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        if let title, let progress, let moment = progress.date(at: progress.duration - Self.notice) {
+            TimelineView(MomentSchedule(moments: [moment])) { _ in
+                let isEnding = progress.position(at: .now) >= progress.duration - Self.notice - 0.1
+                ZStack(alignment: .leading) {
+                    if isEnding {
+                        ScrollingText(text: "Next: \(title)")
+                            .font(.system(size: 16, weight: .medium))
+                            .foregroundStyle(Color.islandSecondary)
+                            .transition(.blurReplace)
+                    } else {
+                        content
+                            .transition(.blurReplace)
+                    }
+                }
+                .animation(IslandMotion.contentIn, value: isEnding)
+            }
+        } else {
+            content
         }
     }
 }
