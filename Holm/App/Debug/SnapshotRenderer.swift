@@ -22,7 +22,8 @@ enum SnapshotRenderer {
             timer: TimerStore(defaults: defaults), calendar: CalendarStore(isLive: false), reminders: ReminderStore(isLive: false), agents: AgentStore(folder: folder.appending(path: "agents")),
             audio: AudioStore(isLive: isLive), microphone: MicrophoneStore(isLive: false), brightness: BrightnessStore(isLive: isLive), awake: AwakeStore(isLive: isLive), system: SystemStore(isLive: isLive),
             music: MusicStore(isLive: isLive), lyrics: LyricsStore(isLive: false), preferences: Preferences(defaults: defaults),
-            shortcut: ShortcutStore(defaults: defaults, isLive: isLive), clipboard: ClipboardStore(pins: nil)
+            shortcut: ShortcutStore(defaults: defaults, isLive: isLive), clipboard: ClipboardStore(pins: nil),
+            downloads: DownloadStore(folder: UserDefaults.standard.string(forKey: "downloads").map { URL(filePath: $0) } ?? folder)
         )
         let controller = IslandController(model: model)
         controller.closesOnOutsideClick = false
@@ -80,6 +81,7 @@ enum SnapshotRenderer {
             if UserDefaults.standard.bool(forKey: "settings") { try await photographSettings(model, folder) }
             if UserDefaults.standard.bool(forKey: "touch") { try await tryGestures(model, controller, camera, folder) }
             if UserDefaults.standard.bool(forKey: "menu") { describe(IslandMenu(model: model).makeMenu()) }
+            if UserDefaults.standard.string(forKey: "downloads") != nil { try await followDownloads(model, camera, folder) }
             if UserDefaults.standard.bool(forKey: "preview") { try await tryPreview(model, controller) }
             if UserDefaults.standard.string(forKey: "film") == "lyrics" { try await filmLyrics(model, camera, folder) }
             if UserDefaults.standard.bool(forKey: "film") {
@@ -327,6 +329,21 @@ enum SnapshotRenderer {
         for item in menu.items {
             print(indent + (item.isSeparatorItem ? "---" : "\(item.state == .on ? "✓ " : "")\(item.title)"))
             item.submenu.map { describe($0, indent: indent + "    ") }
+        }
+    }
+
+    /// `-downloads <folder>` takes a picture whenever the island changes, while a browser puts something there.
+    private static func followDownloads(_ model: IslandModel, _ camera: Camera, _ folder: URL) async throws {
+        model.close()
+        model.showDownloads(true)
+        var last: [String] = []
+        for step in 0..<50 {
+            try await Task.sleep(for: .seconds(0.5))
+            let now = [model.activities.first?.badge ?? "-", model.phase == .announcement ? model.announced?.title ?? "" : ""]
+            guard now != last else { continue }
+            last = now
+            print("downloads \(model.downloads.state) \(Double(step) / 2) \(now)")
+            try write(try await capture(camera), "live-download-\(step)", folder)
         }
     }
 

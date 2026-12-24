@@ -340,3 +340,13 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - Under the battery in Controls and on the Now page: until it is empty, or until it is full while it charges. The green number already says which one.
 - It is the estimate of macOS. While macOS still counts, or while the Mac is plugged in without charging, the line is not there and the page is as low as before.
 - Seen with the real battery while charging, where it matched `pmset`. Not seen: a real battery that empties.
+
+## Downloads
+
+- Off until Downloads is turned on in the settings, because macOS then asks for the folder.
+- The names in the folder say when a file is complete: every browser writes into a file with another name first. Chrome, Firefox and Safari each do it in their own way, and Safari may unpack the file. When it is not clear which file it became, nothing is said.
+- The percentage comes from the progress that browsers publish for the Finder. In a progress from another process only the `userInfo` dictionary is filled, the properties for the same things stay empty. Without a published progress or a known size, only the end is announced.
+- Downloads of less than three seconds say nothing. Several at once are one line.
+- The notice at the end can be dragged like a screenshot, a click shows the file in the Finder, and its button puts it on the shelf.
+- Chrome names a file it does not trust only at the end. Until then it is just "Download".
+- Tried with a real Chrome with a profile of its own, a slow server on this Mac and a folder for tests: percentage, end, unknown size. Firefox and Safari are only covered by tests with their names. Not seen: the question of macOS for the real folder.

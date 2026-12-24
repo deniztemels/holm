@@ -24,19 +24,12 @@ final class ScreenshotStore {
         stop()
         self.folder = folder
         startTask = Task {
-            // Opening waits for the answer to that question.
-            let path = folder.path(percentEncoded: false)
-            let (descriptor, names) = await Task.detached { () -> (Int32, [String]?) in
-                (open(path, O_EVTONLY), try? FileManager.default.contentsOfDirectory(atPath: path))
-            }.value
-            guard !Task.isCancelled else {
-                if descriptor >= 0 { close(descriptor) }
+            guard let (descriptor, names) = await FolderMonitor.open(folder) else {
+                if !Task.isCancelled { state = .blocked }
                 return
             }
-            // A folder that cannot be read must not look empty. All of its files would be new once it opens.
-            guard descriptor >= 0, let names else {
-                if descriptor >= 0 { close(descriptor) }
-                state = .blocked
+            guard !Task.isCancelled else {
+                close(descriptor)
                 return
             }
             watch = FolderWatch(names: names)

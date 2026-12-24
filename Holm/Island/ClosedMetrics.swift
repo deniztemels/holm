@@ -27,7 +27,7 @@ enum ClosedMetrics {
     /// With two activities each side carries one symbol and nothing else.
     static func side(for activity: Activity, hasSecond: Bool) -> Double {
         guard !hasSecond, activity.kind != .music, activity.deadline != nil || activity.badge.map(isNumber) == true else { return NotchGeometry.sideWidth }
-        let text = activity.deadline == nil ? activity.badge ?? "" : "00m"
+        let text = activity.deadline == nil ? steady(activity) : "00m"
         return (width(of: text) + NotchGeometry.sideWidth - symbol).clamped(to: NotchGeometry.sideWidth...52)
     }
 
@@ -36,10 +36,13 @@ enum ClosedMetrics {
             // Ticking digits must not move the edge.
             activity.kind.isCountdown ? "00:00" : "00m"
         } else {
-            activity.badge ?? ""
+            steady(activity)
         }
         return width(of: text)
     }
+
+    /// A percentage that counts up must not move the edge either.
+    private static func steady(_ activity: Activity) -> String { activity.kind == .downloading ? "00%" : activity.badge ?? "" }
 
     private static func width(of text: String) -> Double {
         if let width = measured[text] { return width }

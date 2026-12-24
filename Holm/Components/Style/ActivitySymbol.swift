@@ -32,6 +32,7 @@ extension Activity.Kind {
         case .powerConnected: "bolt.fill"
         case .outputConnected: "headphones"
         case .screenshotTaken: "photo"
+        case .downloading, .downloadFinished: "arrow.down.circle.fill"
         }
     }
 
@@ -47,7 +48,7 @@ extension Activity.Kind {
         case .music: .primary
         case .powerConnected: .islandBreak
         case .outputConnected: .islandSound
-        case .screenshotTaken: .islandShelf
+        case .screenshotTaken, .downloading, .downloadFinished: .islandShelf
         }
     }
 

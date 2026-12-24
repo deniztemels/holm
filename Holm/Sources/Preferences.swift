@@ -66,6 +66,10 @@ final class Preferences {
     var collectsScreenshots: Bool {
         didSet { defaults.set(collectsScreenshots, forKey: Key.collectsScreenshots) }
     }
+    /// Progress and end of downloads. macOS asks for the folder, so somebody has to want it.
+    var showsDownloads: Bool {
+        didSet { defaults.set(showsDownloads, forKey: Key.showsDownloads) }
+    }
     /// A soft sound when a timer or a phase is over.
     var playsSound: Bool {
         didSet { defaults.set(playsSound, forKey: Key.playsSound) }
@@ -92,6 +96,7 @@ final class Preferences {
         static let showsLyrics = "showsLyrics"
         static let keepsClipboard = "keepsClipboard"
         static let collectsScreenshots = "collectsScreenshots"
+        static let showsDownloads = "showsDownloads"
         static let hidesSystemLevels = "hidesSystemVolume"
         static let home = "nowPage"
         static let hasSeenWelcome = "hasSeenWelcome"
@@ -112,6 +117,7 @@ final class Preferences {
         showsLyrics = defaults.bool(forKey: Key.showsLyrics)
         keepsClipboard = defaults.bool(forKey: Key.keepsClipboard)
         collectsScreenshots = defaults.bool(forKey: Key.collectsScreenshots)
+        showsDownloads = defaults.bool(forKey: Key.showsDownloads)
         hasSeenWelcome = defaults.bool(forKey: Key.hasSeenWelcome)
     }
 

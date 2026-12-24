@@ -25,14 +25,15 @@ struct SettingsView: View {
             }
             Section {
                 ForEach(ActivityGroup.allCases, id: \.self) { group in
-                    Toggle(isOn: Binding { model.preferences.shows(group) } set: { model.preferences.setShows($0, group) }) {
-                        Label(group.title, systemImage: group.symbol)
-                    }
+                    Toggle(isOn: isShown(group)) { Label(group.title, systemImage: group.symbol) }
+                }
+                if model.downloads.state == .blocked {
+                    SettingsNote(text: "Allow the Downloads folder under Files and Folders, then turn Downloads off and on.", isWarning: true)
                 }
             } header: {
                 Text("Show in the island")
             } footer: {
-                Text("Claude Code needs the hook from the Integrations folder.")
+                Text("Claude Code needs the hook from the Integrations folder. For downloads, macOS asks for the folder once.")
                     .foregroundStyle(.secondary)
             }
             PlacementSection(preferences: model.preferences)
@@ -48,6 +49,12 @@ struct SettingsView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             loginItem.refresh()
         }
+    }
+
+    /// The others only stay quiet, but downloads are not even looked at before somebody wants them.
+    private func isShown(_ group: ActivityGroup) -> Binding<Bool> {
+        guard group != .downloads else { return Binding { model.preferences.showsDownloads } set: { model.showDownloads($0) } }
+        return Binding { model.preferences.shows(group) } set: { model.preferences.setShows($0, group) }
     }
 }
 
@@ -92,6 +99,7 @@ private extension ActivityGroup {
         case .microphone: "Microphone in use"
         case .music: "Music"
         case .devices: "Charger, headphones and screenshots"
+        case .downloads: "Downloads"
         }
     }
 
@@ -104,6 +112,7 @@ private extension ActivityGroup {
         case .microphone: "mic"
         case .music: "music.note"
         case .devices: "bolt.fill"
+        case .downloads: "arrow.down.circle"
         }
     }
 }
