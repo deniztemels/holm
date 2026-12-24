@@ -29,6 +29,8 @@ final class AudioStore {
     /// Something else moved the volume, such as the keys.
     @ObservationIgnored var onVolumeChange: (() -> Void)?
     @ObservationIgnored private var watch = OutputWatch()
+    /// While the music gets quieter by itself.
+    @ObservationIgnored private var fade: (device: AudioDeviceID, start: Double, level: Double)?
     @ObservationIgnored private let isLive: Bool
     @ObservationIgnored private var watchedDevice: AudioDeviceID?
     @ObservationIgnored private lazy var deviceListener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
@@ -54,11 +56,41 @@ final class AudioStore {
 
     func setVolume(_ value: Double) {
         guard let current, volume != nil else { return }
+        // Somebody is awake and decides.
+        fade = nil
         volume = value
         guard isLive else { return }
         AudioProperty.set(Float32(value), of: current, Self.volumeAddress)
         // Moving the slider up while muted should be heard, as with the volume keys.
         if value > 0 { unmute(current) }
+    }
+
+    // MARK: Getting quieter
+
+    /// Returns false for an output without a volume, or a silent one.
+    func beginFade() -> Bool {
+        guard let current, let volume, volume > 0 else { return false }
+        fade = (current, volume, volume)
+        return true
+    }
+
+    /// A part of the volume from the beginning. Returns false once somebody else moved it.
+    func fade(to part: Double) -> Bool {
+        guard var fade, fade.device == current else { return false }
+        fade.level = fade.start * part
+        self.fade = fade
+        volume = fade.level
+        if isLive { AudioProperty.set(Float32(fade.level), of: fade.device, Self.volumeAddress) }
+        return true
+    }
+
+    /// The volume is as it was before. Without a fade nothing happens.
+    func endFade(restores: Bool = true) {
+        guard let fade else { return }
+        self.fade = nil
+        guard restores else { return }
+        if fade.device == current { volume = fade.start }
+        if isLive { AudioProperty.set(Float32(fade.start), of: fade.device, Self.volumeAddress) }
     }
 
     /// Does what macOS would have done. Returns false for an output that leaves its volume to something else.
@@ -109,6 +141,8 @@ final class AudioStore {
         if device == current {
             readVolume()
         } else {
+            // The old one gets its volume back.
+            endFade()
             // Another output has another volume, and that is no change.
             current = device
             watchVolume()
@@ -158,6 +192,11 @@ final class AudioStore {
     private func readVolume() {
         let old = volume
         volume = current.flatMap(Self.volume)
+        if let fade {
+            // Headphones only know a few steps, so a small difference is their own.
+            guard let volume, abs(volume - fade.level) > 0.07 else { return }
+            self.fade = nil
+        }
         // A value the hardware rounded is no change either.
         if let old, let volume, abs(volume - old) > 0.008 { onVolumeChange?() }
     }

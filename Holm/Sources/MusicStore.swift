@@ -43,7 +43,9 @@ final class MusicStore {
     /// The main color of the cover, bright enough for a black island.
     private(set) var tint: NSColor?
     /// Unknown until the player has said it.
-    private(set) var progress: TrackProgress?
+    private(set) var progress: TrackProgress? {
+        didSet { if progress != oldValue { onProgress?() } }
+    }
     /// Shuffle, repeat and the heart, as far as the player tells.
     private(set) var modes = PlayerModes()
     /// The title of the next song, if it is certain.
@@ -51,6 +53,8 @@ final class MusicStore {
     /// The user turned the Automation permission down, so the buttons cannot work.
     private(set) var isBlocked = false
     @ObservationIgnored var onChange: (([Activity]) -> Void)?
+    /// Another song, another position, or it rests.
+    @ObservationIgnored var onProgress: (() -> Void)?
     @ObservationIgnored private var artworkTask: Task<Void, Never>?
     @ObservationIgnored private var isSending = false
     @ObservationIgnored private var isGoingBack = false
@@ -144,6 +148,20 @@ final class MusicStore {
         }
     }
 
+    /// By itself, so it must never open a dialog. Without the permission macOS passes the command on.
+    func pause() async {
+        guard let state, state.isPlaying else { return }
+        guard isLive else {
+            var paused = state
+            paused.isPlaying = false
+            self.state = paused
+            return
+        }
+        if let player = state.player, await PlayerRemote.permission(for: player) == .allowed,
+           await PlayerRemote.send(.pause, to: player) == nil { return }
+        system.send(.pause, to: state.app)
+    }
+
     var canSkip: Bool { state.map { $0.isPlaying && $0.canSkip } ?? false }
 
     /// From a swipe, which must never open a dialog. Without the permission macOS passes the command on.
@@ -211,12 +229,13 @@ final class MusicStore {
 
     /// Someone may have moved the position in the player itself, which not every player announces.
     func readPosition() {
-        guard isLive, let state, let player = state.player else { return }
-        Task {
-            guard let position = await PlayerRemote.position(of: player), let duration = state.duration,
-                  let current = self.state, current.isSameTrack(as: state) else { return }
-            progress = TrackProgress(position: position, duration: duration, isPlaying: current.isPlaying, at: .now)
-        }
+        Task { await refreshPosition() }
+    }
+
+    func refreshPosition() async {
+        guard isLive, let state, let player = state.player, let position = await PlayerRemote.position(of: player), let duration = state.duration,
+              let current = self.state, current.isSameTrack(as: state) else { return }
+        progress = TrackProgress(position: position, duration: duration, isPlaying: current.isPlaying, at: .now)
     }
 
     private static func icon(of app: String) -> NSImage? {

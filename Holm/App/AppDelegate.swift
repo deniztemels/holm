@@ -21,5 +21,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.welcome()
     }
 
+    /// The volume must not stay down if Holm quits while the music gets quieter.
+    func applicationWillTerminate(_ notification: Notification) {
+        if island != nil { model.sleepTimer.stop() }
+    }
+
     func openSettings() { model.openSettings() }
 }

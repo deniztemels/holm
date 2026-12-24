@@ -4,7 +4,7 @@
 ObjC.import('Foundation')
 ObjC.bindFunction('poll', ['int', ['void *', 'unsigned int', 'int']])
 
-const commands = { toggle: 2, next: 4, previous: 5 }
+const commands = { pause: 1, toggle: 2, next: 4, previous: 5 }
 const seekCommand = 24
 // Milliseconds between two looks. Each one costs power, so it only looks often for a moment after a line came in.
 const calm = 1000

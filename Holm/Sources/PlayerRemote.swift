@@ -5,7 +5,7 @@ import IslandCore
 /// that a player which just quit is never started again.
 nonisolated enum PlayerRemote {
     enum Command: Equatable {
-        case toggle, next, previous
+        case toggle, pause, next, previous
         /// In seconds from the start of the track.
         case seek(Double)
         case shuffle(Bool)
@@ -29,6 +29,7 @@ nonisolated enum PlayerRemote {
         do {
             let event = switch command {
             case .toggle: try event(suite, "PlPs", for: player)
+            case .pause: try event(suite, "Paus", for: player)
             case .next: try event(suite, "Next", for: player)
             case .previous: try event(suite, "Prev", for: player)
             case .seek, .shuffle, .repeats, .favorite: try event("core", "setd", for: player)
@@ -99,7 +100,7 @@ nonisolated enum PlayerRemote {
     /// What a command sets, and to what. Nothing for the commands that only do something.
     private static func change(for command: Command, of player: MusicPlayer) -> (NSAppleEventDescriptor, NSAppleEventDescriptor)? {
         switch command {
-        case .toggle, .next, .previous: nil
+        case .toggle, .pause, .next, .previous: nil
         case .seek(let position): (property("pPos", of: .null()), NSAppleEventDescriptor(double: position))
         case .shuffle(let isOn): (property(player == .spotify ? "pShu" : "pShE", of: .null()), NSAppleEventDescriptor(boolean: isOn))
         case .repeats(let mode) where player == .spotify: (property("pRep", of: .null()), NSAppleEventDescriptor(boolean: mode != .off))

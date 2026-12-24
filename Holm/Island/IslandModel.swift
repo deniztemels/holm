@@ -61,6 +61,7 @@ final class IslandModel {
     let shortcut: ShortcutStore
     let levelKeys = LevelKeys()
     let quickEntry = QuickEntryStore()
+    let sleepTimer: SleepTimerStore
     private let agents: AgentStore
     private let locks: LockStore
     private let connection: ConnectionStore
@@ -106,6 +107,7 @@ final class IslandModel {
         self.system = system
         self.music = music
         self.lyrics = lyrics
+        sleepTimer = SleepTimerStore(music: music, audio: audio)
         self.preferences = preferences
         self.shortcut = shortcut
         self.clipboard = clipboard
@@ -142,6 +144,7 @@ final class IslandModel {
         audio.onVolumeChange = { [weak self] in self?.levelDidChange(.volume) }
         brightness.onChange = { [weak self] in self?.levelDidChange(.brightness) }
         music.onChange = { [weak self] in self?.publish($0, from: "music") }
+        music.onProgress = { [weak self] in self?.sleepTimer.follow() }
         music.onNewCover = { [weak self] color in
             // Barely there, and never on top of a light that means something.
             guard let self, preferences.shows(.music), showsCover, glow == nil else { return }

@@ -36,6 +36,7 @@ final class SystemPlayer {
     func send(_ command: PlayerRemote.Command, to app: String) {
         let text = switch command {
         case .toggle: "toggle"
+        case .pause: "pause"
         case .next: "next"
         case .previous: "previous"
         case .seek(let position): "seek \(position)"
