@@ -85,6 +85,7 @@ enum SnapshotRenderer {
             if UserDefaults.standard.string(forKey: "downloads") != nil { try await followDownloads(model, camera, folder) }
             if UserDefaults.standard.bool(forKey: "preview") { try await tryPreview(model, controller) }
             if UserDefaults.standard.string(forKey: "film") == "lyrics" { try await filmLyrics(model, camera, folder) }
+            if UserDefaults.standard.string(forKey: "film") == "news" { try await filmNews(model, controller, camera, folder) }
             if UserDefaults.standard.bool(forKey: "film") {
                 model.timer.stop()
                 MockData.film.prepare(model)
@@ -418,17 +419,43 @@ enum SnapshotRenderer {
         try await film("23-lyrics-back", camera, folder)
     }
 
-    private static func film(_ name: String, _ camera: Camera, _ folder: URL) async throws {
+    /// The month opens and closes, a line follows another one, and a lock opens before the music comes back.
+    private static func filmNews(_ model: IslandModel, _ controller: IslandController, _ camera: Camera, _ folder: URL) async throws {
+        model.close()
+        try await Task.sleep(for: .seconds(1))
+        SnapshotScene.all.first { $0.name == "calendar" }?.prepare(model)
+        try await Task.sleep(for: .seconds(1.2))
+        for key in [SnapshotScene.Key.tab, .space] { type(key, into: controller.window) }
+        try await film("30-month", camera, folder, height: 960, every: 2)
+        type(.space, into: controller.window)
+        try await film("31-month-away", camera, folder, height: 960, every: 2)
+        SnapshotScene.all.first { $0.name == "lyrics-turn" }?.prepare(model)
+        try await Task.sleep(for: .seconds(0.7))
+        model.music.seek(to: 21.6)
+        try await film("32-line", camera, folder)
+        model.close()
+        try await Task.sleep(for: .seconds(0.8))
+        model.screenDidLock()
+        try await Task.sleep(for: .seconds(0.6))
+        model.screenDidUnlock()
+        try await film("33-unlock", camera, folder, height: 120, seconds: 2.2)
+        model.notify(MockData.disk.connected, for: 5)
+        try await film("34-disk", camera, folder, height: 200)
+    }
+
+    private static func film(_ name: String, _ camera: Camera, _ folder: URL, height: Int = 560, seconds: Double = 0.9, every step: Int = 3) async throws {
         let start = ContinuousClock.now
         var frames: [(CGImage, Int)] = []
-        while start.duration(to: .now) < .seconds(0.9) {
+        while start.duration(to: .now) < .seconds(seconds) {
             let picture = try await capture(camera)
-            // Nothing happens in the lower half.
-            let top = picture.cropping(to: CGRect(x: 0, y: 0, width: picture.width, height: 560)) ?? picture
+            // Nothing happens below that.
+            let top = picture.cropping(to: CGRect(x: 0, y: 0, width: picture.width, height: height)) ?? picture
             frames.append((top, Int(start.duration(to: .now) / .milliseconds(1))))
         }
-        // Every fifth frame is enough to judge a movement.
-        try write(sheet(of: frames.enumerated().filter { $0.offset % 3 == 0 }.map(\.element.0)), "film-\(name)", folder)
+        // Not every frame is needed to judge a movement.
+        let chosen = frames.enumerated().filter { $0.offset % step == 0 }.map(\.element)
+        print("film", name, chosen.map(\.1))
+        try write(sheet(of: chosen.map(\.0)), "film-\(name)", folder)
     }
 
     /// Two columns, in the order of `SnapshotBackdrop.allCases`.
