@@ -37,6 +37,7 @@ struct SettingsView: View {
             }
             PlacementSection(preferences: model.preferences)
             LevelSection(model: model)
+            LyricsSection(model: model)
             CollectSection(model: model)
             PermissionSection(calendar: model.calendar)
         }

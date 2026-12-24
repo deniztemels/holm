@@ -46,6 +46,7 @@ final class IslandModel {
     let brightness: BrightnessStore
     let system: SystemStore
     let music: MusicStore
+    let lyrics: LyricsStore
     let preferences: Preferences
     let shortcut: ShortcutStore
     let levelKeys = LevelKeys()
@@ -63,7 +64,7 @@ final class IslandModel {
 
     @ObservationIgnored private var hover = HoverMachine()
     /// Remembered for every screen, so the outline sets off for the right size at once.
-    @ObservationIgnored private var contentHeights: [IslandScreen: Double] = [:]
+    @ObservationIgnored private var contentHeights: [IslandScreen: Double] = [.lyrics: LyricsScreen.height]
     @ObservationIgnored private var coverTop = IslandLayout.openPadding
     @ObservationIgnored private var lastCover: (phase: HoverMachine.Phase, isInBubble: Bool)?
     private let hoverDeadline = Schedule()
@@ -74,7 +75,7 @@ final class IslandModel {
     init(
         timer: TimerStore = TimerStore(), calendar: CalendarStore = CalendarStore(), agents: AgentStore = AgentStore(),
         audio: AudioStore = AudioStore(), brightness: BrightnessStore = BrightnessStore(), system: SystemStore = SystemStore(),
-        music: MusicStore = MusicStore(), preferences: Preferences = Preferences(), shortcut: ShortcutStore = ShortcutStore(),
+        music: MusicStore = MusicStore(), lyrics: LyricsStore = LyricsStore(), preferences: Preferences = Preferences(), shortcut: ShortcutStore = ShortcutStore(),
         clipboard: ClipboardStore = ClipboardStore(), screenshots: ScreenshotStore = ScreenshotStore()
     ) {
         self.timer = timer
@@ -84,6 +85,7 @@ final class IslandModel {
         self.brightness = brightness
         self.system = system
         self.music = music
+        self.lyrics = lyrics
         self.preferences = preferences
         self.shortcut = shortcut
         self.clipboard = clipboard
@@ -148,6 +150,11 @@ final class IslandModel {
         isOn ? clipboard.turnOn() : clipboard.turnOff()
     }
 
+    func showLyrics(_ isOn: Bool) {
+        preferences.showsLyrics = isOn
+        if !isOn { lyrics.forget() }
+    }
+
     func collectScreenshots(_ isOn: Bool) {
         preferences.collectsScreenshots = isOn
         isOn ? screenshots.start() : screenshots.stop()
@@ -181,6 +188,8 @@ final class IslandModel {
             return second?.kind == .music ? closed.withCoverInBubble : closed
         case .announcement, .peek: return .peek(notch: notch)
         case .receiving: return .receiving(notch: notch)
+        case .open where screen == .lyrics:
+            return .open(contentHeight: contentHeights[screen] ?? 180, coverTop: IslandLayout.openPadding, coverSize: IslandLayout.lyricsCover, notch: notch)
         case .open: return .open(contentHeight: contentHeights[screen] ?? 180, coverTop: coverTop, notch: notch)
         }
     }

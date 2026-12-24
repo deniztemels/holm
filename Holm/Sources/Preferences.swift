@@ -54,6 +54,10 @@ final class Preferences {
             onChange?()
         }
     }
+    /// Words of the current song. They come from the internet, so somebody has to want them.
+    var showsLyrics: Bool {
+        didSet { defaults.set(showsLyrics, forKey: Key.showsLyrics) }
+    }
     /// What was copied is kept for a while.
     var keepsClipboard: Bool {
         didSet { defaults.set(keepsClipboard, forKey: Key.keepsClipboard) }
@@ -85,6 +89,7 @@ final class Preferences {
         static let playsSound = "playsSound"
         static let showsVolume = "showsVolume"
         static let showsBrightness = "showsBrightness"
+        static let showsLyrics = "showsLyrics"
         static let keepsClipboard = "keepsClipboard"
         static let collectsScreenshots = "collectsScreenshots"
         static let hidesSystemLevels = "hidesSystemVolume"
@@ -104,6 +109,7 @@ final class Preferences {
         showsVolume = defaults.object(forKey: Key.showsVolume) as? Bool ?? true
         showsBrightness = defaults.object(forKey: Key.showsBrightness) as? Bool ?? true
         hidesSystemLevels = defaults.bool(forKey: Key.hidesSystemLevels)
+        showsLyrics = defaults.bool(forKey: Key.showsLyrics)
         keepsClipboard = defaults.bool(forKey: Key.keepsClipboard)
         collectsScreenshots = defaults.bool(forKey: Key.collectsScreenshots)
         hasSeenWelcome = defaults.bool(forKey: Key.hasSeenWelcome)

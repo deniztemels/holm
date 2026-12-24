@@ -1,3 +1,4 @@
+import IslandCore
 import SwiftUI
 
 /// The player of the Now page. Leaves room for the cover, which travels above all states.
@@ -10,6 +11,7 @@ struct PlayerSection: View {
     var body: some View {
         let music = model.music
         if let state = music.state {
+            let lyrics = model.showsLyrics ? model.lyrics.lyrics(for: LyricsStore.track(of: state)) : nil
             VStack(spacing: 10) {
                 HStack(spacing: Self.gap) {
                     Button {
@@ -30,9 +32,10 @@ struct PlayerSection: View {
                     VStack(alignment: .leading, spacing: 2) {
                         ScrollingText(text: state.title)
                             .font(.islandHeadline)
-                        ScrollingText(text: state.artist.isEmpty ? music.playerName : state.artist)
-                            .font(.system(size: 16, weight: .medium))
-                            .foregroundStyle(Color.islandSecondary)
+                        ArtistLine(
+                            artist: state.artist.isEmpty ? music.playerName : state.artist, lyrics: lyrics,
+                            progress: music.progress
+                        ) { model.open(.lyrics) }
                     }
                     .lineLimit(1)
                     .id(state.title + state.artist)
@@ -69,6 +72,13 @@ struct PlayerSection: View {
                         .modifier(Unavailable(isActive: !state.canSkip))
                 }
                 .frame(maxWidth: .infinity)
+                .overlay(alignment: .leading) {
+                    if lyrics != nil, music.progress != nil {
+                        GlyphButton(title: "Lyrics", symbol: "quote.bubble.fill", glyph: 15, size: 36) { model.open(.lyrics) }
+                            .smoked(in: .circle)
+                            .transition(.blurReplace)
+                    }
+                }
                 .overlay(alignment: .trailing) {
                     let output = model.audio.outputs.first { $0.id == model.audio.current }
                     GlyphButton(title: "Sound", symbol: output?.symbol ?? "speaker.wave.2.fill", glyph: 16, size: 36) { model.open(.controls) }
@@ -78,6 +88,42 @@ struct PlayerSection: View {
                 .readableOnGlass()
             }
             .animation(IslandMotion.contentIn, value: state.title + state.artist)
+            .animation(IslandMotion.contentIn, value: lyrics == nil)
+        }
+    }
+}
+
+/// The artist, or the words that are sung right now.
+private struct ArtistLine: View {
+    var artist: String
+    var lyrics: Lyrics?
+    var progress: TrackProgress?
+    var open: () -> Void
+
+    var body: some View {
+        if let lyrics, let progress, progress.isPlaying {
+            LyricsClock(lyrics: lyrics, progress: progress) { index in
+                let line = index.map { lyrics.lines[$0].text } ?? ""
+                Button(action: open) {
+                    ZStack(alignment: .leading) {
+                        Text(line.isEmpty ? artist : line)
+                            .foregroundStyle(line.isEmpty ? Color.islandSecondary : .white.opacity(0.88))
+                            .minimumScaleFactor(0.8)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .id(line.isEmpty ? -1 : index)
+                            .transition(.blurReplace)
+                    }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .animation(IslandMotion.contentIn, value: line)
+                .accessibilityHint("Shows the lyrics")
+            }
+            .font(.system(size: 16, weight: .medium))
+        } else {
+            ScrollingText(text: artist)
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(Color.islandSecondary)
         }
     }
 }

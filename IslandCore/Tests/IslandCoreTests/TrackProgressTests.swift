@@ -48,4 +48,10 @@ struct TrackProgressTests {
         #expect(TrackProgress.clock(26.9) == "0:26")
         #expect(TrackProgress.clock(3727) == "1:02:07")
     }
+
+    @Test func knowsWhenAPlaceIsReached() {
+        let start = Date(timeIntervalSinceReferenceDate: 0)
+        #expect(TrackProgress(position: 10, duration: 100, isPlaying: true, rate: 2, at: start).date(at: 30) == start + 10)
+        #expect(TrackProgress(position: 10, duration: 100, isPlaying: false, at: start).date(at: 30) == nil)
+    }
 }

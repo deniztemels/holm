@@ -13,6 +13,7 @@ Closed, it is only as wide as what it has to say. When two things happen at once
 | | |
 |---|---|
 | **Music** | Spotify, Music and everything else macOS shows as Now Playing, such as YouTube in a browser. The cover turns over with the song. |
+| **Lyrics** | The line that is sung, and all of them after a click. For Spotify and Music. *Off until you turn it on.* |
 | **Timer and Pomodoro** | Presets, or four rounds of focus and break. Nothing starts by itself, and both survive sleep and a relaunch. |
 | **Calendar** | The next seven days, and the next event ten minutes ahead with a Join button for Zoom, Meet and Teams. |
 | **Shelf** | Drop files and folders on the island, drag them out later or send them with AirDrop. It keeps references, never copies. |
@@ -55,7 +56,7 @@ Holm has no account and no analytics. A new installation asks for nothing at lau
 | The folder of your screenshots | Noticing new ones | You turn on screenshots |
 | Paste from other apps | Keeping what you copy, if your macOS asks about it | You turn on the clipboard |
 
-Without them, the rest keeps working. The only network request loads a Spotify album cover, once music control is allowed.
+Without them, the rest keeps working. Only two things use the network: the album covers of Spotify, once music control is allowed, and lyrics, once you turn them on. Lyrics send the title and the artist of the song to [LRCLIB](https://lrclib.net) while the island shows it.
 
 Now Playing from other apps relies on MediaRemote, an undocumented part of macOS that an update may break. Spotify and Music take another path and would keep working.
 

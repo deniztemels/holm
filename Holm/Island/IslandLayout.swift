@@ -47,6 +47,7 @@ nonisolated struct IslandLayout: Equatable {
     static let openRadius = 44.0
     static let openPadding = 22.0
     static let openCover = 72.0
+    static let lyricsCover = 44.0
     static let floatingGap = 8.0
     /// The closed island can always be found here, even while it is empty.
     static let minimumTarget = CGSize(width: 104, height: 30)
@@ -106,11 +107,11 @@ nonisolated struct IslandLayout: Equatable {
         floating(width: 320, height: 76, cornerRadius: 34, coverSize: 40, coverInset: 10, spareTop: 4, notch: notch)
     }
 
-    static func open(contentHeight: Double, coverTop: Double, notch: NotchGeometry?) -> IslandLayout {
+    static func open(contentHeight: Double, coverTop: Double, coverSize: Double = openCover, notch: NotchGeometry?) -> IslandLayout {
         let room = panelSize.height - floatingGap - tabReach - 20
         return floating(
             width: openWidth, height: min(contentHeight, room - (notch?.height ?? 0)), cornerRadius: openRadius,
-            coverSize: openCover, coverInset: openPadding, coverTop: coverTop, spareTop: openPadding - 6, notch: notch
+            coverSize: coverSize, coverInset: openPadding, coverTop: coverTop, spareTop: openPadding - 6, notch: notch
         )
     }
 
