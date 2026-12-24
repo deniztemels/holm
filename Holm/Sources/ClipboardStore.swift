@@ -1,7 +1,7 @@
 import AppKit
 import IslandCore
 
-/// The last things that were copied. Off until the user turns it on, never written to disk and never logged.
+/// The last things that were copied. Off until the user turns it on and never logged. Only what the user pins is written to disk.
 @Observable
 final class ClipboardStore {
     enum State { case off, on, blocked }
@@ -13,13 +13,23 @@ final class ClipboardStore {
     /// Shows a check mark for a moment.
     private(set) var copied: UUID?
 
+    /// What was typed while the page is open.
+    private(set) var query = ""
+
     @ObservationIgnored private let board: NSPasteboard
+    @ObservationIgnored private let pins: PinFile?
     @ObservationIgnored private var seen = 0
     private let looks = Schedule()
     private let confirmation = Schedule()
 
-    init(board: NSPasteboard = .general) {
+    /// Without `pins` nothing is read from or written to disk. Pictures use that.
+    init(board: NSPasteboard = .general, pins: PinFile? = .standard) {
         self.board = board
+        self.pins = pins
+        if let pinned = pins?.read(), !pinned.isEmpty {
+            history = ClipboardHistory(pinned: pinned)
+            pinned.forEach { makePreview(of: $0) }
+        }
         let center = NSWorkspace.shared.notificationCenter
         // Nobody copies anything while the screen is dark.
         center.listen(for: NSWorkspace.screensDidSleepNotification) { [weak self] in self?.looks.cancel() }
@@ -81,11 +91,49 @@ final class ClipboardStore {
         }
         guard let content = ClipboardFormat.content(of: parts) else { return }
         history.add(ClipboardItem(content: content, parts: parts, source: NSWorkspace.shared.frontmostApplication?.localizedName))
-        if content == .image, let item = history.items.first, item.content == .image, previews[item.id] == nil {
-            previews[item.id] = ClipboardFormat.images.lazy.compactMap { parts[0][$0] }.first.flatMap(Thumbnail.image(from:))
-        }
+        if let item = history.items.first { makePreview(of: item) }
         forgetPreviews()
     }
+
+    private func makePreview(of item: ClipboardItem) {
+        guard item.content == .image, previews[item.id] == nil, let part = item.parts.first else { return }
+        previews[item.id] = ClipboardFormat.images.lazy.compactMap { part[$0] }.first.flatMap(Thumbnail.image(from:))
+    }
+
+    // MARK: Searching and pinning
+
+    var found: [ClipboardItem] { history.matching(query) }
+
+    /// Returns whether the key belongs to the search.
+    func type(_ text: String) -> Bool {
+        if text == "\u{7F}" {
+            guard !query.isEmpty else { return false }
+            query.removeLast()
+            return true
+        }
+        guard !history.all.isEmpty, query.count < 60, !text.isEmpty,
+              // Function keys come as private characters.
+              text.unicodeScalars.allSatisfy({ !CharacterSet.controlCharacters.contains($0) && $0.properties.generalCategory != .privateUse }) else { return false }
+        // A space alone finds nothing, and it scrolls or presses elsewhere.
+        guard !query.isEmpty || !text.allSatisfy(\.isWhitespace) else { return false }
+        query += text
+        return true
+    }
+
+    /// Returns whether there was a search to end.
+    @discardableResult
+    func endSearch() -> Bool {
+        guard !query.isEmpty else { return false }
+        query = ""
+        return true
+    }
+
+    func togglePin(_ item: ClipboardItem) {
+        guard history.togglePin(item.id) else { return NSSound.beep() }
+        pins?.write(history.pinned)
+    }
+
+    // MARK: Copying
 
     func copy(_ item: ClipboardItem) {
         board.clearContents()
@@ -102,23 +150,26 @@ final class ClipboardStore {
     }
 
     func remove(_ item: ClipboardItem) {
+        let wasPinned = history.isPinned(item.id)
         history.remove(item.id)
+        if wasPinned { pins?.write(history.pinned) }
         forgetPreviews()
     }
 
     func removeAll() {
         history.removeAll()
-        previews = [:]
+        forgetPreviews()
     }
 
     private func forgetPreviews() {
-        let left = Set(history.items.map(\.id))
+        let left = Set(history.all.map(\.id))
         if previews.keys.contains(where: { !left.contains($0) }) { previews = previews.filter { left.contains($0.key) } }
     }
 
     #if DEBUG
-    func show(_ history: ClipboardHistory, previews: [UUID: NSImage] = [:]) {
+    func show(_ history: ClipboardHistory, previews: [UUID: NSImage] = [:], query: String = "") {
         state = .on
+        self.query = query
         self.history = history
         self.previews = previews
         looks.cancel()

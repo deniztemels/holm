@@ -4,6 +4,8 @@ import IslandCore
 /// Floats above the menu bar and accepts input without activating the app.
 final class IslandPanel: NSPanel {
     var onCancel: (() -> Void)?
+    /// Text that no view wanted. Returns whether it was used.
+    var onType: ((String) -> Bool)?
     var onSwipe: ((SwipeTracker.Turn) -> Void)?
     var onClosedGesture: ((ClosedGesture.Event) -> Void)?
     /// Asked when two fingers touch down. The answer holds until they lift, whatever opens or closes meanwhile.
@@ -165,6 +167,8 @@ final class IslandPanel: NSPanel {
 
     /// Arrow keys walk through the controls when the focused one has no use for them.
     override func keyDown(with event: NSEvent) {
+        // Option writes letters as well, Command and Control never do.
+        if event.modifierFlags.isDisjoint(with: [.command, .control]), let text = event.characters, onType?(text) == true { return }
         switch event.specialKey {
         case .downArrow, .rightArrow: sendTab(backward: false, like: event)
         case .upArrow, .leftArrow: sendTab(backward: true, like: event)

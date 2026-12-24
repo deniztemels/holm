@@ -7,10 +7,12 @@ struct SnapshotScene {
     enum State { case closed, peek, announcement, receiving, open(IslandScreen) }
 
     enum Key: UInt16 {
-        case tab = 48, down = 125, up = 126, right = 124, left = 123, escape = 53, enter = 36, space = 49
+        case letterN = 45, letterO = 31, tab = 48, down = 125, up = 126, right = 124, left = 123, escape = 53, enter = 36, space = 49
 
         var characters: String {
             switch self {
+            case .letterN: "n"
+            case .letterO: "o"
             case .tab: "\t"
             case .down: "\u{F701}"
             case .up: "\u{F700}"
@@ -205,6 +207,10 @@ struct SnapshotScene {
         SnapshotScene(name: "microphone-muted", activities: MicrophoneUse.activities(for: ["Google Chrome"], isMuted: true), state: .peek),
         SnapshotScene(name: "microphone-timer", activities: [MockData.timer] + MicrophoneUse.activities(for: ["Zoom"], isMuted: false)),
         SnapshotScene(name: "microphone-music", setUp: MockData.play, activities: MicrophoneUse.activities(for: ["Zoom"], isMuted: false)),
+        SnapshotScene(name: "clipboard", setUp: { $0.clipboard.show(MockData.clipboard) }, state: .open(.clipboard)),
+        SnapshotScene(name: "clipboard-search", setUp: { $0.clipboard.show(MockData.clipboard) }, state: .open(.clipboard), keys: [.letterN, .letterO]),
+        SnapshotScene(name: "clipboard-escape", setUp: { $0.clipboard.show(MockData.clipboard) }, state: .open(.clipboard), keys: [.letterN, .escape]),
+        SnapshotScene(name: "clipboard-nothing", setUp: { $0.clipboard.show(MockData.clipboard, query: "xyz") }, state: .open(.clipboard)),
         SnapshotScene(name: "awake", activities: [AwakeSpan.twoHours.activity(from: .now)]),
         SnapshotScene(name: "awake-peek", activities: [AwakeSpan.twoHours.activity(from: .now)], state: .peek),
         SnapshotScene(name: "awake-timer", activities: [MockData.timer, AwakeSpan.twoHours.activity(from: .now)]),

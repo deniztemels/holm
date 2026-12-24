@@ -296,3 +296,10 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - Half a second of patience, because some programs only try the microphone.
 - CoreAudio code that two stores need lives in `AudioProperty`.
 - Not seen: an app that really listens. Starting one would have needed somebody to allow the microphone.
+
+## Search and pins in the clipboard
+
+- Typing on the clipboard page searches at once. The line for it turns up with the first letter, without a box. Return copies the first result, and Escape first ends the search and only then closes the island. Accents, case and the dotless i do not matter, and the name of the app counts as well.
+- A pinned copy stands on top, outside of the 20, and there can be 20 of them. Only pins are written to disk, in a file that only this user can read. "Remove All" and turning the clipboard off leave them alone. What password managers mark as secret never gets this far.
+- The letters come through the panel after no view wanted them, so Tab, the arrows and Space on a row work as before. There is no real text field, so dead keys and input methods such as Japanese do not work in the search.
+- Seen with sample data and real key events. The real clipboard was not touched.
