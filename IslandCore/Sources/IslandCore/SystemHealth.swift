@@ -5,10 +5,20 @@ public struct BatteryState: Equatable, Sendable {
 
     public var level: Double
     public var isPluggedIn: Bool
+    /// Until the battery is empty, or full while it charges. macOS needs a few minutes to know, and says nothing until then.
+    public var minutesLeft: Int?
 
-    public init(level: Double, isPluggedIn: Bool) {
+    public init(level: Double, isPluggedIn: Bool, minutesLeft: Int? = nil) {
         self.level = level
         self.isPluggedIn = isPluggedIn
+        self.minutesLeft = minutesLeft.flatMap { $0 > 0 ? $0 : nil }
+    }
+
+    /// Reads like `3h 20m`, `2h` or `45m`.
+    public var timeLeft: String? {
+        guard let minutesLeft else { return nil }
+        let (hours, minutes) = minutesLeft.quotientAndRemainder(dividingBy: 60)
+        return [hours > 0 ? "\(hours)h" : nil, minutes > 0 ? "\(minutes)m" : nil].compactMap(\.self).joined(separator: " ")
     }
 
     public var activities: [Activity] {

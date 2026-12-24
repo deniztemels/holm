@@ -334,3 +334,9 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - Music does not tell about songs that were put into the queue by hand. When another song comes than the one that was announced, there are no more announcements until Holm starts again.
 - SwiftUI never draws the last date of a schedule. Because of that the notice did not come at first, and the last line of the lyrics had the same problem. Both use `MomentSchedule` now, which adds one more date.
 - Seen with sample data, where the notice came by itself. Not seen: a real playlist in Music.
+
+## Time left on the battery
+
+- Under the battery in Controls and on the Now page: until it is empty, or until it is full while it charges. The green number already says which one.
+- It is the estimate of macOS. While macOS still counts, or while the Mac is plugged in without charging, the line is not there and the page is as low as before.
+- Seen with the real battery while charging, where it matched `pmset`. Not seen: a real battery that empties.

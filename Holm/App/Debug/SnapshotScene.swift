@@ -210,6 +210,14 @@ struct SnapshotScene {
         SnapshotScene(name: "music-blocked", setUp: { $0.music.show(MockData.song, isBlocked: true) }, activities: [MockData.timer], state: .open(.home)),
         SnapshotScene(name: "music-gone", setUp: { $0.music.show(nil) }, state: .open(.home)),
         SnapshotScene(name: "live-music", state: .open(.home)),
+        SnapshotScene(name: "controls-time", setUp: { model in
+            MockData.fillControls(on: model)
+            model.system.show(MockData.reading, battery: BatteryState(level: 0.52, isPluggedIn: false, minutesLeft: 200))
+        }, state: .open(.controls)),
+        SnapshotScene(name: "controls-charging", setUp: { model in
+            MockData.fillControls(on: model)
+            model.system.show(MockData.reading, battery: BatteryState(level: 0.68, isPluggedIn: true, minutesLeft: 47))
+        }, state: .open(.controls)),
         SnapshotScene(name: "live-controls", state: .open(.controls)),
         SnapshotScene(name: "sound-fixed", setUp: { $0.audio.show(MockData.outputs.reversed(), volume: nil) }, state: .open(.controls)),
         SnapshotScene(name: "key-slider", setUp: { $0.audio.show(MockData.outputs, volume: 0.5) }, state: .open(.controls), keys: [.tab, .right, .right]),
