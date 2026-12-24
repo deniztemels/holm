@@ -7,14 +7,17 @@ struct EventRow: View {
     var now: Date
     /// Set where the day is not clear from the place.
     var showsDay = false
+    /// Set beside reminders, so all titles begin on one line.
+    var markWidth: CGFloat?
 
-    private var isRunning: Bool { !event.isAllDay && event.start <= now }
+    private var isRunning: Bool { !event.isAllDay && event.start <= now && now < event.end }
 
     var body: some View {
         HStack(spacing: 11) {
             Capsule()
                 .fill(event.tint)
                 .frame(width: 5, height: 36)
+                .frame(width: markWidth)
             VStack(alignment: .leading, spacing: 1) {
                 Text(event.title)
                     .font(.islandTitle)
@@ -25,7 +28,7 @@ struct EventRow: View {
             .lineLimit(1)
             .accessibilityElement(children: .combine)
             Spacer(minLength: 0)
-            if let link = event.meetingLink, event.start - CalendarEvent.leadTime <= now {
+            if let link = event.meetingLink, event.start - CalendarEvent.leadTime <= now, now < event.end {
                 TextButton(title: "Join", isMain: true, color: .islandBreak) { NSWorkspace.shared.open(link) }
             }
         }

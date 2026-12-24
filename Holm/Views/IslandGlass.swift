@@ -8,7 +8,7 @@ struct IslandGlass: View {
     var isSolid: Bool
     /// Covered by the camera housing, so it does not count for the fade.
     var topInset: Double
-    /// A page full of words needs a calmer ground than a few large controls.
+    /// The lyrics and the plan of a day need a calmer ground than a few large controls.
     var isForReading = false
 
     /// A breath of black over all of the glass. It takes the glare out of a white window and is hardly there over a dark one.
