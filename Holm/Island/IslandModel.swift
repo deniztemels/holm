@@ -39,6 +39,7 @@ final class IslandModel {
 
     let timer: TimerStore
     let calendar: CalendarStore
+    let reminders: ReminderStore
     let shelf = ShelfStore()
     let clipboard: ClipboardStore
     let screenshots: ScreenshotStore
@@ -73,13 +74,14 @@ final class IslandModel {
     private let endOfGlow = Schedule()
 
     init(
-        timer: TimerStore = TimerStore(), calendar: CalendarStore = CalendarStore(), agents: AgentStore = AgentStore(),
+        timer: TimerStore = TimerStore(), calendar: CalendarStore = CalendarStore(), reminders: ReminderStore = ReminderStore(), agents: AgentStore = AgentStore(),
         audio: AudioStore = AudioStore(), brightness: BrightnessStore = BrightnessStore(), system: SystemStore = SystemStore(),
         music: MusicStore = MusicStore(), lyrics: LyricsStore = LyricsStore(), preferences: Preferences = Preferences(), shortcut: ShortcutStore = ShortcutStore(),
         clipboard: ClipboardStore = ClipboardStore(), screenshots: ScreenshotStore = ScreenshotStore()
     ) {
         self.timer = timer
         self.calendar = calendar
+        self.reminders = reminders
         self.agents = agents
         self.audio = audio
         self.brightness = brightness
@@ -107,6 +109,7 @@ final class IslandModel {
         levelKeys.onPress = { [weak self] in self?.press($0, isFine: $1) ?? false }
         timer.onChange = { [weak self] in self?.publish($0, from: "timer") }
         calendar.onChange = { [weak self] in self?.publish($0, from: "calendar") }
+        reminders.onChange = { [weak self] in self?.publish($0, from: "reminders") }
         agents.onChange = { [weak self] in self?.publish($0, from: "agents") }
         system.onChange = { [weak self] in self?.publish($0, from: "system") }
         system.onNotice = { [weak self] in self?.notify($0) }
@@ -127,6 +130,7 @@ final class IslandModel {
         shortcut.start()
         publish(timer.activities, from: "timer")
         calendar.start()
+        reminders.start()
         agents.start()
         system.start()
         audio.start()
@@ -201,6 +205,7 @@ final class IslandModel {
     func perform(_ action: Activity.Action) {
         switch action {
         case .join(let url): NSWorkspace.shared.open(url)
+        case .completeReminder(let id): Task { await reminders.complete(id) }
         case .stopTimer: timer.stop()
         case .pauseTimer: timer.pause()
         case .resumeTimer: timer.resume()

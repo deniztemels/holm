@@ -82,8 +82,8 @@ private extension CalendarEvent {
     }
 }
 
-private extension CalendarEvent.RGB {
-    init?(_ color: NSColor) {
+extension CalendarEvent.RGB {
+    nonisolated init?(_ color: NSColor) {
         guard let color = color.usingColorSpace(.sRGB) else { return nil }
         self.init(red: color.redComponent, green: color.greenComponent, blue: color.blueComponent)
     }

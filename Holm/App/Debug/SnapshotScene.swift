@@ -143,6 +143,20 @@ struct SnapshotScene {
             name: "timer-agent", setUp: { $0.timer.show(MockData.countdown(25, left: 1072)) },
             activities: [MockData.working], state: .open(.home)
         ),
+        SnapshotScene(name: "reminders", setUp: { model in
+            model.calendar.show([], access: .allowed)
+            model.reminders.show(MockData.reminders, done: ["day"], access: .allowed)
+        }, state: .open(.calendar)),
+        SnapshotScene(name: "reminders-events", setUp: { model in
+            model.calendar.show(Array(MockData.week.prefix(1)), access: .allowed)
+            model.reminders.show(MockData.reminders, access: .allowed)
+        }, state: .open(.calendar)),
+        SnapshotScene(name: "reminders-ask", setUp: { model in
+            model.calendar.show(Array(MockData.week.prefix(1)), access: .allowed)
+            model.reminders.show([], access: .notAsked)
+        }, state: .open(.calendar)),
+        SnapshotScene(name: "reminder-due", activities: Reminder.activities(for: [Reminder(id: "due", title: "Call the dentist", due: .now, hasTime: true)])),
+        SnapshotScene(name: "reminder-due-peek", activities: Reminder.activities(for: [Reminder(id: "due", title: "Call the dentist", due: .now, hasTime: true)]), state: .peek),
         SnapshotScene(name: "calendar-empty", setUp: { $0.calendar.show([], access: .allowed) }, state: .open(.calendar)),
         SnapshotScene(name: "calendar-ask", state: .open(.calendar)),
         SnapshotScene(name: "calendar-denied", setUp: { $0.calendar.show([], access: .denied) }, state: .open(.calendar)),

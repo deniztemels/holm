@@ -43,6 +43,16 @@ enum MockData {
         ]
     }()
 
+    static let reminders: [Reminder] = {
+        let today = Calendar.current.startOfDay(for: .now)
+        let blue = CalendarEvent.RGB(red: 0.2, green: 0.6, blue: 1)
+        return [
+            Reminder(id: "late", title: "Send the lab report", due: today - 6 * 3600, hasTime: true, color: .init(red: 1, green: 0.62, blue: 0.2)),
+            Reminder(id: "day", title: "Water the plants", due: today, hasTime: false, color: blue),
+            Reminder(id: "soon", title: "Call the dentist about the appointment next Friday", due: .now + 1800, hasTime: true, color: blue)
+        ]
+    }()
+
     static func countdown(_ minutes: Int, left: Double) -> CountdownTimer {
         CountdownTimer(minutes: minutes, startingAt: .now - (Double(minutes) * 60 - left))
     }

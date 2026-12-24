@@ -16,6 +16,7 @@ Closed, it is only as wide as what it has to say. When two things happen at once
 | **Lyrics** | The line that is sung, and all of them after a click. For Spotify and Music. *Off until you turn it on.* |
 | **Timer and Pomodoro** | Presets, or four rounds of focus and break. Nothing starts by itself, and both survive sleep and a relaunch. |
 | **Calendar** | The next seven days, and the next event ten minutes ahead with a Join button for Zoom, Meet and Teams. |
+| **Reminders** | Below the events of a day, ready to be ticked off. One with a time shows up when it is due. |
 | **Shelf** | Drop files and folders on the island, drag them out later or send them with AirDrop. It keeps references, never copies. |
 | **Screenshots** | New ones land on the shelf and show up for a moment, ready to be dragged. *Off until you turn it on.* |
 | **Clipboard** | The last 20 copies, a click away. Kept in memory only, and what a password manager marks as secret is never read. *Off until you turn it on.* |
@@ -51,6 +52,7 @@ Holm has no account and no analytics. A new installation asks for nothing at lau
 | Permission | Used for | Asked when |
 |---|---|---|
 | Calendar | Your events | You press Allow |
+| Reminders | Your reminders, and marking them as done | You press Allow |
 | Automation | The buttons of Spotify and Music | You press a music button |
 | Accessibility | Taking the keys for volume and brightness, so macOS does not show its own display | You turn on "Hide the displays of macOS" |
 | The folder of your screenshots | Noticing new ones | You turn on screenshots |

@@ -39,7 +39,7 @@ struct SettingsView: View {
             LevelSection(model: model)
             LyricsSection(model: model)
             CollectSection(model: model)
-            PermissionSection(calendar: model.calendar)
+            PermissionSection(calendar: model.calendar, reminders: model.reminders)
         }
         .formStyle(.grouped)
         // Scrolls, because all of it is taller than a small screen.
@@ -87,7 +87,7 @@ private extension ActivityGroup {
         switch self {
         case .agents: "Claude Code"
         case .timer: "Timer"
-        case .calendar: "Next event"
+        case .calendar: "Next event and reminders"
         case .system: "Battery and system warnings"
         case .music: "Music"
         case .devices: "Charger, headphones and screenshots"

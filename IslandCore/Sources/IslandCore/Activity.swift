@@ -7,6 +7,7 @@ public struct Activity: Identifiable, Equatable, Sendable {
         case agentWaiting
         case timerFinished
         case eventSoon
+        case reminderDue
         case batteryCritical
         case systemStrained
         case timerRunning
@@ -27,7 +28,7 @@ public struct Activity: Identifiable, Equatable, Sendable {
         /// Whether the island may open by itself when this appears.
         public var isAnnounced: Bool {
             switch self {
-            case .agentWaiting, .timerFinished, .eventSoon, .batteryCritical, .systemStrained, .agentFinished: true
+            case .agentWaiting, .timerFinished, .eventSoon, .reminderDue, .batteryCritical, .systemStrained, .agentFinished: true
             case .timerRunning, .breakRunning, .agentRunning, .music, .powerConnected, .outputConnected, .screenshotTaken: false
             }
         }
@@ -35,7 +36,7 @@ public struct Activity: Identifiable, Equatable, Sendable {
         /// Worth covering a full-screen app or coming back from hiding.
         public var isImportant: Bool {
             switch self {
-            case .agentWaiting, .timerFinished, .eventSoon, .batteryCritical: true
+            case .agentWaiting, .timerFinished, .eventSoon, .reminderDue, .batteryCritical: true
             default: false
             }
         }
@@ -48,6 +49,7 @@ public struct Activity: Identifiable, Equatable, Sendable {
 
     public enum Action: Equatable, Sendable {
         case join(URL)
+        case completeReminder(String)
         case stopTimer
         case pauseTimer
         case resumeTimer

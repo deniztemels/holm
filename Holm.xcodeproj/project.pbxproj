@@ -84,6 +84,7 @@
 				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Holm pauses, plays and skips music and shows the album cover.";
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Holm shows your next event and its video call. It only reads your calendar.";
+				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "Holm shows your reminders and marks them as done when you tick them off.";
 				MARKETING_VERSION = 0.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.deniztemel.Lately;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -105,6 +106,7 @@
 				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Holm pauses, plays and skips music and shows the album cover.";
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Holm shows your next event and its video call. It only reads your calendar.";
+				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "Holm shows your reminders and marks them as done when you tick them off.";
 				MARKETING_VERSION = 0.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.deniztemel.Lately;
 				PRODUCT_NAME = "$(TARGET_NAME)";

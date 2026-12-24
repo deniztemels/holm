@@ -40,7 +40,7 @@ extension Activity.Kind {
         case .timerRunning, .breakRunning, .timerFinished: .timer
         case .batteryCritical, .systemStrained: .controls
         case .music: .home
-        case .eventSoon: .calendar
+        case .eventSoon, .reminderDue: .calendar
         case .powerConnected, .outputConnected: .controls
         case .screenshotTaken: .shelf
         case .agentWaiting, .agentRunning, .agentFinished: nil
