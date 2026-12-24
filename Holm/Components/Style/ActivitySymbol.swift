@@ -32,6 +32,8 @@ extension Activity.Kind {
         case .powerConnected: "bolt.fill"
         case .outputConnected: "headphones"
         case .screenshotTaken: "photo"
+        case .connectionLost: "wifi.slash"
+        case .connectionBack: "wifi"
         case .downloading, .downloadFinished: "arrow.down.circle.fill"
         }
     }
@@ -46,7 +48,8 @@ extension Activity.Kind {
         case .systemStrained, .awake: .islandWarning
         case .microphone: .islandMicrophone
         case .music: .primary
-        case .powerConnected: .islandBreak
+        case .connectionLost: .islandWarning
+        case .powerConnected, .connectionBack: .islandBreak
         case .outputConnected: .islandSound
         case .screenshotTaken, .downloading, .downloadFinished: .islandShelf
         }

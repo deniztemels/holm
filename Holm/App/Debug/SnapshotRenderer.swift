@@ -24,7 +24,7 @@ enum SnapshotRenderer {
             music: MusicStore(isLive: isLive), lyrics: LyricsStore(isLive: false), preferences: Preferences(defaults: defaults),
             shortcut: ShortcutStore(defaults: defaults, isLive: isLive), clipboard: ClipboardStore(pins: nil),
             downloads: DownloadStore(folder: UserDefaults.standard.string(forKey: "downloads").map { URL(filePath: $0) } ?? folder),
-            locks: LockStore(isLive: false)
+            connection: ConnectionStore(isLive: false), locks: LockStore(isLive: false)
         )
         let controller = IslandController(model: model)
         controller.closesOnOutsideClick = false

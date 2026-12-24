@@ -24,6 +24,8 @@ public struct Activity: Identifiable, Equatable, Sendable {
         case outputConnected
         case screenshotTaken
         case downloadFinished
+        case connectionLost
+        case connectionBack
 
         public var priority: Int { rawValue }
 
@@ -35,7 +37,7 @@ public struct Activity: Identifiable, Equatable, Sendable {
             switch self {
             case .agentWaiting, .timerFinished, .eventSoon, .reminderDue, .batteryCritical, .systemStrained, .agentFinished: true
             case .timerRunning, .breakRunning, .microphone, .agentRunning, .downloading, .music, .awake: false
-            case .powerConnected, .outputConnected, .screenshotTaken, .downloadFinished: false
+            case .powerConnected, .outputConnected, .screenshotTaken, .downloadFinished, .connectionLost, .connectionBack: false
             }
         }
 
@@ -49,7 +51,7 @@ public struct Activity: Identifiable, Equatable, Sendable {
 
         public var isNotice: Bool {
             switch self {
-            case .powerConnected, .outputConnected, .screenshotTaken, .downloadFinished: true
+            case .powerConnected, .outputConnected, .screenshotTaken, .downloadFinished, .connectionLost, .connectionBack: true
             default: false
             }
         }

@@ -100,6 +100,7 @@ private extension ActivityGroup {
         case .microphone: "Microphone in use"
         case .music: "Music"
         case .devices: "Charger, headphones and screenshots"
+        case .internet: "Internet lost and back"
         case .downloads: "Downloads"
         }
     }
@@ -113,6 +114,7 @@ private extension ActivityGroup {
         case .microphone: "mic"
         case .music: "music.note"
         case .devices: "bolt.fill"
+        case .internet: "wifi"
         case .downloads: "arrow.down.circle"
         }
     }

@@ -61,6 +61,7 @@ final class IslandModel {
     let levelKeys = LevelKeys()
     private let agents: AgentStore
     private let locks: LockStore
+    private let connection: ConnectionStore
     private let feed = ActivityFeed()
 
     // Answered and heard by whoever owns the window.
@@ -88,7 +89,7 @@ final class IslandModel {
         audio: AudioStore = AudioStore(), microphone: MicrophoneStore = MicrophoneStore(), brightness: BrightnessStore = BrightnessStore(), awake: AwakeStore = AwakeStore(), system: SystemStore = SystemStore(),
         music: MusicStore = MusicStore(), lyrics: LyricsStore = LyricsStore(), preferences: Preferences = Preferences(), shortcut: ShortcutStore = ShortcutStore(),
         clipboard: ClipboardStore = ClipboardStore(), screenshots: ScreenshotStore = ScreenshotStore(), downloads: DownloadStore = DownloadStore(),
-        locks: LockStore = LockStore()
+        connection: ConnectionStore = ConnectionStore(), locks: LockStore = LockStore()
     ) {
         self.timer = timer
         self.calendar = calendar
@@ -106,6 +107,7 @@ final class IslandModel {
         self.clipboard = clipboard
         self.screenshots = screenshots
         self.downloads = downloads
+        self.connection = connection
         self.locks = locks
         motion.onSettle = { [weak self] in self?.swipeDidSettle() }
         feed.onRefresh = { [weak self] in self?.feedDidRefresh(news: $0, at: $1) }
@@ -142,6 +144,7 @@ final class IslandModel {
         }
         downloads.onChange = { [weak self] in self?.publish($0, from: "downloads") }
         downloads.onFinish = { [weak self] in self?.downloadDidFinish($0) }
+        connection.onNotice = { [weak self] in self?.notify($0, for: HoverMachine.announcementDuration) }
         locks.onChange = { [weak self] in $0 ? self?.screenDidLock() : self?.screenDidUnlock() }
         screenshots.onNew = { [weak self] url in Task { await self?.collect(url) } }
     }
@@ -157,6 +160,7 @@ final class IslandModel {
         microphone.start()
         brightness.start()
         music.start()
+        connection.start()
         locks.start()
         if preferences.keepsClipboard { clipboard.resume() }
         if preferences.collectsScreenshots { screenshots.start() }

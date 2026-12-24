@@ -200,6 +200,7 @@ struct SnapshotScene {
         SnapshotScene(name: "reminder-due-peek", activities: Reminder.activities(for: [Reminder(id: "due", title: "Call the dentist", due: .now, hasTime: true)]), state: .peek),
         SnapshotScene(name: "calendar-empty", setUp: { $0.calendar.show([], access: .allowed) }, state: .open(.calendar)),
         SnapshotScene(name: "calendar-month", setUp: { $0.calendar.show(MockData.week, access: .allowed) }, state: .open(.calendar), keys: [.tab, .space]),
+        SnapshotScene(name: "offline", setUp: { $0.notify(Activity(id: "connection", kind: .connectionLost, title: "No internet"), for: 5) }, state: .announcement),
         SnapshotScene(name: "lock", setUp: { $0.screenDidLock() }),
         SnapshotScene(name: "unlock-music", setUp: { MockData.play(on: $0); $0.screenDidLock(); $0.screenDidUnlock() }, rest: 0.9),
         SnapshotScene(name: "calendar-ask", state: .open(.calendar)),
