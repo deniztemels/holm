@@ -56,6 +56,38 @@ final class ReminderStore {
         }
     }
 
+    /// Asks macOS if nobody did before, and tells the answer.
+    func askAccess() async -> Bool {
+        guard isLive else { return access == .allowed }
+        updateAccess()
+        if access == .notAsked {
+            _ = try? await store.requestFullAccessToReminders()
+            updateAccess()
+            await refresh()
+        }
+        return access == .allowed
+    }
+
+    /// Goes to the list that the user chose for new reminders. Returns whether it was saved.
+    func add(_ title: String, due: Date, hasTime: Bool) async -> Bool {
+        guard access == .allowed else { return false }
+        guard isLive else {
+            reminders.append(Reminder(id: UUID().uuidString, title: title, due: due, hasTime: hasTime))
+            return true
+        }
+        guard let list = store.defaultCalendarForNewReminders() ?? store.calendars(for: .reminder).first(where: \.allowsContentModifications) else { return false }
+        let reminder = EKReminder(eventStore: store)
+        reminder.title = title
+        reminder.calendar = list
+        // Without an hour it belongs to the whole day.
+        reminder.dueDateComponents = Calendar.current.dateComponents(hasTime ? [.year, .month, .day, .hour, .minute] : [.year, .month, .day], from: due)
+        // The time alone would not ring on the phone.
+        if hasTime { reminder.addAlarm(EKAlarm(absoluteDate: due)) }
+        do { try store.save(reminder, commit: true) } catch { return false }
+        await refresh()
+        return true
+    }
+
     /// Nothing means the next seven days again.
     func look(until date: Date?) {
         guard date != horizon else { return }

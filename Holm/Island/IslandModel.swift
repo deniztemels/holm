@@ -60,6 +60,7 @@ final class IslandModel {
     let preferences: Preferences
     let shortcut: ShortcutStore
     let levelKeys = LevelKeys()
+    let quickEntry = QuickEntryStore()
     private let agents: AgentStore
     private let locks: LockStore
     private let connection: ConnectionStore
@@ -76,7 +77,7 @@ final class IslandModel {
 
     @ObservationIgnored private var hover = HoverMachine()
     /// Remembered for every screen, so the outline sets off for the right size at once.
-    @ObservationIgnored private var contentHeights: [IslandScreen: Double] = [.lyrics: LyricsScreen.height]
+    @ObservationIgnored private var contentHeights: [IslandScreen: Double] = [.lyrics: LyricsScreen.height, .quickEntry: 52 + 2 * IslandLayout.openPadding]
     @ObservationIgnored private var coverTop = IslandLayout.openPadding
     @ObservationIgnored private var lastCover: (phase: HoverMachine.Phase, isInBubble: Bool)?
     private let hoverDeadline = Schedule()
@@ -84,6 +85,7 @@ final class IslandModel {
     private let endOfLevel = Schedule()
     private let endOfGlow = Schedule()
     private let endOfLock = Schedule()
+    private let endOfEntry = Schedule()
 
     init(
         timer: TimerStore = TimerStore(), calendar: CalendarStore = CalendarStore(), reminders: ReminderStore = ReminderStore(), agents: AgentStore = AgentStore(),
@@ -381,6 +383,8 @@ final class IslandModel {
         if isOpen, self.screen == .welcome, screen != .welcome { preferences.hasSeenWelcome = true }
         isTurningPage = isOpen
         movesForward = screen.rawValue > self.screen.rawValue
+        // Emptied at the beginning and not at the end, where the words still fade out.
+        if screen == .quickEntry, !isOpen || self.screen != .quickEntry { quickEntry.clear() }
         self.screen = screen
         if screen.isPage { page = screen }
         updateHover { machine, _ in machine.open() }
@@ -530,14 +534,26 @@ final class IslandModel {
         }
     }
 
-    /// Letters nobody else wanted. Only the clipboard has something to search.
+    /// Letters nobody else wanted. They search the clipboard, and everywhere else they begin a reminder or a timer.
     func type(_ text: String) -> Bool {
         if ShelfPreview.shared.press(text) { return true }
         if isOpen, screen == .shelf, text == " ", let file = shelf.hovered {
             shelf.preview(file)
             return true
         }
-        guard isOpen, screen == .clipboard else { return false }
+        if isOpen, screen == .quickEntry {
+            if text == "\r" {
+                addEntry()
+                return true
+            }
+            // Nothing left to delete, so the line goes away.
+            if text == "\u{7F}", quickEntry.text.isEmpty {
+                open(page)
+                return true
+            }
+            return quickEntry.type(text)
+        }
+        guard isOpen, screen == .clipboard else { return beginEntry(with: text) }
         if text == "\r", !clipboard.query.isEmpty, let first = clipboard.found.first {
             clipboard.copy(first)
             return true
@@ -549,6 +565,8 @@ final class IslandModel {
     func cancel() {
         if ShelfPreview.shared.close() { return }
         if isOpen, screen == .clipboard, clipboard.endSearch() { return }
+        // One step back, unless it is already saved.
+        if isOpen, screen == .quickEntry, quickEntry.state != .done { return open(page) }
         close()
     }
 
@@ -562,6 +580,57 @@ final class IslandModel {
 
     func movePointer(to pointer: HoverMachine.Pointer) {
         updateHover { $0.movePointer(to: pointer, at: $1) }
+    }
+
+    // MARK: Typing something new
+
+    /// The first letter opens the line. A space or Return belongs to somebody else.
+    private func beginEntry(with text: String) -> Bool {
+        guard isOpen, screen.isPage, text.first?.isLetter == true || text.first?.isNumber == true else { return false }
+        open(.quickEntry)
+        return quickEntry.type(text)
+    }
+
+    func canAdd(_ entry: QuickEntry?) -> Bool {
+        guard quickEntry.state == .typing else { return false }
+        switch entry?.meaning {
+        case .timer, .reminder: return true
+        default: return false
+        }
+    }
+
+    private func addEntry() {
+        // Return tries again after a failure.
+        if quickEntry.state == .failed { quickEntry.change(to: .typing) }
+        guard let entry = quickEntry.entry, canAdd(entry) else { return }
+        if case .timer(let minutes) = entry.meaning {
+            Haptics.step()
+            timer.start(minutes: minutes)
+            // The closed island shows it at once, which says more than a check mark.
+            return close()
+        }
+        guard case .reminder(let title, let due, let hasTime) = entry.meaning else { return }
+        quickEntry.change(to: .saving)
+        let text = quickEntry.text
+        Task {
+            // The question of macOS closes the island. The answer brings the line back.
+            let isAllowed = await reminders.askAccess()
+            let isSaved = isAllowed ? await reminders.add(title, due: due, hasTime: hasTime) : false
+            finishEntry(text, isSaved: isSaved)
+        }
+    }
+
+    private func finishEntry(_ text: String, isSaved: Bool) {
+        // Somebody typed something else in the meantime.
+        guard !isOpen || screen != .quickEntry || quickEntry.text == text else { return }
+        if !isOpen || screen != .quickEntry { open(.quickEntry) }
+        quickEntry.restore(text, isSaved ? .done : .failed)
+        guard isSaved else { return }
+        Haptics.step()
+        endOfEntry.once(after: 1.3) { [weak self] in
+            guard let self, isOpen, screen == .quickEntry, quickEntry.state == .done else { return }
+            close()
+        }
     }
 
     // MARK: Dropping files

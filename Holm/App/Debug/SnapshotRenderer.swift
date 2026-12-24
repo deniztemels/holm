@@ -83,6 +83,7 @@ enum SnapshotRenderer {
             if UserDefaults.standard.bool(forKey: "touch") { try await tryGestures(model, controller, camera, folder) }
             if UserDefaults.standard.bool(forKey: "menu") { describe(IslandMenu(model: model).makeMenu()) }
             if UserDefaults.standard.string(forKey: "downloads") != nil { try await followDownloads(model, camera, folder) }
+            if UserDefaults.standard.bool(forKey: "entry") { try await tryEntry(model, controller, camera, folder) }
             if UserDefaults.standard.bool(forKey: "preview") { try await tryPreview(model, controller) }
             if UserDefaults.standard.string(forKey: "film") == "lyrics" { try await filmLyrics(model, camera, folder) }
             if UserDefaults.standard.string(forKey: "film") == "news" { try await filmNews(model, controller, camera, folder) }
@@ -199,11 +200,15 @@ enum SnapshotRenderer {
 
     /// Goes straight to the panel of this process, so it needs no Accessibility permission.
     private static func type(_ key: SnapshotScene.Key, into window: NSWindow) {
+        press(key.characters, code: key.rawValue, into: window)
+    }
+
+    private static func press(_ characters: String, code: UInt16, into window: NSWindow) {
         for kind in [NSEvent.EventType.keyDown, .keyUp] {
             NSEvent.keyEvent(
                 with: kind, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-                windowNumber: window.windowNumber, context: nil, characters: key.characters,
-                charactersIgnoringModifiers: key.characters, isARepeat: false, keyCode: key.rawValue
+                windowNumber: window.windowNumber, context: nil, characters: characters,
+                charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code
             ).map(window.sendEvent)
         }
     }
@@ -347,6 +352,62 @@ enum SnapshotRenderer {
             print("downloads \(model.downloads.state) \(Double(step) / 2) \(now)")
             try write(try await capture(camera), "live-download-\(step)", folder)
         }
+    }
+
+    /// `-entry YES` types reminders and a timer with real keys, and leaves the line in every way there is.
+    private static func tryEntry(_ model: IslandModel, _ controller: IslandController, _ camera: Camera, _ folder: URL) async throws {
+        func write(_ text: String) {
+            for letter in text { press(String(letter), code: 0, into: controller.window) }
+        }
+        func tell(_ step: String) async throws {
+            try await Task.sleep(for: .seconds(0.5))
+            print("entry \(step): open=\(model.isOpen) screen=\(model.screen) text=\"\(model.quickEntry.text)\" \(model.quickEntry.state) reminders=\(model.reminders.reminders.map(\.title)) timer=\(model.timer.timer?.duration ?? 0)")
+        }
+        model.timer.stop()
+        model.reminders.show([], access: .allowed)
+        model.open(.calendar)
+        try await Task.sleep(for: .seconds(1))
+        write("s")
+        try await film("40-entry", camera, folder)
+        write("üt al yarın 9'da")
+        try await tell("typed")
+        type(.escape, into: controller.window)
+        try await tell("escape")
+        write("ab")
+        for _ in 0..<3 { press("\u{7F}", code: 51, into: controller.window) }
+        try await tell("deleted")
+        write(" ")
+        try await tell("space alone")
+        write("süt al yarın 9'da")
+        type(.enter, into: controller.window)
+        type(.enter, into: controller.window)
+        try await tell("return twice")
+        try await Task.sleep(for: .seconds(1.5))
+        try await tell("later")
+        model.open(.home)
+        write("yarın")
+        type(.enter, into: controller.window)
+        try await tell("no title")
+        model.close()
+        try await tell("closed")
+        model.open(.timer)
+        write("25 dk")
+        type(.enter, into: controller.window)
+        try await film("41-entry-timer", camera, folder, height: 200)
+        try await tell("timer")
+        model.open(.home)
+        write("5 dk")
+        try await Task.sleep(for: .seconds(0.6))
+        try Self.write(try await capture(camera), "entry-replaces", folder)
+        model.reminders.show([], access: .denied)
+        model.open(.home)
+        write("x")
+        type(.enter, into: controller.window)
+        try await tell("denied")
+        model.open(.clipboard)
+        write("a")
+        try await tell("clipboard")
+        model.timer.stop()
     }
 
     /// Space on a file, and space again in the preview.

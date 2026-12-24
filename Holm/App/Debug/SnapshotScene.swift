@@ -63,6 +63,13 @@ struct SnapshotScene {
         model.music.show(song, image: MockData.covers[0])
     }
 
+    private static func write(_ name: String, _ text: String, _ state: QuickEntryStore.State = .typing) -> SnapshotScene {
+        SnapshotScene(name: name, setUp: { model in
+            model.open(.quickEntry)
+            model.quickEntry.restore(text, state)
+        }, state: .open(.quickEntry))
+    }
+
     static let all: [SnapshotScene] = [
         SnapshotScene(name: "everything", setUp: { model in
             model.timer.stop()
@@ -200,6 +207,15 @@ struct SnapshotScene {
         SnapshotScene(name: "reminder-due-peek", activities: Reminder.activities(for: [Reminder(id: "due", title: "Call the dentist", due: .now, hasTime: true)]), state: .peek),
         SnapshotScene(name: "calendar-empty", setUp: { $0.calendar.show([], access: .allowed) }, state: .open(.calendar)),
         SnapshotScene(name: "calendar-month", setUp: { $0.calendar.show(MockData.week, access: .allowed) }, state: .open(.calendar), keys: [.tab, .space]),
+        SnapshotScene(name: "entry-empty", state: .open(.quickEntry)),
+        write("entry", "yarın 14:00 dişçi"),
+        write("entry-timer", "25 min"),
+        write("entry-long", "cuma 10'da Introduction to Algorithms final sınavı için sınıfa git"),
+        write("entry-untitled", "tomorrow at 5pm"),
+        write("entry-done", "kitabı pazartesi iade et", .done),
+        write("entry-failed", "süt al", .failed),
+        SnapshotScene(name: "entry-typed", state: .open(.home), keys: [.letterN, .letterO, .space, .letterN]),
+        SnapshotScene(name: "entry-saved", setUp: { $0.reminders.show([], access: .allowed) }, state: .open(.calendar), keys: [.tab, .letterN, .letterO, .enter], rest: 0.7),
         SnapshotScene(name: "disk", setUp: { $0.notify(MockData.disk.connected, for: 5) }, state: .announcement),
         SnapshotScene(name: "disk-out", setUp: { $0.notify(MockData.disk.ejected(true), for: 5) }, state: .announcement),
         SnapshotScene(name: "offline", setUp: { $0.notify(Activity(id: "connection", kind: .connectionLost, title: "No internet"), for: 5) }, state: .announcement),

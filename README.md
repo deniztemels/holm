@@ -16,6 +16,7 @@ Closed, it is only as wide as what it has to say. When two things happen at once
 | **Lyrics** | The line that is sung, and all of them after a click. For Spotify and Music. *Off until you turn it on.* |
 | **Timer and Pomodoro** | Presets, or four rounds of focus and break. Nothing starts by itself, and both survive sleep and a relaunch. |
 | **Calendar** | Today's date, large, with the next six days beside it. Click it for the whole month. Also the next event ten minutes ahead with a Join button for Zoom, Meet and Teams. |
+| **Quick entry** | Type while the island is open. "tomorrow 14:00 dentist" becomes a reminder and "25 min" a timer. Understands English and Turkish, and shows what it understood before you press Return. |
 | **Reminders** | Below the events of a day, ready to be ticked off. One with a time shows up when it is due. |
 | **Shelf** | Drop files, folders, links or text on the island, drag them out later or send them with AirDrop. <kbd>Space</kbd> previews a file. Of files it keeps references, never copies. |
 | **Screenshots** | New ones land on the shelf and show up for a moment, ready to be dragged. *Off until you turn it on.* |
@@ -54,7 +55,7 @@ Holm has no account and no analytics. A new installation asks for nothing at lau
 | Permission | Used for | Asked when |
 |---|---|---|
 | Calendar | Your events | You press Allow |
-| Reminders | Your reminders, and marking them as done | You press Allow |
+| Reminders | Your reminders, marking them as done, and adding the ones you type | You press Allow, or type the first one |
 | Automation | The buttons of Spotify and Music | You press a music button |
 | Accessibility | Taking the keys for volume and brightness, so macOS does not show its own display | You turn on "Hide the displays of macOS" |
 | The folder of your screenshots | Noticing new ones | You turn on screenshots |

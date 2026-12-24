@@ -41,6 +41,7 @@ struct OpenView: View {
         case .edit: deeper(screen) { EditScreen(preferences: model.preferences) }.readableOnGlass()
         case .welcome: WelcomeCard(model: model).readableOnGlass()
         case .lyrics: LyricsScreen(model: model)
+        case .quickEntry: QuickEntryScreen(model: model).readableOnGlass()
         }
     }
 

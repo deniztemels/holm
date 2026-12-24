@@ -33,6 +33,7 @@ final class IslandMenu: NSObject {
             add("Start 25 Minutes", "timer", to: menu) { $0.timer.start(minutes: 25) }
             add("Start Pomodoro", "cup.and.saucer", to: menu) { $0.timer.start(.classic) }
         }
+        add("New Reminder or Timer…", "square.and.pencil", to: menu) { $0.open(.quickEntry) }
         addModes(to: menu)
         addDisks(to: menu)
         menu.addItem(.separator())
