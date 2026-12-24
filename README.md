@@ -6,7 +6,7 @@
 
 Closed, it is only as wide as what it has to say. When two things happen at once, the second one splits off into a small bubble.
 
-![A timer, a break, the next event, Claude Code waiting and working, and music](docs/closed.png)
+![A timer, the next event, a microphone in use, a download, Claude Code at work, and music](docs/closed.png)
 
 ## What it does
 
@@ -21,16 +21,17 @@ Closed, it is only as wide as what it has to say. When two things happen at once
 | **Screenshots** | New ones land on the shelf and show up for a moment, ready to be dragged. *Off until you turn it on.* |
 | **Clipboard** | The last 20 copies, a click away. Type to search, and pin what you need again. Only pins are kept on disk, and what a password manager marks as secret is never read. *Off until you turn it on.* |
 | **Microphone** | An orange symbol while an app listens, with its name and a button to mute. Holm itself never listens. |
-| **Controls** | Volume, output device, battery, processor, memory and disk on one page. |
+| **Downloads** | How far they are, and the finished file ready to be dragged. *Off until you turn it on.* |
+| **Controls** | Volume, output device, battery with the time it lasts, processor, memory and disk on one page. |
 | **Claude Code** | Working, needs you, done. It needs a small hook, see [Integrations](Integrations/README.md). |
 
-![Timer, calendar, shelf, clipboard, controls and the editor of the first page](docs/pages.png)
+![Lyrics, calendar with reminders, shelf, clipboard, timer and controls](docs/pages.png)
 
-It also speaks up for a moment when the volume or the brightness changes, a screenshot is taken, or a charger or headphones connect, with the battery of the headphones. If you turn on Downloads in the settings, it shows how far a download is and hands you the finished file. Warnings appear only when there is a problem: battery at 10% or less, processor above 90% for two minutes, disk above 95%.
+It also speaks up for a moment when the volume or the brightness changes, a screenshot is taken, or a charger or headphones connect, with the battery of the headphones. Warnings appear only when there is a problem: battery at 10% or less, processor above 90% for two minutes, disk above 95%.
 
-![The volume and a new screenshot](docs/moments.png)
+![The volume and a finished download](docs/moments.png)
 
-<sub>Drawn from the views of the app with sample data. On a real screen the glass also bends what lies behind it.</sub>
+<sub>Photographed on a Mac without a notch, with sample data. With a notch, the island wraps around the camera.</sub>
 
 ## Use it
 
@@ -44,7 +45,7 @@ It also speaks up for a moment when the volume or the brightness changes, a scre
 | Choose what the first page shows | The slider button in its corner |
 | Use the keyboard | <kbd>Tab</kbd> and the arrow keys move, <kbd>Return</kbd> presses, <kbd>Esc</kbd> closes |
 
-Settings has the shortcut, the hover behavior, opening at login, the screen, full-screen apps, sound, clipboard, screenshots and what the island may show.
+Settings has the shortcut, the hover behavior, opening at login, the screen, full-screen apps, sound, lyrics, clipboard, screenshots, downloads and what the island may show.
 
 ## Permissions and privacy
 
@@ -57,6 +58,7 @@ Holm has no account and no analytics. A new installation asks for nothing at lau
 | Automation | The buttons of Spotify and Music | You press a music button |
 | Accessibility | Taking the keys for volume and brightness, so macOS does not show its own display | You turn on "Hide the displays of macOS" |
 | The folder of your screenshots | Noticing new ones | You turn on screenshots |
+| The Downloads folder | Noticing finished downloads | You turn on downloads |
 | Paste from other apps | Keeping what you copy, if your macOS asks about it | You turn on the clipboard |
 
 Without them, the rest keeps working. Only two things use the network: the album covers of Spotify, once music control is allowed, and lyrics, once you turn them on. Lyrics send the title and the artist of the song to [LRCLIB](https://lrclib.net) while the island shows it.

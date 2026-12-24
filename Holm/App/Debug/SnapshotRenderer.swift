@@ -39,7 +39,7 @@ enum SnapshotRenderer {
             let only = UserDefaults.standard.string(forKey: "only")?.split(separator: ",").map(String.init)
             let scenes = SnapshotScene.all.filter { only?.contains($0.name) ?? true }
             let backdrops = UserDefaults.standard.string(forKey: "backdrops")?.split(separator: ",").map(String.init)
-            for backdrop in SnapshotBackdrop.allCases where backdrops?.contains(backdrop.rawValue) ?? true {
+            for backdrop in SnapshotBackdrop.allCases where backdrops?.contains(backdrop.rawValue) ?? SnapshotBackdrop.forTests.contains(backdrop) {
                 window.contentView = NSHostingView(rootView: SnapshotBackdropView(backdrop: backdrop))
                 window.appearance = backdrop.appearance
                 // Glass takes a moment to follow a new appearance.
