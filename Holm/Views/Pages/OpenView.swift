@@ -34,7 +34,7 @@ struct OpenView: View {
         switch screen {
         case .home: HomeView(model: model)
         case .timer: TimerScreen(store: model.timer).readableOnGlass()
-        case .calendar: CalendarScreen(store: model.calendar).readableOnGlass()
+        case .calendar: CalendarScreen(store: model.calendar, reminders: model.reminders).readableOnGlass()
         case .shelf: ShelfScreen(model: model).readableOnGlass()
         case .clipboard: ClipboardScreen(model: model).readableOnGlass()
         case .controls: ControlsScreen(model: model)

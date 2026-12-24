@@ -4,6 +4,7 @@ import AppKit
 enum SystemSettings {
     enum Pane: String {
         case calendars = "Privacy_Calendars"
+        case reminders = "Privacy_Reminders"
         case automation = "Privacy_Automation"
         case filesAndFolders = "Privacy_FilesAndFolders"
         case pasteboard = "Privacy_Pasteboard"

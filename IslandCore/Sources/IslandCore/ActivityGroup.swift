@@ -6,7 +6,7 @@ public enum ActivityGroup: String, CaseIterable, Codable, Sendable {
         self = switch kind {
         case .agentWaiting, .agentRunning, .agentFinished: .agents
         case .timerFinished, .timerRunning, .breakRunning: .timer
-        case .eventSoon: .calendar
+        case .eventSoon, .reminderDue: .calendar
         case .batteryCritical, .systemStrained: .system
         case .music: .music
         case .powerConnected, .outputConnected, .screenshotTaken: .devices

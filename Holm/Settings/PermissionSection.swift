@@ -4,6 +4,7 @@ import SwiftUI
 /// Shows what macOS allows. Only the Allow button asks for anything.
 struct PermissionSection: View {
     var calendar: CalendarStore
+    var reminders: ReminderStore
     @State private var players: [MusicPlayer: PlayerRemote.Permission] = [:]
 
     var body: some View {
@@ -13,6 +14,13 @@ struct PermissionSection: View {
                 case .allowed: Text("Allowed")
                 case .notAsked: Button("Allow…", action: calendar.requestAccess)
                 case .denied: settingsButton(.calendars)
+                }
+            }
+            LabeledContent("Reminders") {
+                switch reminders.access {
+                case .allowed: Text("Allowed")
+                case .notAsked: Button("Allow…", action: reminders.requestAccess)
+                case .denied: settingsButton(.reminders)
                 }
             }
             ForEach(MusicPlayer.allCases, id: \.self) { player in
@@ -29,6 +37,7 @@ struct PermissionSection: View {
         .task { await refresh() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             calendar.updateAccess()
+            reminders.updateAccess()
             Task { await refresh() }
         }
     }

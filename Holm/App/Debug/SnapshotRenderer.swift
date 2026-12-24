@@ -18,7 +18,7 @@ enum SnapshotRenderer {
         // `-live YES` reads the real volume, battery and load. Reading needs no permission.
         let isLive = UserDefaults.standard.bool(forKey: "live")
         let model = IslandModel(
-            timer: TimerStore(defaults: defaults), calendar: CalendarStore(isLive: false), agents: AgentStore(folder: folder.appending(path: "agents")),
+            timer: TimerStore(defaults: defaults), calendar: CalendarStore(isLive: false), reminders: ReminderStore(isLive: false), agents: AgentStore(folder: folder.appending(path: "agents")),
             audio: AudioStore(isLive: isLive), brightness: BrightnessStore(isLive: isLive), system: SystemStore(isLive: isLive),
             music: MusicStore(isLive: isLive), lyrics: LyricsStore(isLive: false), preferences: Preferences(defaults: defaults),
             shortcut: ShortcutStore(defaults: defaults, isLive: isLive)
@@ -47,6 +47,7 @@ enum SnapshotRenderer {
                     controller.simulatedPointer = SnapshotScene.away
                     if !isLive { model.music.show(nil) }
                     model.calendar.show([], access: .notAsked)
+                    model.reminders.show([], access: .denied)
                     model.shortcut.show(nil)
                     if model.isOpen {
                         // Nobody closes and opens the island in the same moment.

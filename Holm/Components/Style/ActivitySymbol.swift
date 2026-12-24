@@ -12,6 +12,7 @@ extension Activity.Kind {
         case .agentWaiting: "hand.raised.fill"
         case .timerFinished: "bell.fill"
         case .eventSoon: "calendar"
+        case .reminderDue: "list.bullet"
         case .batteryCritical: "battery.0percent"
         case .systemStrained: "gauge.with.dots.needle.100percent"
         case .timerRunning: "timer"
@@ -29,7 +30,7 @@ extension Activity.Kind {
         switch self {
         case .timerRunning, .timerFinished: .islandTimer
         case .breakRunning: .islandBreak
-        case .eventSoon: .islandCalendar
+        case .eventSoon, .reminderDue: .islandCalendar
         case .agentWaiting, .agentRunning, .agentFinished: .islandAgent
         case .batteryCritical: .red
         case .systemStrained: .islandWarning

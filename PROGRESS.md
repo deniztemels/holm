@@ -271,3 +271,11 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - Every line has its place before anything is drawn, so only the lines in sight are views, and the screen is only drawn again when another line begins. The open page costs 5% of a core in a debug build, the player alone 4%.
 - The words in the pictures and tests are made up. Real lyrics belong to somebody.
 - The search was tried with well-known songs, English and Turkish, with a wrong artist and a wrong length. The movements were filmed. Not seen: lyrics beside a real playing song, and the switch in the settings window.
+
+## Reminders
+
+- The calendar page shows the reminders of a day below its events, in the same rows. Today also has what was missed, with its day in red. A reminder without a day has no place in a calendar and stays out.
+- The circle ticks one off. It stays for a moment, so a second click takes it back, and only then it is done in Reminders. Nothing else is ever changed there.
+- A reminder with a time shows up in the island when it is due, with Done, and leaves after five minutes. The switch is the one of the next event.
+- macOS asks only after a click on Allow, which stands as one line on the page of today. Whoever said no is not asked again and finds it in the settings. The entitlement of the calendar also covers reminders.
+- Seen with sample data, on dark and light, with and without a simulated camera housing. Not seen: the question of macOS, real reminders, and ticking one off for real, because nobody was there to allow it.

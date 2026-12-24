@@ -1,32 +1,47 @@
 import IslandCore
 import SwiftUI
 
-/// Seven days along the top and the plan of the chosen one below.
+/// Seven days along the top and the plan of the chosen one below, first the events and then the reminders.
 struct CalendarScreen: View {
     var store: CalendarStore
+    var reminders: ReminderStore
     @State private var chosenDay = Calendar.current.startOfDay(for: .now)
 
     var body: some View {
         let now = Date.now
-        let agenda = agenda(on: chosenDay, now: now)
+        let dueNow = due(on: chosenDay, now: now)
 
         VStack(spacing: 14) {
             HStack(spacing: 0) {
                 ForEach(CalendarEvent.days(from: now, calendar: .current), id: \.self) { day in
-                    DayButton(day: day, isChosen: day == chosenDay, events: self.agenda(on: day, now: now)) { chosenDay = day }
+                    DayButton(day: day, isChosen: day == chosenDay, colors: colors(on: day, now: now)) { chosenDay = day }
                 }
             }
             ZStack(alignment: .top) {
-                if store.access == .allowed {
-                    EventList(events: agenda, now: now)
-                        .id(chosenDay)
-                        .transition(.blurReplace)
-                } else {
-                    CalendarAccess(store: store)
+                VStack(spacing: 8) {
+                    if store.access != .allowed { CalendarAccess(store: store) }
+                    if store.access == .allowed || !dueNow.isEmpty {
+                        DayPlan(events: agenda(on: chosenDay, now: now), reminders: dueNow, done: reminders.done, now: now, toggle: reminders.toggle)
+                    }
+                    if store.access == .allowed, reminders.access == .notAsked, Calendar.current.isDateInToday(chosenDay) {
+                        ReminderAccess(store: reminders)
+                    }
                 }
+                .id(chosenDay)
+                .transition(.blurReplace)
             }
         }
         .animation(IslandMotion.page, value: chosenDay)
+        .animation(IslandMotion.contentIn, value: dueNow)
+    }
+
+    private func due(on day: Date, now: Date) -> [Reminder] {
+        guard reminders.access == .allowed else { return [] }
+        return Reminder.agenda(on: day, in: reminders.reminders, now: now, calendar: .current)
+    }
+
+    private func colors(on day: Date, now: Date) -> [Color] {
+        agenda(on: day, now: now).map(\.tint) + due(on: day, now: now).map(\.tint)
     }
 
     private func agenda(on day: Date, now: Date) -> [CalendarEvent] {
@@ -34,16 +49,19 @@ struct CalendarScreen: View {
     }
 }
 
-private struct EventList: View {
+private struct DayPlan: View {
     private static let rowHeight = 50.0
     /// The cut row at the end says that there is more to scroll to.
     private static let visibleRows = 3.5
 
     var events: [CalendarEvent]
+    var reminders: [Reminder]
+    var done: Set<String>
     var now: Date
+    var toggle: (String) -> Void
 
     var body: some View {
-        if events.isEmpty {
+        if events.isEmpty, reminders.isEmpty {
             Text("Nothing planned")
                 .font(.islandTitle)
                 .foregroundStyle(Color.islandSecondary)
@@ -51,25 +69,32 @@ private struct EventList: View {
         } else {
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    ForEach(events) { event in
-                        EventRow(event: event, now: now)
-                            .padding(.horizontal, 10)
-                            .frame(height: Self.rowHeight - 4)
-                            .smoked(in: .rect(cornerRadius: 16), 0.3)
-                            .padding(.vertical, 2)
+                    ForEach(events) { row(EventRow(event: $0, now: now)) }
+                    ForEach(reminders) { reminder in
+                        row(ReminderRow(reminder: reminder, now: now, isDone: done.contains(reminder.id)) { toggle(reminder.id) })
+                            .transition(.blurReplace)
                     }
                 }
             }
             .scrollBounceBehavior(.basedOnSize)
-            .frame(height: min(Double(events.count), Self.visibleRows) * Self.rowHeight)
+            .frame(height: min(Double(events.count + reminders.count), Self.visibleRows) * Self.rowHeight)
         }
+    }
+
+    private func row(_ content: some View) -> some View {
+        content
+            .padding(.horizontal, 10)
+            .frame(height: Self.rowHeight - 4)
+            .smoked(in: .rect(cornerRadius: 16), 0.3)
+            .padding(.vertical, 2)
     }
 }
 
 private struct DayButton: View {
     var day: Date
     var isChosen: Bool
-    var events: [CalendarEvent]
+    /// One for every event and reminder.
+    var colors: [Color]
     var action: () -> Void
     @State private var isHovered = false
 
@@ -94,9 +119,9 @@ private struct DayButton: View {
                     }
                     .background(.controlFill(isHovered ? .control : .clear), in: .circle)
                 HStack(spacing: 3) {
-                    ForEach(events.prefix(3)) { event in
+                    ForEach(Array(colors.prefix(3).enumerated()), id: \.offset) { _, color in
                         Circle()
-                            .fill(event.tint)
+                            .fill(color)
                             .frame(width: 5, height: 5)
                     }
                 }
@@ -109,7 +134,7 @@ private struct DayButton: View {
         .tracksHover($isHovered)
         .keyboardReachable(in: .rect(cornerRadius: 14), action: action)
         .accessibilityLabel(day.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "en_US"))))
-        .accessibilityValue(events.isEmpty ? "" : "\(events.count) events")
+        .accessibilityValue(colors.isEmpty ? "" : colors.count == 1 ? "1 entry" : "\(colors.count) entries")
         .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 }
