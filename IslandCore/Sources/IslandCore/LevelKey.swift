@@ -1,20 +1,25 @@
-/// The volume keys as macOS sends them, and what they do to a level.
-public enum VolumeKey: Equatable, Sendable {
-    case up, down, mute
+/// The keys for volume and brightness as macOS sends them, and what they do to a level.
+public enum LevelKey: Equatable, Sendable {
+    case volumeUp, volumeDown, mute, brightnessUp, brightnessDown
 
     public struct Press: Equatable, Sendable {
-        public var key: VolumeKey
+        public var key: LevelKey
         /// False when the key comes up again.
         public var isDown: Bool
     }
 
-    /// Reads `data1` of a system event about special keys. Returns nothing for every other key, such as brightness.
+    public var isBrightness: Bool { self == .brightnessUp || self == .brightnessDown }
+    public var goesUp: Bool { self == .volumeUp || self == .brightnessUp }
+
+    /// Reads `data1` of a system event about special keys. Returns nothing for every other key, such as play.
     public static func press(subtype: Int, data: Int) -> Press? {
         guard subtype == 8 else { return nil }
-        let key: VolumeKey
+        let key: LevelKey
         switch (data >> 16) & 0xFFFF {
-        case 0: key = .up
-        case 1: key = .down
+        case 0: key = .volumeUp
+        case 1: key = .volumeDown
+        case 2: key = .brightnessUp
+        case 3: key = .brightnessDown
         case 7: key = .mute
         default: return nil
         }

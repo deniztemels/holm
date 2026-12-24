@@ -7,8 +7,9 @@ struct PeekView: View {
 
     var body: some View {
         Group {
-            if model.showsLevel {
-                VolumePeek(store: model.audio)
+            if let level = model.shownLevel {
+                LevelPeek(kind: level, level: (level == .volume ? model.audio.volume : model.brightness.level) ?? 0)
+                    .id(level)
                     .transition(.blurReplace)
             } else if let activity = model.focus {
                 HStack(spacing: 12) {
@@ -44,44 +45,51 @@ struct PeekView: View {
         // The same distance on all sides keeps the round symbol concentric with the end of the island.
         .padding(.horizontal, 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .animation(IslandMotion.contentIn, value: model.showsLevel)
+        .animation(IslandMotion.contentIn, value: model.shownLevel)
         .contentShape(.rect)
         .onTapGesture { model.open() }
         .accessibilityAction(named: "Open", { model.open() })
     }
 }
 
-/// The volume while two fingers or the keys change it.
-private struct VolumePeek: View {
-    var store: AudioStore
+/// The volume or the brightness while two fingers or the keys change it.
+private struct LevelPeek: View {
+    var kind: IslandModel.Level
+    var level: Double
     @State private var width = 1.0
 
     var body: some View {
-        let volume = store.volume ?? 0
         HStack(spacing: 12) {
-            RowSymbol(symbol: volume == 0 ? "speaker.slash.fill" : "speaker.wave.3.fill", tint: .islandSound, level: volume)
+            RowSymbol(symbol: symbol, tint: .islandSound, level: kind == .volume ? level : nil)
                 .contentTransition(.symbolEffect(.replace))
-                .animation(IslandMotion.control, value: volume == 0)
+                .animation(IslandMotion.control, value: symbol)
             Capsule()
                 .fill(.controlFill(.hovered))
                 .overlay(alignment: .leading) {
                     Capsule()
                         .fill(Color.islandSound)
-                        .frame(width: LevelGeometry(length: width, thickness: 8).fillLength(for: volume))
+                        .frame(width: LevelGeometry(length: width, thickness: 8).fillLength(for: level))
                 }
                 .frame(height: 8)
                 .onGeometryChange(for: Double.self) { $0.size.width } action: { width = $0 }
                 // A key moves it by whole steps, which would jump.
-                .animation(IslandMotion.reduceMotion ? nil : .snappy(duration: 0.18), value: volume)
-            Text(volume, format: .percent.precision(.fractionLength(0)))
+                .animation(IslandMotion.reduceMotion ? nil : .snappy(duration: 0.18), value: level)
+            Text(level, format: .percent.precision(.fractionLength(0)))
                 .font(.islandTitle)
                 .monospacedDigit()
                 .frame(width: 46, alignment: .trailing)
                 .padding(.trailing, 8)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Volume")
-        .accessibilityValue(Text(volume, format: .percent.precision(.fractionLength(0))))
+        .accessibilityLabel(kind == .volume ? "Volume" : "Brightness")
+        .accessibilityValue(Text(level, format: .percent.precision(.fractionLength(0))))
+    }
+
+    private var symbol: String {
+        switch kind {
+        case .volume: level == 0 ? "speaker.slash.fill" : "speaker.wave.3.fill"
+        case .brightness: level < 0.5 ? "sun.min.fill" : "sun.max.fill"
+        }
     }
 }
 

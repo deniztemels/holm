@@ -41,10 +41,16 @@ final class Preferences {
             onChange?()
         }
     }
-    /// The volume keys go to Holm, so macOS has nothing to show.
-    var hidesSystemVolume: Bool {
+    var showsBrightness: Bool {
         didSet {
-            defaults.set(hidesSystemVolume, forKey: Key.hidesSystemVolume)
+            defaults.set(showsBrightness, forKey: Key.showsBrightness)
+            onChange?()
+        }
+    }
+    /// The keys for volume and brightness go to Holm, so macOS has nothing to show.
+    var hidesSystemLevels: Bool {
+        didSet {
+            defaults.set(hidesSystemLevels, forKey: Key.hidesSystemLevels)
             onChange?()
         }
     }
@@ -78,9 +84,10 @@ final class Preferences {
         static let usesGestures = "usesGestures"
         static let playsSound = "playsSound"
         static let showsVolume = "showsVolume"
+        static let showsBrightness = "showsBrightness"
         static let keepsClipboard = "keepsClipboard"
         static let collectsScreenshots = "collectsScreenshots"
-        static let hidesSystemVolume = "hidesSystemVolume"
+        static let hidesSystemLevels = "hidesSystemVolume"
         static let home = "nowPage"
         static let hasSeenWelcome = "hasSeenWelcome"
     }
@@ -95,7 +102,8 @@ final class Preferences {
         usesGestures = defaults.object(forKey: Key.usesGestures) as? Bool ?? true
         playsSound = defaults.bool(forKey: Key.playsSound)
         showsVolume = defaults.object(forKey: Key.showsVolume) as? Bool ?? true
-        hidesSystemVolume = defaults.bool(forKey: Key.hidesSystemVolume)
+        showsBrightness = defaults.object(forKey: Key.showsBrightness) as? Bool ?? true
+        hidesSystemLevels = defaults.bool(forKey: Key.hidesSystemLevels)
         keepsClipboard = defaults.bool(forKey: Key.keepsClipboard)
         collectsScreenshots = defaults.bool(forKey: Key.collectsScreenshots)
         hasSeenWelcome = defaults.bool(forKey: Key.hasSeenWelcome)

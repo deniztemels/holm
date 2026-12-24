@@ -36,7 +36,7 @@ extension IslandModel {
     var showsCover: Bool {
         switch phase {
         case .closed: activities.prefix(2).contains { $0.kind == .music }
-        case .announcement, .peek: focus?.kind == .music && !showsLevel
+        case .announcement, .peek: focus?.kind == .music && shownLevel == nil
         case .receiving: false
         case .open: mounted.contains(.home) && showsPlayer
         }
