@@ -109,6 +109,7 @@ final class IslandModel {
         system.onChange = { [weak self] in self?.publish($0, from: "system") }
         system.onNotice = { [weak self] in self?.notify($0) }
         audio.onNotice = { [weak self] in self?.notify($0) }
+        audio.onNoticeUpdate = { [weak self] in self?.update($0) }
         audio.onVolumeChange = { [weak self] in self?.levelDidChange(.volume) }
         brightness.onChange = { [weak self] in self?.levelDidChange(.brightness) }
         music.onChange = { [weak self] in self?.publish($0, from: "music") }
@@ -223,6 +224,13 @@ final class IslandModel {
         // A screenshot has its own flash.
         guard notice.kind != .screenshotTaken else { return }
         shine(Glow(color: notice.kind.tint, strength: 0.3))
+    }
+
+    /// Adds something to a notice that is still there. Once it is gone, nothing comes back for it.
+    private func update(_ notice: Activity) {
+        guard phase == .announcement, announced?.id == notice.id else { return }
+        announced = notice
+        updateHover { $0.announce(at: $1, for: HoverMachine.noticeDuration) }
     }
 
     /// The color says what comes next: green for a break, orange for focus.

@@ -8,6 +8,8 @@ struct AudioOutput: Identifiable, Equatable {
     var name: String
     var symbol: String
     var isBuiltIn = false
+    /// Only Bluetooth devices have one.
+    var address: String?
 }
 
 /// System volume and output device through the public CoreAudio properties.
@@ -17,9 +19,13 @@ final class AudioStore {
     private(set) var current: AudioDeviceID?
     /// Missing for outputs that have no volume of their own, such as most displays.
     private(set) var volume: Double?
+    /// Of the current output, if it has a battery and says how full it is.
+    private(set) var battery: Double?
 
     /// Another output took over the sound.
     @ObservationIgnored var onNotice: ((Activity) -> Void)?
+    /// The battery of an output that was just announced.
+    @ObservationIgnored var onNoticeUpdate: ((Activity) -> Void)?
     /// Something else moved the volume, such as the keys.
     @ObservationIgnored var onVolumeChange: (() -> Void)?
     @ObservationIgnored private var watch = OutputWatch()
@@ -85,7 +91,8 @@ final class AudioStore {
     }
 
     #if DEBUG
-    func show(_ outputs: [AudioOutput], volume: Double?) {
+    func show(_ outputs: [AudioOutput], volume: Double?, battery: Double? = nil) {
+        self.battery = battery
         self.outputs = outputs
         current = outputs.first?.id
         self.volume = volume
@@ -106,10 +113,45 @@ final class AudioStore {
             current = device
             watchVolume()
             volume = current.flatMap(Self.volume)
+            battery = nil
         }
         if let output = outputs.first(where: { $0.id == current }),
            let notice = watch.notice(for: output.id, name: output.name, symbol: output.symbol, isBuiltIn: output.isBuiltIn) {
             onNotice?(notice)
+            Task { await announceBattery(of: output, in: notice) }
+        }
+    }
+
+    // MARK: Battery
+
+    /// Asks again on its own only while somebody looks at it.
+    func followBattery() async {
+        while !Task.isCancelled {
+            await readBattery()
+            try? await Task.sleep(for: .seconds(60))
+        }
+    }
+
+    private func readBattery() async {
+        guard isLive, let output = outputs.first(where: { $0.id == current }), let address = output.address else { return }
+        let level = await Task.detached { BluetoothReport.read().flatMap { HeadphoneBattery.level(in: $0, for: address) } }.value
+        // Another output may have taken over in the meantime.
+        if output.id == current, level != battery { battery = level }
+    }
+
+    /// Headphones say how full they are a moment after they connect.
+    private func announceBattery(of output: AudioOutput, in notice: Activity) async {
+        guard output.address != nil else { return }
+        for pause in [0, 0.7, 1.2] {
+            try? await Task.sleep(for: .seconds(pause))
+            await readBattery()
+            guard output.id == current else { return }
+            guard let battery else { continue }
+            var notice = notice
+            notice.badge = battery.formatted(.percent.precision(.fractionLength(0)).locale(Locale(identifier: "en_US")))
+            notice.progress = battery
+            onNoticeUpdate?(notice)
+            return
         }
     }
 
@@ -149,13 +191,20 @@ final class AudioStore {
     private static func output(for device: AudioDeviceID) -> AudioOutput? {
         let streams: [AudioStreamID] = list(of: device, address(kAudioDevicePropertyStreams, scope: kAudioObjectPropertyScopeOutput))
         guard !streams.isEmpty, value(of: device, address(kAudioDevicePropertyIsHidden), initial: UInt32(0)) != 1 else { return nil }
-        var nameAddress = address(kAudioObjectPropertyName)
-        var name: Unmanaged<CFString>?
-        var size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
-        guard AudioObjectGetPropertyData(device, &nameAddress, 0, nil, &size, &name) == noErr,
-              let title = name?.takeRetainedValue() as String? else { return nil }
+        guard let title = text(of: device, kAudioObjectPropertyName) else { return nil }
         let transport = value(of: device, address(kAudioDevicePropertyTransportType), initial: UInt32(0))
-        return AudioOutput(id: device, name: title, symbol: symbol(for: transport, name: title), isBuiltIn: transport == kAudioDeviceTransportTypeBuiltIn)
+        return AudioOutput(
+            id: device, name: title, symbol: symbol(for: transport, name: title), isBuiltIn: transport == kAudioDeviceTransportTypeBuiltIn,
+            address: text(of: device, kAudioDevicePropertyDeviceUID).flatMap(HeadphoneBattery.address)
+        )
+    }
+
+    private static func text(of device: AudioDeviceID, _ selector: AudioObjectPropertySelector) -> String? {
+        var address = address(selector)
+        var text: Unmanaged<CFString>?
+        var size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+        guard AudioObjectGetPropertyData(device, &address, 0, nil, &size, &text) == noErr else { return nil }
+        return text?.takeRetainedValue() as String?
     }
 
     private static func symbol(for transport: UInt32?, name: String) -> String {

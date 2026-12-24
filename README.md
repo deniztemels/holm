@@ -23,7 +23,7 @@ Closed, it is only as wide as what it has to say. When two things happen at once
 
 ![Timer, calendar, shelf, clipboard, controls and the editor of the first page](docs/pages.png)
 
-It also speaks up for a moment when the volume or the brightness changes, a screenshot is taken, or a charger or headphones connect. Warnings appear only when there is a problem: battery at 10% or less, processor above 90% for two minutes, disk above 95%.
+It also speaks up for a moment when the volume or the brightness changes, a screenshot is taken, or a charger or headphones connect, with the battery of the headphones. Warnings appear only when there is a problem: battery at 10% or less, processor above 90% for two minutes, disk above 95%.
 
 ![The volume and a new screenshot](docs/moments.png)
 

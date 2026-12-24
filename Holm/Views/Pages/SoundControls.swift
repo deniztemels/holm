@@ -13,7 +13,7 @@ struct SoundControls: View {
         VStack(spacing: 10) {
             VStack(spacing: 4) {
                 OutputRow(
-                    name: current?.name ?? "No output", symbol: current?.symbol ?? "hifispeaker", isCurrent: true,
+                    name: current?.name ?? "No output", symbol: current?.symbol ?? "hifispeaker", isCurrent: true, battery: store.battery,
                     mark: others.isEmpty ? nil : isChoosing ? "checkmark" : "chevron.up.chevron.down"
                 ) { isChoosing.toggle() }
                     .disabled(others.isEmpty)
@@ -33,6 +33,8 @@ struct SoundControls: View {
         .fixedSize(horizontal: false, vertical: true)
         .animation(IslandMotion.page, value: isChoosing)
         .animation(IslandMotion.page, value: store.current)
+        .animation(IslandMotion.page, value: store.battery)
+        .task(id: store.current) { await store.followBattery() }
         .onChange(of: others.isEmpty) { if others.isEmpty { isChoosing = false } }
     }
 }
@@ -42,6 +44,7 @@ private struct OutputRow: View {
     var name: String
     var symbol: String
     var isCurrent = false
+    var battery: Double?
     var mark: String?
     var action: () -> Void
     @State private var isHovered = false
@@ -60,6 +63,10 @@ private struct OutputRow: View {
                     .lineLimit(1)
                     .contentTransition(.opacity)
                 Spacer(minLength: 0)
+                if let battery {
+                    BatteryLabel(level: battery)
+                        .transition(.blurReplace)
+                }
                 if let mark {
                     Image(systemName: mark)
                         .font(.system(size: 14, weight: .semibold))
@@ -75,7 +82,25 @@ private struct OutputRow: View {
         .tracksHover($isHovered, animation: .easeOut(duration: 0.15))
         .keyboardReachable(in: .rect(cornerRadius: 18), action: action)
         .accessibilityLabel(name)
+        .accessibilityValue(battery.map { "Battery \($0.formatted(.percent.precision(.fractionLength(0))))" } ?? "")
         .accessibilityAddTraits(isCurrent ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+/// The small battery tells the number from the volume below it.
+private struct BatteryLabel: View {
+    var level: Double
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Text(level, format: .percent.precision(.fractionLength(0)))
+                .font(.system(size: 15, weight: .medium, design: .rounded))
+                .monospacedDigit()
+                .contentTransition(IslandMotion.reduceMotion ? .identity : .numericText())
+            Image(systemName: "battery.\(Int((level * 4).rounded()) * 25)percent")
+                .font(.system(size: 15))
+        }
+        .foregroundStyle(level <= HeadphoneBattery.low ? Color.red : .islandSecondary)
     }
 }
 
