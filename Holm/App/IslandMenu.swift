@@ -49,10 +49,13 @@ final class IslandMenu: NSObject {
 
     /// A right click on a file of the shelf is about that file.
     private func addTools(for file: URL, to menu: NSMenu) {
-        if TextReader.canRead(file) {
-            add("Copy Text", "text.viewfinder", to: menu) { $0.shelf.copyText(in: file) }
-            menu.addItem(.separator())
-        }
+        let isPicture = FileTools.isPicture(file), isPDF = FileTools.isPDF(file)
+        if TextReader.canRead(file) { add("Copy Text", "text.viewfinder", to: menu) { $0.shelf.copyText(in: file) } }
+        if isPicture || isPDF { add("Make Smaller", "arrow.down.right.and.arrow.up.left", to: menu) { $0.shelf.makeSmaller(file) } }
+        if isPicture, !FileTools.isJPEG(file) { add("Convert to JPEG", "photo", to: menu) { $0.shelf.convertToJPEG(file) } }
+        let count = model.shelf.pdfs.count
+        if isPDF, count > 1 { add("Combine \(count) PDFs", "doc.on.doc", to: menu) { $0.shelf.combinePDFs(from: file) } }
+        if menu.numberOfItems > 0 { menu.addItem(.separator()) }
         add("Preview", "eye", to: menu) { $0.shelf.preview(file) }
         add("Show in Finder", "magnifyingglass", to: menu) { $0.shelf.showInFinder(file) }
         add("Remove from Shelf", "minus", to: menu) { $0.shelf.remove(.file(file)) }

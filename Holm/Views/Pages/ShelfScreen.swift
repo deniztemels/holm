@@ -4,6 +4,8 @@ import SwiftUI
 struct ShelfScreen: View {
     private static let rowHeight = 54.0
     private static let visibleRows = 4
+    /// Half of the next one says that there are more.
+    private static let rowsOfLongList = 4.5
 
     var model: IslandModel
     private var store: ShelfStore { model.shelf }
@@ -17,19 +19,27 @@ struct ShelfScreen: View {
             .task { model.screenshots.checkAgain() }
         } else {
             VStack(spacing: 12) {
-                ScrollView {
-                    VStack(spacing: 0) {
-                        ForEach(store.items, id: \.self) { item in
-                            ShelfRow(item: item, isMissing: item.file.map(store.missing.contains) ?? false, store: store)
-                                .padding(.horizontal, 8)
-                                .frame(height: Self.rowHeight - 4)
-                                .smoked(in: .rect(cornerRadius: 18), 0.3)
-                                .padding(.vertical, 2)
+                ScrollViewReader { reader in
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            ForEach(store.items, id: \.self) { item in
+                                ShelfRow(item: item, isMissing: item.file.map(store.missing.contains) ?? false, store: store)
+                                    .padding(.horizontal, 8)
+                                    .frame(height: Self.rowHeight - 4)
+                                    .smoked(in: .rect(cornerRadius: 18), 0.3)
+                                    .padding(.vertical, 2)
+                            }
                         }
                     }
+                    .modifier(FadesAtEnd(isLong: store.items.count > Self.visibleRows))
+                    .frame(height: min(Double(store.items.count), Self.rowsOfLongList) * Self.rowHeight)
+                    // A new file comes last, which may be out of sight. Its row has to be there first.
+                    .task(id: store.note) {
+                        guard let note = store.note, note.isDone else { return }
+                        try? await Task.sleep(for: .seconds(0.05))
+                        withAnimation(IslandMotion.page) { reader.scrollTo(ShelfItem.file(note.file)) }
+                    }
                 }
-                .scrollBounceBehavior(.basedOnSize)
-                .frame(height: Double(min(store.items.count, Self.visibleRows)) * Self.rowHeight)
                 HStack(spacing: 8) {
                     if !store.files.isEmpty { Hint(text: "Space to preview") }
                     Spacer(minLength: 0)

@@ -101,7 +101,6 @@ private struct DayPlan: View {
     private static let rowHeight = 48.0
     /// The row that fades at the end says that there is more to scroll to.
     private static let visibleRows = 3.5
-    private static let fade = 22.0
 
     var events: [CalendarEvent]
     var reminders: [Reminder]
@@ -128,19 +127,8 @@ private struct DayPlan: View {
                     }
                 }
             }
-            .scrollBounceBehavior(.basedOnSize)
-            // It would lie on the buttons. The fade tells that there is more.
-            .scrollIndicators(.never)
-            // The last row comes out of the fade when it is scrolled to.
-            .contentMargins(.bottom, isLong ? Self.fade : 0, for: .scrollContent)
+            .modifier(FadesAtEnd(isLong: isLong))
             .frame(height: min(count, Self.visibleRows) * Self.rowHeight)
-            .mask {
-                VStack(spacing: 0) {
-                    Color.black
-                    LinearGradient(colors: [.black, .black.opacity(isLong ? 0 : 1)], startPoint: .top, endPoint: .bottom)
-                        .frame(height: Self.fade)
-                }
-            }
         }
     }
 
