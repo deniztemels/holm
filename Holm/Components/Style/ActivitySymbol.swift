@@ -3,7 +3,14 @@ import SwiftUI
 
 extension Activity {
     /// The end of a focus already has the color of the break it leads to.
-    var tint: Color { action == .startBreak ? .islandBreak : kind.tint }
+    var tint: Color {
+        switch action {
+        case .startBreak: .islandBreak
+        // Nobody hears anything, so the color of the microphone is gone.
+        case .unmuteMicrophone: .white
+        default: kind.tint
+        }
+    }
 }
 
 extension Activity.Kind {
@@ -19,6 +26,7 @@ extension Activity.Kind {
         case .breakRunning: "cup.and.saucer.fill"
         case .agentRunning: "terminal.fill"
         case .agentFinished: "checkmark.circle.fill"
+        case .microphone: "mic.fill"
         case .music: "music.note"
         case .awake: "lightbulb.fill"
         case .powerConnected: "bolt.fill"
@@ -35,6 +43,7 @@ extension Activity.Kind {
         case .agentWaiting, .agentRunning, .agentFinished: .islandAgent
         case .batteryCritical: .red
         case .systemStrained, .awake: .islandWarning
+        case .microphone: .islandMicrophone
         case .music: .primary
         case .powerConnected: .islandBreak
         case .outputConnected: .islandSound

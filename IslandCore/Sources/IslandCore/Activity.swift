@@ -12,6 +12,7 @@ public struct Activity: Identifiable, Equatable, Sendable {
         case systemStrained
         case timerRunning
         case breakRunning
+        case microphone
         case agentRunning
         case agentFinished
         case music
@@ -31,7 +32,7 @@ public struct Activity: Identifiable, Equatable, Sendable {
         public var isAnnounced: Bool {
             switch self {
             case .agentWaiting, .timerFinished, .eventSoon, .reminderDue, .batteryCritical, .systemStrained, .agentFinished: true
-            case .timerRunning, .breakRunning, .agentRunning, .music, .awake, .powerConnected, .outputConnected, .screenshotTaken: false
+            case .timerRunning, .breakRunning, .microphone, .agentRunning, .music, .awake, .powerConnected, .outputConnected, .screenshotTaken: false
             }
         }
 
@@ -59,6 +60,8 @@ public struct Activity: Identifiable, Equatable, Sendable {
         case startFocus
         case togglePlayback
         case letSleep
+        case muteMicrophone
+        case unmuteMicrophone
     }
 
     public var id: String

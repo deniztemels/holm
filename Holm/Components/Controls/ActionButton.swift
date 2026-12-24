@@ -8,6 +8,8 @@ extension Activity.Action {
         case .completeReminder: "Done"
         case .stopTimer: "Done"
         case .letSleep: "End"
+        case .muteMicrophone: "Mute"
+        case .unmuteMicrophone: "Unmute"
         case .pauseTimer: "Pause"
         case .resumeTimer: "Resume"
         case .togglePlayback: "Pause"
@@ -23,6 +25,8 @@ extension Activity.Action {
         case .pauseTimer: "pause.fill"
         case .resumeTimer: "play.fill"
         case .togglePlayback: "pause.fill"
+        case .muteMicrophone: "mic.slash.fill"
+        case .unmuteMicrophone: "mic.fill"
         }
     }
 }

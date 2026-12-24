@@ -89,6 +89,7 @@ private extension ActivityGroup {
         case .timer: "Timer"
         case .calendar: "Next event and reminders"
         case .system: "Battery and system warnings"
+        case .microphone: "Microphone in use"
         case .music: "Music"
         case .devices: "Charger, headphones and screenshots"
         }
@@ -100,6 +101,7 @@ private extension ActivityGroup {
         case .timer: "timer"
         case .calendar: "calendar"
         case .system: "gauge.with.dots.needle.67percent"
+        case .microphone: "mic"
         case .music: "music.note"
         case .devices: "bolt.fill"
         }

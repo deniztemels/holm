@@ -287,3 +287,12 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - macOS holds the request, counts the time itself and drops it when Holm quits, so the Mac is never left awake by accident. This was checked with `pmset`.
 - A symbol without a word now stands in the middle of the closed island. It used to leave a gap on its right.
 - Not seen: the menu itself, and a display that really stays on for an hour.
+
+## Microphone
+
+- While another program has the microphone on, the island shows the orange microphone of the iPhone, after a timer and before music. Resting on it gives the name of the app and a button to mute.
+- Holm asks CoreAudio which programs have an input running. It never opens the microphone, so macOS asks nothing and shows no indicator for Holm. The parts of macOS that wait for Siri or dictation stay out, and a helper app counts as the app around it.
+- Mute works on the input device, so it holds for every program. It is undone when nobody listens anymore, when another microphone takes over and when Holm quits. After a crash the next start undoes it. The undoing was tried on the real microphone.
+- Half a second of patience, because some programs only try the microphone.
+- CoreAudio code that two stores need lives in `AudioProperty`.
+- Not seen: an app that really listens. Starting one would have needed somebody to allow the microphone.

@@ -1,0 +1,33 @@
+import Testing
+@testable import IslandCore
+
+struct MicrophoneUseTests {
+    @Test(arguments: [
+        ("/Applications/zoom.us.app/Contents/MacOS/zoom.us", "zoom.us"),
+        ("/Applications/Google Chrome.app/Contents/Frameworks/X.framework/Helpers/Google Chrome Helper.app/Contents/MacOS/Google Chrome Helper", "Google Chrome"),
+        ("/System/Applications/VoiceMemos.app/Contents/MacOS/VoiceMemos", "VoiceMemos"),
+        ("/usr/libexec/avconferenced", "FaceTime"),
+        ("/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.GPU.xpc/Contents/MacOS/com.apple.WebKit.GPU", "A website"),
+        ("/opt/homebrew/bin/ffmpeg", "ffmpeg")
+    ])
+    func programsHaveTheNameOfTheirApp(path: String, name: String) {
+        #expect(MicrophoneUse.name(ofProgramAt: path) == name)
+    }
+
+    @Test(arguments: ["", "/System/Library/PrivateFrameworks/CoreSpeech.framework/corespeechd", "/System/Library/CoreServices/Siri.app/Contents/MacOS/Siri", "/usr/libexec/audiomxd"])
+    func partsOfMacOSStayOut(path: String) {
+        #expect(MicrophoneUse.name(ofProgramAt: path) == nil)
+    }
+
+    @Test func theButtonDoesTheOpposite() {
+        #expect(MicrophoneUse.activities(for: [], isMuted: true).isEmpty)
+        #expect(MicrophoneUse.activities(for: ["Zoom"], isMuted: false).first?.action == .muteMicrophone)
+        #expect(MicrophoneUse.activities(for: ["Zoom", "FaceTime"], isMuted: true).first?.action == .unmuteMicrophone)
+        #expect(MicrophoneUse.activities(for: ["Zoom", "FaceTime"], isMuted: true).first?.title == "Zoom and 1 more")
+    }
+
+    @Test func standsBetweenTimerAndMusic() {
+        #expect(Activity.Kind.breakRunning.priority < Activity.Kind.microphone.priority)
+        #expect(Activity.Kind.microphone.priority < Activity.Kind.music.priority)
+    }
+}
