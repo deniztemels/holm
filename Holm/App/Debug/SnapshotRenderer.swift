@@ -375,6 +375,32 @@ enum SnapshotRenderer {
         type(.escape, into: controller.window)
         try await Task.sleep(for: .seconds(0.5))
         print("after second escape island open=\(model.isOpen)")
+
+        // The island opened by itself, and the pointer goes over to the preview.
+        controller.closesOnOutsideClick = true
+        model.preferences.hoverAction = .open
+        let frame = controller.window.frame
+        controller.simulatedPointer = CGPoint(x: frame.midX, y: frame.maxY - 4)
+        try await Task.sleep(for: .seconds(1.5))
+        print("opened by the pointer=\(model.isOpen) wants keyboard=\(model.wantsKeyboard)")
+        model.shelf.preview(model.shelf.files[0])
+        try await Task.sleep(for: .seconds(1))
+        controller.simulatedPointer = SnapshotScene.away
+        panel.makeKey()
+        try await Task.sleep(for: .seconds(2))
+        print("pointer away visible=\(panel.isVisible) key=\(panel.isKeyWindow) island open=\(model.isOpen) closes on click=\(controller.closesOnClick)")
+        _ = ShelfPreview.shared.close()
+        try await Task.sleep(for: .seconds(2))
+        print("preview gone island open=\(model.isOpen) closes on click=\(controller.closesOnClick)")
+        model.close()
+        model.shelf.removeAll()
+        try await Task.sleep(for: .seconds(1))
+        model.beginDrop()
+        model.drop(MockData.files.map { .file($0) })
+        for step in 1...10 {
+            try await Task.sleep(for: .seconds(0.5))
+            print("after the drop \(Double(step) / 2) s: \(model.phase)")
+        }
     }
 
     /// Opens the lyrics, waits for the next line, scrolls away by a click on another one, and goes back.

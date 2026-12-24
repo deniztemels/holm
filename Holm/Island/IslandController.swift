@@ -65,8 +65,9 @@ final class IslandController {
         panel.onCancel = { [weak model] in model?.cancel() }
         panel.onType = { [weak model] in model?.type($0) ?? false }
         ShelfPreview.shared.onClose = { [weak self] in
-            guard let self, model.wantsKeyboard, !DebugOptions.staysInactive else { return }
-            panel.makeKey()
+            guard let self else { return }
+            updateHitTesting()
+            if model.wantsKeyboard, !DebugOptions.staysInactive { panel.makeKey() }
         }
         panel.onSwipe = { [weak model] in model?.turnPage($0) }
         panel.turnsPages = { [weak model] in model?.isOpen ?? true }
@@ -119,7 +120,7 @@ final class IslandController {
             guard let self else { return }
             dragWatcher.mousePressed(changeCount: Self.dragPasteboard.changeCount)
             // The open shelf waits for the end of the press, because it may be the start of a drag to it.
-            if closesOnOutsideClick, model.isOpen, model.screen != .shelf { model.close() }
+            if closesOnClick, model.screen != .shelf { model.close() }
         }
         // A drag sends no mouseMoved, so the island would never notice files on their way.
         let dragged = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDragged) { [weak self] _ in
@@ -129,7 +130,7 @@ final class IslandController {
             guard let self else { return }
             let wasDragging = isDragging
             dragWatcher.mouseReleased(changeCount: Self.dragPasteboard.changeCount)
-            if closesOnOutsideClick, model.isOpen, model.screen == .shelf, !wasDragging, !NSMouseInRect(pointer, outline, false) { model.close() }
+            if closesOnClick, model.screen == .shelf, !wasDragging, !NSMouseInRect(pointer, outline, false) { model.close() }
             // A drop on the island arrives by itself. Everything else ends here.
             if model.phase == .receiving, !dropArea.contains(pointer) { model.cancelDrop() }
         }
@@ -141,6 +142,9 @@ final class IslandController {
             object: nil
         )
     }
+
+    /// A preview belongs to the shelf, so the island waits below it.
+    var closesOnClick: Bool { closesOnOutsideClick && model.isOpen && !ShelfPreview.shared.isVisible }
 
     @objc private func reposition() {
         guard let screen = IslandScreens.screen(for: model.preferences.screen) else { return }
@@ -265,7 +269,8 @@ final class IslandController {
         let position: HoverMachine.Pointer = if NSMouseInRect(pointer, shape, false) || (isClosed && isOnBubble) {
             .over
         } else if NSMouseInRect(pointer, shape.insetBy(dx: -Self.exitMargin, dy: -Self.exitMargin), false)
-            || (model.phase == .peek && isOnBubble) || NSMouseInRect(pointer, reached, false) {
+            || (model.phase == .peek && isOnBubble) || NSMouseInRect(pointer, reached, false)
+            || (model.isOpen && ShelfPreview.shared.isVisible) {
             .near
         } else {
             .outside
