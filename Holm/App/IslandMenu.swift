@@ -34,19 +34,50 @@ final class IslandMenu: NSObject {
             add("Start Pomodoro", "cup.and.saucer", to: menu) { $0.timer.start(.classic) }
         }
         menu.addItem(.separator())
+        menu.addItem(makeAwakeItem())
         add("Hide for 1 Hour", "eye.slash", to: menu) { $0.hide() }
         add("Settings…", "gearshape", to: menu) { $0.openSettings() }
         return menu
     }
 
-    private func add(_ title: String, _ symbol: String, to menu: NSMenu, action: @escaping (IslandModel) -> Void) {
+    private func makeAwakeItem() -> NSMenuItem {
+        let item = NSMenuItem(title: "Keep the Mac Awake", action: nil, keyEquivalent: "")
+        item.image = NSImage(systemSymbolName: "lightbulb", accessibilityDescription: nil)
+        item.state = model.awake.span == nil ? .off : .on
+        let choices = NSMenu()
+        for span in AwakeSpan.allCases {
+            let isChosen = model.awake.span == span
+            // The one with the check mark turns it off again.
+            add(span.title, nil, to: choices) { isChosen ? $0.awake.stop() : $0.awake.start(span) }.state = isChosen ? .on : .off
+        }
+        if model.awake.span != nil {
+            choices.addItem(.separator())
+            add("Turn Off", nil, to: choices) { $0.awake.stop() }
+        }
+        item.submenu = choices
+        return item
+    }
+
+    @discardableResult
+    private func add(_ title: String, _ symbol: String?, to menu: NSMenu, action: @escaping (IslandModel) -> Void) -> NSMenuItem {
         let item = menu.addItem(withTitle: title, action: #selector(run), keyEquivalent: "")
         item.target = self
-        item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        item.image = symbol.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) }
         item.representedObject = action
+        return item
     }
 
     @objc private func run(_ sender: NSMenuItem) {
         (sender.representedObject as? (IslandModel) -> Void)?(model)
+    }
+}
+
+private extension AwakeSpan {
+    var title: String {
+        switch self {
+        case .oneHour: "For 1 Hour"
+        case .twoHours: "For 2 Hours"
+        case .untilTurnedOff: "Until I Turn It Off"
+        }
     }
 }

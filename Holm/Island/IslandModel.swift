@@ -45,6 +45,7 @@ final class IslandModel {
     let screenshots: ScreenshotStore
     let audio: AudioStore
     let brightness: BrightnessStore
+    let awake: AwakeStore
     let system: SystemStore
     let music: MusicStore
     let lyrics: LyricsStore
@@ -75,7 +76,7 @@ final class IslandModel {
 
     init(
         timer: TimerStore = TimerStore(), calendar: CalendarStore = CalendarStore(), reminders: ReminderStore = ReminderStore(), agents: AgentStore = AgentStore(),
-        audio: AudioStore = AudioStore(), brightness: BrightnessStore = BrightnessStore(), system: SystemStore = SystemStore(),
+        audio: AudioStore = AudioStore(), brightness: BrightnessStore = BrightnessStore(), awake: AwakeStore = AwakeStore(), system: SystemStore = SystemStore(),
         music: MusicStore = MusicStore(), lyrics: LyricsStore = LyricsStore(), preferences: Preferences = Preferences(), shortcut: ShortcutStore = ShortcutStore(),
         clipboard: ClipboardStore = ClipboardStore(), screenshots: ScreenshotStore = ScreenshotStore()
     ) {
@@ -85,6 +86,7 @@ final class IslandModel {
         self.agents = agents
         self.audio = audio
         self.brightness = brightness
+        self.awake = awake
         self.system = system
         self.music = music
         self.lyrics = lyrics
@@ -110,6 +112,7 @@ final class IslandModel {
         timer.onChange = { [weak self] in self?.publish($0, from: "timer") }
         calendar.onChange = { [weak self] in self?.publish($0, from: "calendar") }
         reminders.onChange = { [weak self] in self?.publish($0, from: "reminders") }
+        awake.onChange = { [weak self] in self?.publish($0, from: "awake") }
         agents.onChange = { [weak self] in self?.publish($0, from: "agents") }
         system.onChange = { [weak self] in self?.publish($0, from: "system") }
         system.onNotice = { [weak self] in self?.notify($0) }
@@ -211,6 +214,7 @@ final class IslandModel {
         case .resumeTimer: timer.resume()
         case .startBreak, .startFocus: timer.startNextPhase()
         case .togglePlayback: music.send(.toggle)
+        case .letSleep: awake.stop()
         }
     }
 

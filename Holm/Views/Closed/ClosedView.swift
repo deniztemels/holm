@@ -9,6 +9,7 @@ struct ClosedView: View {
     var body: some View {
         // Not the width of the layout, which is already that of the open island while this one leaves.
         let width = model.activities.first.map(ClosedMetrics.width) ?? 0
+        let isAlone = model.activities.first.map(ClosedMetrics.isAlone) ?? false
         Button { model.open() } label: {
             HStack(spacing: 0) {
                 if let activity = model.activities.first {
@@ -37,7 +38,7 @@ struct ClosedView: View {
                 }
             }
             .lineLimit(1)
-            .padding(.leading, model.notch == nil ? ClosedMetrics.leading : 0)
+            .padding(.leading, model.notch != nil ? 0 : isAlone ? (ClosedMetrics.alone - ClosedMetrics.symbol) / 2 : ClosedMetrics.leading)
             .padding(.trailing, model.notch == nil ? ClosedMetrics.trailing : 0)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(.rect)

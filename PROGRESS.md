@@ -279,3 +279,11 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - A reminder with a time shows up in the island when it is due, with Done, and leaves after five minutes. The switch is the one of the next event.
 - macOS asks only after a click on Allow, which stands as one line on the page of today. Whoever said no is not asked again and finds it in the settings. The entitlement of the calendar also covers reminders.
 - Seen with sample data, on dark and light, with and without a simulated camera housing. Not seen: the question of macOS, real reminders, and ticking one off for real, because nobody was there to allow it.
+
+## Keeping the Mac awake
+
+- The right-click menu keeps the Mac and its display awake for one hour, two hours, or until it is turned off. The choice has a check mark, and choosing it again ends it.
+- The island shows a small light bulb for it, but only while there is nothing else, never as a second activity. A cup would look like a break. Resting on it says until when, with End, and the first page has the same row.
+- macOS holds the request, counts the time itself and drops it when Holm quits, so the Mac is never left awake by accident. This was checked with `pmset`.
+- A symbol without a word now stands in the middle of the closed island. It used to leave a gap on its right.
+- Not seen: the menu itself, and a display that really stays on for an hour.

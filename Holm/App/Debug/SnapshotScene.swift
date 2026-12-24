@@ -200,6 +200,10 @@ struct SnapshotScene {
         SnapshotScene(
             name: "battery-peek", activities: BatteryState(level: 0.08, isPluggedIn: false).activities, state: .peek
         ),
+        SnapshotScene(name: "awake", activities: [AwakeSpan.twoHours.activity(from: .now)]),
+        SnapshotScene(name: "awake-peek", activities: [AwakeSpan.twoHours.activity(from: .now)], state: .peek),
+        SnapshotScene(name: "awake-timer", activities: [MockData.timer, AwakeSpan.twoHours.activity(from: .now)]),
+        SnapshotScene(name: "awake-open", activities: [AwakeSpan.untilTurnedOff.activity(from: .now)], state: .open(.home)),
         SnapshotScene(name: "battery", activities: BatteryState(level: 0.08, isPluggedIn: false).activities),
         SnapshotScene(name: "disk", activities: MockData.reading.activities(processorIsStrained: false), state: .peek),
         SnapshotScene(name: "timer-new", setUp: { $0.timer.stop() }, state: .open(.timer)),

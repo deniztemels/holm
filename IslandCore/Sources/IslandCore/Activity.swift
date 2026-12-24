@@ -15,6 +15,8 @@ public struct Activity: Identifiable, Equatable, Sendable {
         case agentRunning
         case agentFinished
         case music
+        /// Only seen while there is nothing else.
+        case awake
         // Short notices. They are shown once and never take a place among the others.
         case powerConnected
         case outputConnected
@@ -29,7 +31,7 @@ public struct Activity: Identifiable, Equatable, Sendable {
         public var isAnnounced: Bool {
             switch self {
             case .agentWaiting, .timerFinished, .eventSoon, .reminderDue, .batteryCritical, .systemStrained, .agentFinished: true
-            case .timerRunning, .breakRunning, .agentRunning, .music, .powerConnected, .outputConnected, .screenshotTaken: false
+            case .timerRunning, .breakRunning, .agentRunning, .music, .awake, .powerConnected, .outputConnected, .screenshotTaken: false
             }
         }
 
@@ -56,6 +58,7 @@ public struct Activity: Identifiable, Equatable, Sendable {
         case startBreak
         case startFocus
         case togglePlayback
+        case letSleep
     }
 
     public var id: String

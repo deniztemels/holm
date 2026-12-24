@@ -20,6 +20,7 @@ extension Activity.Kind {
         case .agentRunning: "terminal.fill"
         case .agentFinished: "checkmark.circle.fill"
         case .music: "music.note"
+        case .awake: "lightbulb.fill"
         case .powerConnected: "bolt.fill"
         case .outputConnected: "headphones"
         case .screenshotTaken: "photo"
@@ -33,7 +34,7 @@ extension Activity.Kind {
         case .eventSoon, .reminderDue: .islandCalendar
         case .agentWaiting, .agentRunning, .agentFinished: .islandAgent
         case .batteryCritical: .red
-        case .systemStrained: .islandWarning
+        case .systemStrained, .awake: .islandWarning
         case .music: .primary
         case .powerConnected: .islandBreak
         case .outputConnected: .islandSound

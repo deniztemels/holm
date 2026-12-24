@@ -11,8 +11,8 @@ extension IslandModel {
         }
     }
 
-    /// Sits in the bubble beside the closed island.
-    var second: Activity? { activities.count > 1 ? activities[1] : nil }
+    /// Sits in the bubble beside the closed island. That the Mac stays awake is not worth one.
+    var second: Activity? { activities.count > 1 && activities[1].kind != .awake ? activities[1] : nil }
 
     /// The most important thing without a page of its own. The player leaves it one line.
     var homeless: Activity? {
