@@ -314,6 +314,7 @@ Holm was in use while this was written, so the app itself was never started. Vie
 
 - Space on the file under the pointer opens the Quick Look of macOS, and so does a click on the file. Space again closes it, the arrow keys walk through the files of the shelf, and Escape first closes the preview and then the island.
 - Holm is never the active app, so the preview does not get the keyboard. The island keeps it and passes these keys on.
+- While a preview is open, neither a click elsewhere nor the pointer leaving closes the island. An island that only the pointer opened closes together with its preview.
 - The preview grows out of the picture of the file. Links and texts have none.
 - Tried with real key events in the panel. The preview reported the right files, but it was not photographed, and the click was not tried.
 
@@ -352,6 +353,7 @@ Holm was in use while this was written, so the app itself was never started. Vie
 ## A last look at all of it
 
 - The scenes from before these features were compared with their pictures from the start. What changed is what was meant to: lyrics and their button in the player, the battery of the headphones, the time under the battery.
-- The load is not higher than before. Debug, a core at rest: closed 0 %, open with music 0.5 %, 21 to 42 MB. The whole app with all real sources took 0.5 % and 33 MB.
+- The load is not higher than before, 21 to 43 MB. The highest is the page with the lyrics, with 5.4 % of a core in Debug while a song plays. The whole app with all real sources, closed, took 0.5 % and 33 MB.
+- The crowded pages were also looked at around a simulated camera housing. Nothing is cut off.
 - The pictures in the README are photographs of the running app now, over a backdrop that only exists for them (`-backdrops poster`).
 - Still not seen anywhere: a Mac with a real camera housing. Its layout was only checked with a simulated one.
