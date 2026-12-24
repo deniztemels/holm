@@ -24,6 +24,11 @@ final class IslandModel {
     private(set) var shownLevel: Level? {
         didSet { if (shownLevel == nil) != (oldValue == nil) { moveOutline() } }
     }
+    enum Lock { case closed, open }
+    /// Stands alone in the closed island while the Mac is locked, and for a moment after that.
+    private(set) var lock: Lock? {
+        didSet { if (lock == nil) != (oldValue == nil) { moveOutline() } }
+    }
     /// Light around the island for a moment.
     private(set) var glow: Glow?
     /// Sent away for a while from the menu. Something important brings the island back.
@@ -44,6 +49,7 @@ final class IslandModel {
     let clipboard: ClipboardStore
     let screenshots: ScreenshotStore
     let downloads: DownloadStore
+    let disks: DiskStore
     let audio: AudioStore
     let microphone: MicrophoneStore
     let brightness: BrightnessStore
@@ -55,6 +61,8 @@ final class IslandModel {
     let shortcut: ShortcutStore
     let levelKeys = LevelKeys()
     private let agents: AgentStore
+    private let locks: LockStore
+    private let connection: ConnectionStore
     private let feed = ActivityFeed()
 
     // Answered and heard by whoever owns the window.
@@ -75,12 +83,14 @@ final class IslandModel {
     private let endOfHiding = Schedule()
     private let endOfLevel = Schedule()
     private let endOfGlow = Schedule()
+    private let endOfLock = Schedule()
 
     init(
         timer: TimerStore = TimerStore(), calendar: CalendarStore = CalendarStore(), reminders: ReminderStore = ReminderStore(), agents: AgentStore = AgentStore(),
         audio: AudioStore = AudioStore(), microphone: MicrophoneStore = MicrophoneStore(), brightness: BrightnessStore = BrightnessStore(), awake: AwakeStore = AwakeStore(), system: SystemStore = SystemStore(),
         music: MusicStore = MusicStore(), lyrics: LyricsStore = LyricsStore(), preferences: Preferences = Preferences(), shortcut: ShortcutStore = ShortcutStore(),
-        clipboard: ClipboardStore = ClipboardStore(), screenshots: ScreenshotStore = ScreenshotStore(), downloads: DownloadStore = DownloadStore()
+        clipboard: ClipboardStore = ClipboardStore(), screenshots: ScreenshotStore = ScreenshotStore(), downloads: DownloadStore = DownloadStore(),
+        disks: DiskStore = DiskStore(), connection: ConnectionStore = ConnectionStore(), locks: LockStore = LockStore()
     ) {
         self.timer = timer
         self.calendar = calendar
@@ -98,6 +108,9 @@ final class IslandModel {
         self.clipboard = clipboard
         self.screenshots = screenshots
         self.downloads = downloads
+        self.disks = disks
+        self.connection = connection
+        self.locks = locks
         motion.onSettle = { [weak self] in self?.swipeDidSettle() }
         feed.onRefresh = { [weak self] in self?.feedDidRefresh(news: $0, at: $1) }
         preferences.onChange = { [weak self] in
@@ -133,6 +146,9 @@ final class IslandModel {
         }
         downloads.onChange = { [weak self] in self?.publish($0, from: "downloads") }
         downloads.onFinish = { [weak self] in self?.downloadDidFinish($0) }
+        connection.onNotice = { [weak self] in self?.notify($0, for: HoverMachine.announcementDuration) }
+        disks.onNotice = { [weak self] in self?.notify($0, for: $0.action == nil ? HoverMachine.noticeDuration : HoverMachine.screenshotDuration) }
+        locks.onChange = { [weak self] in $0 ? self?.screenDidLock() : self?.screenDidUnlock() }
         screenshots.onNew = { [weak self] url in Task { await self?.collect(url) } }
     }
 
@@ -147,6 +163,9 @@ final class IslandModel {
         microphone.start()
         brightness.start()
         music.start()
+        connection.start()
+        disks.start()
+        locks.start()
         if preferences.keepsClipboard { clipboard.resume() }
         if preferences.collectsScreenshots { screenshots.start() }
         if preferences.showsDownloads { downloads.start() }
@@ -206,6 +225,8 @@ final class IslandModel {
 
     var layout: IslandLayout {
         switch phase {
+        case .closed where lock != nil:
+            return notch.map { .closed(around: $0, side: NotchGeometry.sideWidth, hasCoverOnRight: false) } ?? .closed(isQuiet: false, width: ClosedMetrics.alone)
         case .closed:
             if let notch {
                 let side = activities.first.map { ClosedMetrics.side(for: $0, hasSecond: second != nil) }
@@ -241,6 +262,7 @@ final class IslandModel {
         case .addToShelf(let url):
             shelf.add([.file(url)])
             open(.shelf)
+        case .eject(let url): disks.eject(url)
         }
     }
 
@@ -262,9 +284,10 @@ final class IslandModel {
     /// Shows what was connected, unless the island already has something to say.
     func notify(_ notice: Activity, for duration: Double = HoverMachine.noticeDuration) {
         guard !isHidden, preferences.shows(ActivityGroup(notice.kind)) else { return }
-        guard phase == .closed || (phase == .announcement && announced?.kind.isNotice == true) else { return }
+        let isAnswer = notice.kind == .diskEjected
+        guard phase == .closed || (phase == .announcement && announced?.kind.isNotice == true) || (isAnswer && phase == .peek) else { return }
         announced = notice
-        updateHover { $0.announce(at: $1, for: duration) }
+        updateHover { $0.announce(at: $1, for: duration, isAnswer: isAnswer) }
         // A screenshot has its own flash.
         guard notice.kind != .screenshotTaken else { return }
         shine(Glow(color: notice.kind.tint, strength: 0.3))
@@ -288,6 +311,27 @@ final class IslandModel {
     func shine(_ glow: Glow) {
         self.glow = glow
         endOfGlow.once(after: Glow.duration + 0.2) { [weak self] in self?.glow = nil }
+    }
+
+    // MARK: Locking
+
+    /// Nobody sees the island now. The lock is already there when the desktop comes back.
+    func screenDidLock() {
+        guard preferences.showsUnlocking else { return }
+        close()
+        endOfLock.cancel()
+        lock = .closed
+    }
+
+    func screenDidUnlock() {
+        guard preferences.showsUnlocking, phase == .closed else { return lock = nil }
+        lock = .closed
+        // The desktop fades in first.
+        endOfLock.once(after: 0.45) { [weak self] in
+            guard let self, lock != nil else { return }
+            lock = .open
+            endOfLock.once(after: 1.1) { [weak self] in self?.lock = nil }
+        }
     }
 
     // MARK: Hiding
@@ -573,6 +617,8 @@ final class IslandModel {
         isTurningPage = false
         abandonSwipe()
         phase = hover.phase
+        // Whoever opens the island wants to see something else.
+        if phase != .closed { lock = nil }
         moveOutline()
         onPhaseChange?()
     }

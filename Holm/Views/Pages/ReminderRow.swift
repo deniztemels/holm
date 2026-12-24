@@ -3,6 +3,8 @@ import SwiftUI
 
 /// Laid out like an event, with a circle to tick off instead of the bar.
 struct ReminderRow: View {
+    static let markWidth = 20.0
+
     var reminder: Reminder
     var now: Date
     var isDone: Bool
@@ -13,14 +15,13 @@ struct ReminderRow: View {
 
     var body: some View {
         Button(action: toggle) {
-            HStack(spacing: 10) {
+            HStack(spacing: 11) {
                 Image(systemName: isDone ? "checkmark.circle.fill" : "circle")
                     .symbolRenderingMode(.monochrome)
-                    .font(.system(size: 21, weight: isDone ? .regular : .light))
+                    .font(.system(size: 20, weight: isDone ? .regular : .light))
                     .foregroundStyle(isDone || isHovered ? reminder.tint : reminder.tint.opacity(0.8))
                     .contentTransition(IslandMotion.reduceMotion ? .identity : .symbolEffect(.replace))
-                    .frame(width: 24, height: 36)
-                    .padding(.leading, -4)
+                    .frame(width: Self.markWidth, height: 36)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(reminder.title)
                         .font(.islandTitle)

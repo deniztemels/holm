@@ -31,7 +31,7 @@ struct IslandContent: View {
                         .transition(LiquidTransition(leaving: .easeOut(duration: 0.15)))
                 }
             }
-            if model.phase == .closed, model.notch == nil, let second = model.second {
+            if model.phase == .closed, model.lock == nil, model.notch == nil, let second = model.second {
                 ClosedBubble(model: model, activity: second)
                     .modifier(OnBubble(motion: model.motion))
                     .transition(.opacity.combined(with: .scale(0.5)))
@@ -50,6 +50,7 @@ struct IslandContent: View {
         .animation(IslandMotion.page, value: model.screen)
         .animation(IslandMotion.contentIn, value: model.activities)
         .animation(IslandMotion.contentIn, value: model.announced)
+        .animation(IslandMotion.contentIn, value: model.lock == nil)
         .animation(IslandMotion.contentIn, value: ObjectIdentifier(model.motion.cover))
     }
 }

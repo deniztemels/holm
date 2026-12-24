@@ -3,9 +3,9 @@ import IslandCore
 
 /// Where every line stands. Known before anything is drawn, so only the lines in sight have to be views.
 struct LyricsMetrics {
-    static let size = 23.0
-    static let spacing = 15.0
-    static let interlude = 26.0
+    static let size = 28.0
+    static let spacing = 18.0
+    static let interlude = 31.0
 
     private(set) var tops: [Double] = []
     private(set) var heights: [Double] = []

@@ -95,8 +95,9 @@ public struct HoverMachine: Equatable, Sendable {
     }
 
     /// Never interrupts something the user opened.
-    public mutating func announce(at now: Double, for duration: Double = announcementDuration) {
-        guard phase == .closed || phase == .announcement else { return }
+    /// An answer to something the user just did may take the place of the quick look.
+    public mutating func announce(at now: Double, for duration: Double = announcementDuration, isAnswer: Bool = false) {
+        guard phase == .closed || phase == .announcement || (isAnswer && phase == .peek) else { return }
         phase = .announcement
         needsExit = false
         if pointer == .outside {

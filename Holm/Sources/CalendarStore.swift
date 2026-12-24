@@ -11,6 +11,9 @@ final class CalendarStore {
     private(set) var events: [CalendarEvent] = [] {
         didSet { if events != oldValue { onChange?(CalendarEvent.activities(for: events)) } }
     }
+    /// The month that is open on the calendar page. Only looked up while somebody sees it.
+    private(set) var month: MonthGrid?
+    private(set) var monthEvents: [CalendarEvent] = []
     @ObservationIgnored var onChange: (([Activity]) -> Void)?
     @ObservationIgnored private let store = EKEventStore()
     private let refreshes = Schedule()
@@ -48,12 +51,27 @@ final class CalendarStore {
         }
     }
 
+    /// Nothing closes it again.
+    func show(_ month: MonthGrid?) {
+        self.month = month
+        readMonth()
+    }
+
+    private func readMonth() {
+        guard let month else { return monthEvents = [] }
+        guard isLive else { return monthEvents = events }
+        guard access == .allowed else { return }
+        let predicate = store.predicateForEvents(withStart: month.start, end: month.end, calendars: nil)
+        monthEvents = store.events(matching: predicate).map(CalendarEvent.init)
+    }
+
     private func refresh() {
         guard access == .allowed else { return }
         // The seven days of the calendar page.
         let start = Calendar.current.startOfDay(for: .now)
         let predicate = store.predicateForEvents(withStart: start, end: start + 7 * 24 * 3600, calendars: nil)
         events = store.events(matching: predicate).map(CalendarEvent.init)
+        readMonth()
     }
 
     #if DEBUG

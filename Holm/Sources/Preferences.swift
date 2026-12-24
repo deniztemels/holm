@@ -54,6 +54,10 @@ final class Preferences {
             onChange?()
         }
     }
+    /// A small lock opens in the island after the Mac was unlocked.
+    var showsUnlocking: Bool {
+        didSet { defaults.set(showsUnlocking, forKey: Key.showsUnlocking) }
+    }
     /// Words of the current song. They come from the internet, so somebody has to want them.
     var showsLyrics: Bool {
         didSet { defaults.set(showsLyrics, forKey: Key.showsLyrics) }
@@ -93,6 +97,7 @@ final class Preferences {
         static let playsSound = "playsSound"
         static let showsVolume = "showsVolume"
         static let showsBrightness = "showsBrightness"
+        static let showsUnlocking = "showsUnlocking"
         static let showsLyrics = "showsLyrics"
         static let keepsClipboard = "keepsClipboard"
         static let collectsScreenshots = "collectsScreenshots"
@@ -114,6 +119,7 @@ final class Preferences {
         showsVolume = defaults.object(forKey: Key.showsVolume) as? Bool ?? true
         showsBrightness = defaults.object(forKey: Key.showsBrightness) as? Bool ?? true
         hidesSystemLevels = defaults.bool(forKey: Key.hidesSystemLevels)
+        showsUnlocking = defaults.object(forKey: Key.showsUnlocking) as? Bool ?? true
         showsLyrics = defaults.bool(forKey: Key.showsLyrics)
         keepsClipboard = defaults.bool(forKey: Key.keepsClipboard)
         collectsScreenshots = defaults.bool(forKey: Key.collectsScreenshots)

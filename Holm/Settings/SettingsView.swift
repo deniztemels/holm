@@ -27,6 +27,7 @@ struct SettingsView: View {
                 ForEach(ActivityGroup.allCases, id: \.self) { group in
                     Toggle(isOn: isShown(group)) { Label(group.title, systemImage: group.symbol) }
                 }
+                Toggle(isOn: Bindable(model.preferences).showsUnlocking) { Label("Unlocking the Mac", systemImage: "lock.open") }
                 if model.downloads.state == .blocked {
                     SettingsNote(text: "Allow the Downloads folder under Files and Folders, then turn Downloads off and on.", isWarning: true)
                 }
@@ -98,7 +99,8 @@ private extension ActivityGroup {
         case .system: "Battery and system warnings"
         case .microphone: "Microphone in use"
         case .music: "Music"
-        case .devices: "Charger, headphones and screenshots"
+        case .devices: "Charger, headphones, disks and screenshots"
+        case .internet: "Internet lost and back"
         case .downloads: "Downloads"
         }
     }
@@ -112,6 +114,7 @@ private extension ActivityGroup {
         case .microphone: "mic"
         case .music: "music.note"
         case .devices: "bolt.fill"
+        case .internet: "wifi"
         case .downloads: "arrow.down.circle"
         }
     }

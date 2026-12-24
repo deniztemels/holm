@@ -16,6 +16,8 @@ final class ReminderStore {
     private(set) var done: Set<String> = [] {
         didSet { if done != oldValue { tell() } }
     }
+    /// How far ahead somebody looks, beyond the next seven days.
+    @ObservationIgnored private var horizon: Date?
     @ObservationIgnored var onChange: (([Activity]) -> Void)?
     @ObservationIgnored private let store = EKEventStore()
     private let refreshes = Schedule()
@@ -54,6 +56,13 @@ final class ReminderStore {
         }
     }
 
+    /// Nothing means the next seven days again.
+    func look(until date: Date?) {
+        guard date != horizon else { return }
+        horizon = date
+        if isLive { Task { await refresh() } }
+    }
+
     /// A second click takes it back.
     func toggle(_ id: String) {
         if done.contains(id) {
@@ -88,7 +97,7 @@ final class ReminderStore {
 
     private func refresh() async {
         guard access == .allowed else { return }
-        let end = Calendar.current.startOfDay(for: .now) + 7 * 24 * 3600
+        let end = max(Calendar.current.startOfDay(for: .now) + 7 * 24 * 3600, horizon ?? .distantPast)
         let predicate = store.predicateForIncompleteReminders(withDueDateStarting: nil, ending: end, calendars: nil)
         // The answer comes on another thread, and its objects must not leave it.
         reminders = await withCheckedContinuation { continuation in

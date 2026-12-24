@@ -33,10 +33,9 @@ struct PlayerSection: View {
                         ScrollingText(text: state.title)
                             .font(.islandHeadline)
                         NextSongLine(title: music.nextSong, progress: music.progress) {
-                            ArtistLine(
-                                artist: state.artist.isEmpty ? music.playerName : state.artist, lyrics: lyrics,
-                                progress: music.progress
-                            ) { model.open(.lyrics) }
+                            ScrollingText(text: state.artist.isEmpty ? music.playerName : state.artist)
+                                .font(.system(size: 16, weight: .medium))
+                                .foregroundStyle(Color.islandSecondary)
                         }
                     }
                     .lineLimit(1)
@@ -64,6 +63,11 @@ struct PlayerSection: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .readableOnGlass()
+                }
+                if let lyrics, let progress = music.progress {
+                    SungLine(lyrics: lyrics, progress: progress) { model.open(.lyrics) }
+                        .readableOnGlass()
+                        .transition(.blurReplace)
                 }
                 if let progress = music.progress {
                     TrackBar(progress: progress, seek: music.seek)
@@ -133,37 +137,45 @@ private struct NextSongLine<Content: View>: View {
     }
 }
 
-/// The artist, or the words that are sung right now.
-private struct ArtistLine: View {
-    var artist: String
-    var lyrics: Lyrics?
-    var progress: TrackProgress?
+/// The words that are sung right now, in a line of their own. It keeps its height, so nothing moves when the singer rests.
+private struct SungLine: View {
+    var lyrics: Lyrics
+    var progress: TrackProgress
     var open: () -> Void
 
     var body: some View {
-        if let lyrics, let progress, progress.isPlaying {
-            LyricsClock(lyrics: lyrics, progress: progress) { index in
-                let line = index.map { lyrics.lines[$0].text } ?? ""
-                Button(action: open) {
-                    ZStack(alignment: .leading) {
-                        Text(line.isEmpty ? artist : line)
-                            .foregroundStyle(line.isEmpty ? Color.islandSecondary : .white.opacity(0.88))
-                            .minimumScaleFactor(0.8)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .id(line.isEmpty ? -1 : index)
+        LyricsClock(lyrics: lyrics, progress: progress) { index in
+            let line = index.map { lyrics.lines[$0].text } ?? ""
+            Button(action: open) {
+                ZStack(alignment: .leading) {
+                    if line.isEmpty {
+                        Image(systemName: "ellipsis")
+                            .foregroundStyle(Color.islandSecondary)
+                            .transition(.blurReplace)
+                    } else {
+                        // Two sizes and no more, or the words would grow and shrink with every line.
+                        ViewThatFits(in: .horizontal) {
+                            Text(line)
+                                .lineLimit(1)
+                                .fixedSize()
+                            Text(line)
+                                .font(.system(size: 17, weight: .bold))
+                                .lineLimit(2)
+                                .minimumScaleFactor(0.8)
+                        }
+                            .id(index)
                             .transition(.blurReplace)
                     }
-                    .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
-                .animation(IslandMotion.contentIn, value: line)
-                .accessibilityHint("Shows the lyrics")
+                .font(.system(size: 22, weight: .bold))
+                .frame(maxWidth: .infinity, minHeight: 42, maxHeight: 42, alignment: .leading)
+                .contentShape(.rect)
             }
-            .font(.system(size: 16, weight: .medium))
-        } else {
-            ScrollingText(text: artist)
-                .font(.system(size: 16, weight: .medium))
-                .foregroundStyle(Color.islandSecondary)
+            .buttonStyle(PressableButtonStyle())
+            .keyboardReachable(in: .rect(cornerRadius: 8), action: open)
+            .animation(IslandMotion.contentIn, value: index)
+            .accessibilityLabel(line.isEmpty ? "Instrumental" : line)
+            .accessibilityHint("Shows the lyrics")
         }
     }
 }

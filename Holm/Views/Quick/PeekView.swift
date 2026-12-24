@@ -28,7 +28,7 @@ struct PeekView: View {
                     } else if case .addToShelf(let url) = activity.action {
                         DownloadPeek(activity: activity, url: url, model: model)
                     } else if activity.kind.isNotice || activity.kind == .downloading {
-                        NoticePeek(activity: activity)
+                        NoticePeek(activity: activity, perform: model.perform)
                     } else {
                         ActivityRow(activity: activity, perform: model.perform)
                     }
@@ -140,9 +140,10 @@ private struct DownloadPeek: View {
     }
 }
 
-/// Something was connected or is on its way. Nothing to press, only to see.
+/// Something was connected or is on its way. Mostly nothing to press, only to see.
 private struct NoticePeek: View {
     var activity: Activity
+    var perform: (Activity.Action) -> Void
     @State private var hasAppeared = false
 
     var body: some View {
@@ -159,6 +160,10 @@ private struct NoticePeek: View {
                 .monospacedDigit()
                 .foregroundStyle(activity.progress.map(Color.battery) ?? activity.kind.tint)
                 .padding(.trailing, 8)
+                .transition(.blurReplace)
+        }
+        if let action = activity.action {
+            ActionButton(action: action, color: activity.kind.tint, perform: perform)
                 .transition(.blurReplace)
         }
     }

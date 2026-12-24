@@ -11,36 +11,46 @@ struct ClosedView: View {
         let width = model.activities.first.map(ClosedMetrics.width) ?? 0
         let isAlone = model.activities.first.map(ClosedMetrics.isAlone) ?? false
         Button { model.open() } label: {
-            HStack(spacing: 0) {
-                if let activity = model.activities.first {
-                    if let notch = model.notch {
-                        let side = ClosedMetrics.side(for: activity, hasSecond: model.second != nil)
-                        // The camera covers the middle.
-                        leading(activity)
-                            .frame(width: side)
-                        Spacer(minLength: notch.width)
-                        Group {
-                            if let second = model.second {
-                                ClosedSymbol(activity: second)
+            ZStack {
+                if let lock = model.lock {
+                    ClosedLock(isOpen: lock == .open)
+                        .frame(width: model.notch == nil ? nil : NotchGeometry.sideWidth)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: model.notch == nil ? .center : .leading)
+                        .transition(.blurReplace)
+                } else {
+                    HStack(spacing: 0) {
+                        if let activity = model.activities.first {
+                            if let notch = model.notch {
+                                let side = ClosedMetrics.side(for: activity, hasSecond: model.second != nil)
+                                // The camera covers the middle.
+                                leading(activity)
+                                    .frame(width: side)
+                                Spacer(minLength: notch.width)
+                                Group {
+                                    if let second = model.second {
+                                        ClosedSymbol(activity: second)
+                                    } else {
+                                        trailing(activity)
+                                            .minimumScaleFactor(0.8)
+                                            .padding(.horizontal, 4)
+                                    }
+                                }
+                                .frame(width: side)
                             } else {
+                                leading(activity)
+                                Spacer(minLength: 0)
                                 trailing(activity)
-                                    .minimumScaleFactor(0.8)
-                                    .padding(.horizontal, 4)
+                                    .modifier(ClearOfCover(model: model, leading: ClosedMetrics.leading + ClosedMetrics.symbol + ClosedMetrics.spacing - width / 2, trailing: width / 2 - ClosedMetrics.trailing, distance: ClosedMetrics.spacing - 1))
                             }
                         }
-                        .frame(width: side)
-                    } else {
-                        leading(activity)
-                        Spacer(minLength: 0)
-                        trailing(activity)
-                            .modifier(ClearOfCover(model: model, leading: ClosedMetrics.leading + ClosedMetrics.symbol + ClosedMetrics.spacing - width / 2, trailing: width / 2 - ClosedMetrics.trailing, distance: ClosedMetrics.spacing - 1))
                     }
+                    .lineLimit(1)
+                    .padding(.leading, model.notch != nil ? 0 : isAlone ? (ClosedMetrics.alone - ClosedMetrics.symbol) / 2 : ClosedMetrics.leading)
+                    .padding(.trailing, model.notch == nil ? ClosedMetrics.trailing : 0)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .transition(.blurReplace)
                 }
             }
-            .lineLimit(1)
-            .padding(.leading, model.notch != nil ? 0 : isAlone ? (ClosedMetrics.alone - ClosedMetrics.symbol) / 2 : ClosedMetrics.leading)
-            .padding(.trailing, model.notch == nil ? ClosedMetrics.trailing : 0)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(.rect)
         }
         .buttonStyle(SquishyButtonStyle(motion: model.motion))

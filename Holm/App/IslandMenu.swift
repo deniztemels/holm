@@ -34,6 +34,7 @@ final class IslandMenu: NSObject {
             add("Start Pomodoro", "cup.and.saucer", to: menu) { $0.timer.start(.classic) }
         }
         addModes(to: menu)
+        addDisks(to: menu)
         menu.addItem(.separator())
         menu.addItem(makeAwakeItem())
         add("Hide for 1 Hour", "eye.slash", to: menu) { $0.hide() }
@@ -55,6 +56,22 @@ final class IslandMenu: NSObject {
         for mode in PlayerModes.Repeat.choices(for: player) {
             add(mode.title, nil, to: choices) { $0.music.setRepeat(mode) }.state = mode == current ? .on : .off
         }
+        item.submenu = choices
+    }
+
+    /// The button beside a new disk is gone after a moment, but the disk is needed for longer.
+    private func addDisks(to menu: NSMenu) {
+        let disks = model.disks.disks
+        guard !disks.isEmpty else { return }
+        menu.addItem(.separator())
+        if disks.count == 1 {
+            add("Eject \(disks[0].name)", "eject", to: menu) { $0.disks.eject(disks[0].url) }
+            return
+        }
+        let item = menu.addItem(withTitle: "Eject", action: nil, keyEquivalent: "")
+        item.image = NSImage(systemSymbolName: "eject", accessibilityDescription: nil)
+        let choices = NSMenu()
+        for disk in disks { add(disk.name, nil, to: choices) { $0.disks.eject(disk.url) } }
         item.submenu = choices
     }
 

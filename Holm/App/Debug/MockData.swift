@@ -97,6 +97,7 @@ enum MockData {
     """)
     static let covers = [cover([.systemOrange, .systemPurple], "sun.horizon.fill"), cover([.systemTeal, .systemIndigo], "moon.stars.fill")]
     static let music = song.activities[0]
+    static let disk = Disk(url: URL(filePath: "/Volumes/USB STICK"), name: "USB STICK", free: 27_400_000_000)
     static let download = Activity(id: "download", kind: .downloading, title: "Nature Documentary 4K.mov", detail: "1.3 GB of 3.1 GB", badge: "42%")
     /// A real app, file and folder, plus one that does not exist.
     static let files = [

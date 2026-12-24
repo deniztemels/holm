@@ -15,7 +15,7 @@ Closed, it is only as wide as what it has to say. When two things happen at once
 | **Music** | Spotify, Music and everything else macOS shows as Now Playing, such as YouTube in a browser. The cover turns over with the song. In Music a star marks a favorite, and the last seconds say what comes next. |
 | **Lyrics** | The line that is sung, and all of them after a click. For Spotify and Music. *Off until you turn it on.* |
 | **Timer and Pomodoro** | Presets, or four rounds of focus and break. Nothing starts by itself, and both survive sleep and a relaunch. |
-| **Calendar** | The next seven days, and the next event ten minutes ahead with a Join button for Zoom, Meet and Teams. |
+| **Calendar** | Today's date, large, with the next six days beside it. Click it for the whole month. Also the next event ten minutes ahead with a Join button for Zoom, Meet and Teams. |
 | **Reminders** | Below the events of a day, ready to be ticked off. One with a time shows up when it is due. |
 | **Shelf** | Drop files, folders, links or text on the island, drag them out later or send them with AirDrop. <kbd>Space</kbd> previews a file. Of files it keeps references, never copies. |
 | **Screenshots** | New ones land on the shelf and show up for a moment, ready to be dragged. *Off until you turn it on.* |
@@ -27,7 +27,7 @@ Closed, it is only as wide as what it has to say. When two things happen at once
 
 ![Lyrics, calendar with reminders, shelf, clipboard, timer and controls](docs/pages.png)
 
-It also speaks up for a moment when the volume or the brightness changes, a screenshot is taken, or a charger or headphones connect, with the battery of the headphones. Warnings appear only when there is a problem: battery at 10% or less, processor above 90% for two minutes, disk above 95%.
+It greets you with a small lock that opens when you unlock the Mac. It also speaks up for a moment when the volume or the brightness changes, a screenshot is taken, or a charger, headphones or a disk connect. Headphones bring their battery, and a disk a button to eject it, which also stays in the menu of a right click. When the internet is gone, it says so, and again when it is back. Warnings appear only when there is a problem: battery at 10% or less, processor above 90% for two minutes, disk above 95%.
 
 ![The volume and a finished download](docs/moments.png)
 
