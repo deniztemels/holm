@@ -374,3 +374,13 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - Vision reads them on this Mac. Turkish came out letter by letter in the samples. In code the spaces around brackets may differ.
 - Only after a click, never in advance, because reading every screenshot would cost time and battery for nothing.
 - Tried with a real click on sample pictures and a pasteboard of its own, with text, without text, and around a simulated camera housing.
+
+## Tools for files on the shelf
+
+- In the menu of a right click: Make Smaller for pictures and PDFs, Convert to JPEG, and Combine PDFs once there are two. The new file lies beside the original and comes to the shelf.
+- An original is only read. A new file is written elsewhere first and then moved, because a move never replaces a file. A taken name gets a number.
+- Smaller means 1600 pixels on the long side. Pictures with transparent places stay PNG. If less than a tenth would be saved, nothing is made and the row says "Already small".
+- A smaller picture loses its place and its camera, which suits a picture that is sent away. A converted one keeps them.
+- Moving pictures are left out, because only their first moment would be left. A locked PDF is not combined.
+- Tried with sample files and one real photo: names that are taken, a closed folder, a broken file, a turned photo, a locked PDF, the order of pages. The originals had the same checksum afterwards.
+- Long lists on the shelf and in the clipboard end in a fade like the calendar. The scroll bar lay on their buttons.

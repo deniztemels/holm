@@ -5,6 +5,8 @@ import SwiftUI
 struct ClipboardScreen: View {
     private static let rowHeight = 54.0
     private static let visibleRows = 5
+    /// Half of the next one says that there are more.
+    private static let rowsOfLongList = 5.5
 
     var model: IslandModel
     private var store: ClipboardStore { model.clipboard }
@@ -62,8 +64,8 @@ struct ClipboardScreen: View {
                     }
                     .animation(IslandMotion.page, value: items.map(\.id))
                 }
-                .scrollBounceBehavior(.basedOnSize)
-                .frame(height: Double(min(items.count, Self.visibleRows)) * Self.rowHeight)
+                .modifier(FadesAtEnd(isLong: items.count > Self.visibleRows))
+                .frame(height: min(Double(items.count), Self.rowsOfLongList) * Self.rowHeight)
                 HStack(spacing: 8) {
                     Hint(text: hint(for: items))
                         .contentTransition(.opacity)

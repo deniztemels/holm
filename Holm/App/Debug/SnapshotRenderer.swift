@@ -402,6 +402,27 @@ enum SnapshotRenderer {
         try Self.write(try await capture(camera), "text-shelf", folder)
         try await Task.sleep(for: .seconds(2))
         print("text: note gone=\(model.shelf.note == nil)")
+        // More than fit, with two PDFs among them. The new file comes last.
+        let pages = try ["one.pdf", "two.pdf"].map { name in
+            let url = folder.appending(path: name).standardizedFileURL
+            let document = PDFDocument()
+            guard let page = NSImage(contentsOf: words).flatMap(PDFPage.init) else { throw CocoaError(.featureUnsupported) }
+            document.insert(page, at: 0)
+            document.write(to: url)
+            return url
+        }
+        model.shelf.add(pages.map(ShelfItem.file) + MockData.files.map(ShelfItem.file))
+        try await Task.sleep(for: .seconds(1))
+        try Self.write(try await capture(camera), "tools-long", folder)
+        model.shelf.hovered = pages[0]
+        describe(IslandMenu(model: model).makeMenu())
+        model.shelf.combinePDFs(from: pages[0])
+        try await Task.sleep(for: .seconds(1.5))
+        try Self.write(try await capture(camera), "tools-combined", folder)
+        model.shelf.makeSmaller(words)
+        try await Task.sleep(for: .seconds(1.5))
+        try Self.write(try await capture(camera), "tools-small", folder)
+        print("text: \(model.shelf.files.map(\.lastPathComponent)) \(model.shelf.note?.text ?? "-")")
         model.shelf.removeAll()
     }
 

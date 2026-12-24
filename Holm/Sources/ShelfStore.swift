@@ -111,6 +111,43 @@ final class ShelfStore {
         }
     }
 
+    // MARK: Making new files
+
+    var pdfs: [URL] { files.filter { FileTools.isPDF($0) && !missing.contains($0) } }
+
+    func makeSmaller(_ url: URL) {
+        make(from: url, "Making it smaller…") { () async throws(FileTools.Failure) in try await FileTools.makeSmaller(url) } tell: { new in
+            guard let old = FileTools.size(of: url), let size = FileTools.size(of: new) else { return "Smaller" }
+            return NewFileName.comparison(new: size, old: old)
+        }
+    }
+
+    func convertToJPEG(_ url: URL) {
+        make(from: url, "Converting…") { () async throws(FileTools.Failure) in try await FileTools.convertToJPEG(url) } tell: { _ in "Converted" }
+    }
+
+    func combinePDFs(from url: URL) {
+        let pdfs = pdfs
+        make(from: url, "Combining…") { () async throws(FileTools.Failure) in try await FileTools.combine(pdfs) } tell: { _ in "\(pdfs.count) PDFs in one" }
+    }
+
+    /// The original stays, and what was made from it comes to the shelf as well.
+    private func make(from url: URL, _ progress: String, work: @escaping () async throws(FileTools.Failure) -> URL, tell answer: @escaping (URL) -> String) {
+        tell(Note(file: url, text: progress), for: 120)
+        Task {
+            do throws(FileTools.Failure) {
+                let new = try await work()
+                let rejected = list.add([.file(new)])
+                await FileIcon.prepare([new])
+                // On a full shelf nobody would find it.
+                if rejected > 0 { showInFinder(new) }
+                tell(Note(file: rejected > 0 ? url : new, text: answer(new), isDone: true), for: 5)
+            } catch {
+                tell(Note(file: url, text: error.text), for: 4)
+            }
+        }
+    }
+
     private func tell(_ note: Note, for duration: Double) {
         self.note = note
         endOfNote.once(after: duration) { [weak self] in self?.note = nil }
@@ -123,6 +160,17 @@ final class ShelfStore {
             await checkFiles()
             guard !available.isEmpty else { return }
             NSSharingService(named: .sendViaAirDrop)?.perform(withItems: available)
+        }
+    }
+}
+
+private extension FileTools.Failure {
+    var text: String {
+        switch self {
+        case .unreadable: "Could not be read"
+        case .locked: "A PDF is locked"
+        case .notSmaller: "Already small"
+        case .notSaved: "Could not be saved beside it"
         }
     }
 }
