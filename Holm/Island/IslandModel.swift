@@ -466,6 +466,22 @@ final class IslandModel {
         }
     }
 
+    /// Letters nobody else wanted. Only the clipboard has something to search.
+    func type(_ text: String) -> Bool {
+        guard isOpen, screen == .clipboard else { return false }
+        if text == "\r", !clipboard.query.isEmpty, let first = clipboard.found.first {
+            clipboard.copy(first)
+            return true
+        }
+        return clipboard.type(text)
+    }
+
+    /// Escape first ends the search and only then closes the island.
+    func cancel() {
+        if isOpen, screen == .clipboard, clipboard.endSearch() { return }
+        close()
+    }
+
     func close() {
         updateHover { machine, _ in machine.close() }
     }

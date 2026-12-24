@@ -1,8 +1,8 @@
 import Foundation
 
 /// One thing that was copied, in the formats needed to copy it again.
-public struct ClipboardItem: Identifiable, Equatable, Sendable {
-    public enum Content: Equatable, Sendable {
+public struct ClipboardItem: Identifiable, Equatable, Codable, Sendable {
+    public enum Content: Equatable, Codable, Sendable {
         case text(String)
         case link(String)
         case files([URL])
@@ -25,13 +25,24 @@ public struct ClipboardItem: Identifiable, Equatable, Sendable {
 
     public var size: Int { parts.reduce(0) { $0 + $1.values.reduce(0) { $0 + $1.count } } }
 
+    /// Every word has to be somewhere in it, or in the name of its app.
+    func matches(_ words: [String]) -> Bool {
+        let content = switch content {
+        case .text(let text), .link(let text): text
+        case .files(let urls): urls.map(\.lastPathComponent).joined(separator: " ")
+        case .image: "image"
+        }
+        let key = "\(content) \(source ?? "")".searchKey
+        return words.allSatisfy(key.contains)
+    }
+
     /// The same thing copied from two apps differs in its formatting, but not for the eye.
     func isSame(as other: ClipboardItem) -> Bool {
         content == .image ? parts == other.parts : content == other.content
     }
 }
 
-/// The last things that were copied, newest first. Lives in memory only.
+/// The last things that were copied, newest first, and what the user pinned. Only the pinned ones outlive Holm.
 public struct ClipboardHistory: Equatable, Sendable {
     public static let limit = 20
     /// A single copy above this is left out, and older ones make room so that all together stay below the second.
@@ -39,11 +50,36 @@ public struct ClipboardHistory: Equatable, Sendable {
     public static let totalSize = 60_000_000
 
     public private(set) var items: [ClipboardItem] = []
+    /// Above all others, and not part of any limit but their own.
+    public private(set) var pinned: [ClipboardItem] = []
 
-    public init() {}
+    public init(pinned: [ClipboardItem] = []) {
+        self.pinned = pinned
+    }
+
+    public var all: [ClipboardItem] { pinned + items }
+
+    public func matching(_ query: String) -> [ClipboardItem] {
+        let words = query.searchKey.split(whereSeparator: \.isWhitespace).map(String.init)
+        return words.isEmpty ? all : all.filter { $0.matches(words) }
+    }
+
+    public func isPinned(_ id: UUID) -> Bool { pinned.contains { $0.id == id } }
+
+    /// Pins a copy, or lets a pinned one go back to the others. Returns false if there is no room.
+    @discardableResult
+    public mutating func togglePin(_ id: UUID) -> Bool {
+        if let index = pinned.firstIndex(where: { $0.id == id }) {
+            add(pinned.remove(at: index))
+            return true
+        }
+        guard pinned.count < Self.limit, let index = items.firstIndex(where: { $0.id == id }) else { return false }
+        pinned.append(items.remove(at: index))
+        return true
+    }
 
     public mutating func add(_ item: ClipboardItem) {
-        guard item.size <= Self.itemSize else { return }
+        guard item.size <= Self.itemSize, !pinned.contains(where: { $0.isSame(as: item) }) else { return }
         var item = item
         if let index = items.firstIndex(where: { $0.isSame(as: item) }) {
             // The row moves up instead of a second one turning up.
@@ -54,8 +90,12 @@ public struct ClipboardHistory: Equatable, Sendable {
         while items.count > Self.limit || items.reduce(0, { $0 + $1.size }) > Self.totalSize { items.removeLast() }
     }
 
-    public mutating func remove(_ id: UUID) { items.removeAll { $0.id == id } }
+    public mutating func remove(_ id: UUID) {
+        items.removeAll { $0.id == id }
+        pinned.removeAll { $0.id == id }
+    }
 
+    /// What is pinned stays.
     public mutating func removeAll() { items = [] }
 }
 

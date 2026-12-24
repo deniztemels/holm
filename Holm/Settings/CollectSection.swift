@@ -16,7 +16,7 @@ struct CollectSection: View {
         } header: {
             Text("Clipboard and screenshots")
         } footer: {
-            Text("The last 20 copies stay in memory until Holm quits. What password managers mark as secret is never read.")
+            Text("The last 20 copies stay in memory until Holm quits. Only what you pin is kept on this Mac. What password managers mark as secret is never read.")
                 .foregroundStyle(.secondary)
         }
     }

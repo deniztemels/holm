@@ -62,7 +62,8 @@ final class IslandController {
     }
 
     private func connectPanel() {
-        panel.onCancel = { [weak model] in model?.close() }
+        panel.onCancel = { [weak model] in model?.cancel() }
+        panel.onType = { [weak model] in model?.type($0) ?? false }
         panel.onSwipe = { [weak model] in model?.turnPage($0) }
         panel.turnsPages = { [weak model] in model?.isOpen ?? true }
         panel.pagesFollow = { [weak model] in model?.showsPages == true && !IslandMotion.reduceMotion }

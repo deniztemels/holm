@@ -50,4 +50,47 @@ struct ClipboardTests {
         #expect(history.items.reduce(0) { $0 + $1.size } <= ClipboardHistory.totalSize)
         #expect(history.items[0].content == .text("large 7"))
     }
+
+    @Test func aPinnedCopyStaysOnTopAndOutsideOfTheLimit() {
+        var history = ClipboardHistory()
+        history.add(text("keep"))
+        let id = history.items[0].id
+        #expect(history.togglePin(id) == true)
+        for number in 0..<30 { history.add(text("\(number)")) }
+        history.add(text("keep"))
+        #expect(history.items.count == ClipboardHistory.limit)
+        #expect(history.all.first?.id == id)
+        #expect(history.all.filter { $0.content == .text("keep") }.count == 1)
+        history.removeAll()
+        #expect(history.all.map(\.id) == [id])
+        history.togglePin(id)
+        #expect(history.pinned.isEmpty && history.items.map(\.id) == [id])
+    }
+
+    @Test func pinsHaveALimitToo() {
+        var history = ClipboardHistory()
+        var answers: [Bool] = []
+        for number in 0...ClipboardHistory.limit {
+            history.add(text("\(number)"))
+            answers.append(history.togglePin(history.items[0].id))
+        }
+        #expect(answers.filter { $0 }.count == ClipboardHistory.limit)
+        #expect(history.items.count == 1)
+    }
+
+    @Test func searchForgivesSpelling() {
+        var history = ClipboardHistory()
+        history.add(ClipboardItem(content: .text("Işık ve Gölge"), parts: [["a": Data([1])]], source: "Notes"))
+        history.add(ClipboardItem(content: .files([URL(filePath: "/tmp/Report Final.pdf")]), parts: [["a": Data([2])]], source: "Finder"))
+        #expect(history.matching("isik GOLGE").count == 1)
+        #expect(history.matching("notes gölge").count == 1)
+        #expect(history.matching("final").count == 1)
+        #expect(history.matching("tmp").isEmpty)
+        #expect(history.matching("  ").count == 2)
+    }
+
+    @Test func aPinSurvivesItsFile() throws {
+        let item = ClipboardItem(content: .link("https://apple.com"), parts: [["a": Data([1, 2])]], source: "Safari")
+        #expect(try PropertyListDecoder().decode(ClipboardItem.self, from: PropertyListEncoder().encode(item)) == item)
+    }
 }

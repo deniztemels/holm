@@ -21,7 +21,7 @@ enum SnapshotRenderer {
             timer: TimerStore(defaults: defaults), calendar: CalendarStore(isLive: false), reminders: ReminderStore(isLive: false), agents: AgentStore(folder: folder.appending(path: "agents")),
             audio: AudioStore(isLive: isLive), microphone: MicrophoneStore(isLive: false), brightness: BrightnessStore(isLive: isLive), awake: AwakeStore(isLive: isLive), system: SystemStore(isLive: isLive),
             music: MusicStore(isLive: isLive), lyrics: LyricsStore(isLive: false), preferences: Preferences(defaults: defaults),
-            shortcut: ShortcutStore(defaults: defaults, isLive: isLive)
+            shortcut: ShortcutStore(defaults: defaults, isLive: isLive), clipboard: ClipboardStore(pins: nil)
         )
         let controller = IslandController(model: model)
         controller.closesOnOutsideClick = false

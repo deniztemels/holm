@@ -53,6 +53,19 @@ enum MockData {
         ]
     }()
 
+    static let clipboard: ClipboardHistory = {
+        func text(_ text: String, _ source: String) -> ClipboardItem { ClipboardItem(content: .text(text), parts: [["a": Data(text.utf8)]], source: source) }
+        var history = ClipboardHistory()
+        history.add(text("TR00 0000 0000 0000 0000 0000 00", "Notes"))
+        history.togglePin(history.items[0].id)
+        history.add(text("ssh -L 8080:localhost:80 server", "Terminal"))
+        history.add(ClipboardItem(content: .files([files[3]]), parts: [["a": Data([1])]], source: "Finder"))
+        history.add(ClipboardItem(content: .link("https://developer.apple.com/design/human-interface-guidelines"), parts: [["a": Data([2])]], source: "Safari"))
+        history.add(text("Meeting notes: ship the island, then sleep for a very long time", "Notes"))
+        history.add(text("Rüya", "Safari"))
+        return history
+    }()
+
     static func countdown(_ minutes: Int, left: Double) -> CountdownTimer {
         CountdownTimer(minutes: minutes, startingAt: .now - (Double(minutes) * 60 - left))
     }

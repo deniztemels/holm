@@ -55,9 +55,8 @@ public enum LyricsMatch {
         one == other || (min(one.count, other.count) >= 3 && (one.contains(other) || other.contains(one)))
     }
 
-    /// Letters and digits only, without accents. A dotless i has none to lose, so it is replaced.
+    /// Letters and digits only.
     private static func key(_ text: String) -> String {
-        text.replacing("ı", with: "i").folding(options: [.diacriticInsensitive, .caseInsensitive, .widthInsensitive], locale: Locale(identifier: "en_US"))
-            .filter { $0.isLetter || $0.isNumber }
+        text.searchKey.filter { $0.isLetter || $0.isNumber }
     }
 }
