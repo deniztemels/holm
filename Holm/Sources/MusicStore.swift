@@ -15,6 +15,9 @@ final class MusicStore {
                 return
             }
             if oldValue?.isSameTrack(as: state) != true {
+                // The next song may be liked or not, and another player has modes of its own.
+                modes = oldValue?.app == state.app ? PlayerModes(isShuffling: modes.isShuffling, repeats: modes.repeats) : PlayerModes()
+                readModes()
                 if state.player != nil { system.look() }
                 loadCover()
                 if state.position == nil { readPosition() }
@@ -40,6 +43,8 @@ final class MusicStore {
     private(set) var tint: NSColor?
     /// Unknown until the player has said it.
     private(set) var progress: TrackProgress?
+    /// Shuffle, repeat and the heart, as far as the player tells.
+    private(set) var modes = PlayerModes()
     /// The user turned the Automation permission down, so the buttons cannot work.
     private(set) var isBlocked = false
     @ObservationIgnored var onChange: (([Activity]) -> Void)?
@@ -130,6 +135,7 @@ final class MusicStore {
             // The first answer may only now come with the permission to read more.
             if cover?.image == nil { loadCover() }
             if progress == nil { readPosition() }
+            readModes()
         }
     }
 
@@ -157,6 +163,35 @@ final class MusicStore {
         guard progress != nil else { return }
         progress?.move(to: position, at: .now)
         send(.seek(position))
+    }
+
+    // MARK: Modes
+
+    func toggleShuffle() {
+        guard let isOn = modes.isShuffling else { return }
+        modes.isShuffling = !isOn
+        send(.shuffle(!isOn))
+    }
+
+    func setRepeat(_ mode: PlayerModes.Repeat) {
+        guard modes.repeats != nil else { return }
+        modes.repeats = mode
+        send(.repeats(mode))
+    }
+
+    func toggleFavorite() {
+        guard let isOn = modes.isFavorite else { return }
+        modes.isFavorite = !isOn
+        send(.favorite(!isOn))
+    }
+
+    /// Players do not say when these change, so they are asked with every song, every look and after every command.
+    func readModes() {
+        guard isLive, let state, let player = state.player else { return }
+        Task {
+            guard let found = await PlayerRemote.modes(of: player), let current = self.state, current.isSameTrack(as: state), !isSending else { return }
+            if found != modes { modes = found }
+        }
     }
 
     /// Someone may have moved the position in the player itself, which not every player announces.
@@ -205,8 +240,9 @@ final class MusicStore {
     }
 
     #if DEBUG
-    func show(_ state: PlayerState?, image: NSImage? = nil, isBlocked: Bool = false) {
+    func show(_ state: PlayerState?, image: NSImage? = nil, isBlocked: Bool = false, modes: PlayerModes = PlayerModes()) {
         self.state = state
+        self.modes = modes
         self.isBlocked = isBlocked
         cover = state.map { Cover(track: $0.title, image: image) }
     }

@@ -8,6 +8,10 @@ nonisolated enum PlayerRemote {
         case toggle, next, previous
         /// In seconds from the start of the track.
         case seek(Double)
+        case shuffle(Bool)
+        case repeats(PlayerModes.Repeat)
+        /// Only Music lets anybody change this without an account.
+        case favorite(Bool)
     }
 
     enum Permission {
@@ -27,11 +31,11 @@ nonisolated enum PlayerRemote {
             case .toggle: try event(suite, "PlPs", for: player)
             case .next: try event(suite, "Next", for: player)
             case .previous: try event(suite, "Prev", for: player)
-            case .seek: try event("core", "setd", for: player)
+            case .seek, .shuffle, .repeats, .favorite: try event("core", "setd", for: player)
             }
-            if case .seek(let position) = command {
-                event.setParam(property("pPos", of: .null()), forKeyword: keyDirectObject)
-                event.setParam(NSAppleEventDescriptor(double: position), forKeyword: code("data"))
+            if let (object, value) = change(for: command, of: player) {
+                event.setParam(object, forKeyword: keyDirectObject)
+                event.setParam(value, forKeyword: code("data"))
             }
             // Only the question of macOS may take long. A player that hangs would block the buttons for a minute.
             _ = try reply(to: event, timeout: currentPermission(for: player) == .allowed ? 5 : 60)
@@ -63,6 +67,35 @@ nonisolated enum PlayerRemote {
     @concurrent static func position(of player: MusicPlayer) async -> Double? {
         guard currentPermission(for: player) == .allowed else { return nil }
         return try? get(property("pPos", of: .null()), from: player)?.doubleValue
+    }
+
+    /// Never asks for permission. Every question the player does not answer stays open.
+    @concurrent static func modes(of player: MusicPlayer) async -> PlayerModes? {
+        guard currentPermission(for: player) == .allowed else { return nil }
+        let isShuffling = try? get(property(player == .spotify ? "pShu" : "pShE", of: .null()), from: player)?.booleanValue
+        switch player {
+        case .spotify:
+            let repeats = try? get(property("pRep", of: .null()), from: player)?.booleanValue
+            return PlayerModes(isShuffling: isShuffling, repeats: repeats.map { $0 ? .all : .off })
+        case .music:
+            let repeats = try? get(property("pRpt", of: .null()), from: player)?.enumCodeValue
+            let isFavorite = try? get(property("pLov", of: property("pTrk", of: .null())), from: player)?.booleanValue
+            return PlayerModes(isShuffling: isShuffling, repeats: repeats.flatMap { code in repeatCodes.first { self.code($0.value) == code }?.key }, isFavorite: isFavorite)
+        }
+    }
+
+    private static let repeatCodes: [PlayerModes.Repeat: String] = [.off: "kRpO", .one: "kRp1", .all: "kAll"]
+
+    /// What a command sets, and to what. Nothing for the commands that only do something.
+    private static func change(for command: Command, of player: MusicPlayer) -> (NSAppleEventDescriptor, NSAppleEventDescriptor)? {
+        switch command {
+        case .toggle, .next, .previous: nil
+        case .seek(let position): (property("pPos", of: .null()), NSAppleEventDescriptor(double: position))
+        case .shuffle(let isOn): (property(player == .spotify ? "pShu" : "pShE", of: .null()), NSAppleEventDescriptor(boolean: isOn))
+        case .repeats(let mode) where player == .spotify: (property("pRep", of: .null()), NSAppleEventDescriptor(boolean: mode != .off))
+        case .repeats(let mode): (property("pRpt", of: .null()), NSAppleEventDescriptor(enumCode: code(repeatCodes[mode] ?? "kRpO")))
+        case .favorite(let isOn): (property("pLov", of: property("pTrk", of: .null())), NSAppleEventDescriptor(boolean: isOn))
+        }
     }
 
     /// Never asks either. macOS only knows the answer while the player runs.

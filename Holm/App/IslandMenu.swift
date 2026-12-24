@@ -33,11 +33,29 @@ final class IslandMenu: NSObject {
             add("Start 25 Minutes", "timer", to: menu) { $0.timer.start(minutes: 25) }
             add("Start Pomodoro", "cup.and.saucer", to: menu) { $0.timer.start(.classic) }
         }
+        addModes(to: menu)
         menu.addItem(.separator())
         menu.addItem(makeAwakeItem())
         add("Hide for 1 Hour", "eye.slash", to: menu) { $0.hide() }
         add("Settings…", "gearshape", to: menu) { $0.openSettings() }
         return menu
+    }
+
+    /// Only what the player tells, because a wrong check mark is worse than none.
+    private func addModes(to menu: NSMenu) {
+        let modes = model.music.modes
+        guard let player = model.music.state?.player, modes.isShuffling != nil || modes.repeats != nil else { return }
+        menu.addItem(.separator())
+        if let isShuffling = modes.isShuffling { add("Shuffle", "shuffle", to: menu) { $0.music.toggleShuffle() }.state = isShuffling ? .on : .off }
+        guard let current = modes.repeats else { return }
+        let item = menu.addItem(withTitle: "Repeat", action: nil, keyEquivalent: "")
+        item.image = NSImage(systemSymbolName: "repeat", accessibilityDescription: nil)
+        item.state = current == .off ? .off : .on
+        let choices = NSMenu()
+        for mode in PlayerModes.Repeat.choices(for: player) {
+            add(mode.title, nil, to: choices) { $0.music.setRepeat(mode) }.state = mode == current ? .on : .off
+        }
+        item.submenu = choices
     }
 
     private func makeAwakeItem() -> NSMenuItem {
@@ -78,6 +96,16 @@ private extension AwakeSpan {
         case .oneHour: "For 1 Hour"
         case .twoHours: "For 2 Hours"
         case .untilTurnedOff: "Until I Turn It Off"
+        }
+    }
+}
+
+private extension PlayerModes.Repeat {
+    var title: String {
+        switch self {
+        case .off: "Off"
+        case .all: "All"
+        case .one: "This Song"
         }
     }
 }

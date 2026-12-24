@@ -45,6 +45,12 @@ struct PlayerSection: View {
                         trailing: IslandLayout.openWidth / 2, distance: Self.gap, fullWidth: IslandLayout.openWidth
                     ))
                     .accessibilityElement(children: .combine)
+                    if let isFavorite = music.modes.isFavorite {
+                        GlyphButton(title: isFavorite ? "Undo Favorite" : "Favorite", symbol: isFavorite ? "star.fill" : "star", glyph: 15, size: 32, action: music.toggleFavorite)
+                            .opacity(isFavorite ? 1 : 0.7)
+                            .padding(.trailing, -10)
+                            .transition(.blurReplace)
+                    }
                     WaveformView(isPlaying: state.isPlaying, color: music.tint)
                         .frame(width: 28, height: 18)
                 }
@@ -89,6 +95,7 @@ struct PlayerSection: View {
             }
             .animation(IslandMotion.contentIn, value: state.title + state.artist)
             .animation(IslandMotion.contentIn, value: lyrics == nil)
+            .animation(IslandMotion.contentIn, value: music.modes.isFavorite)
         }
     }
 }

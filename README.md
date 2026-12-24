@@ -12,7 +12,7 @@ Closed, it is only as wide as what it has to say. When two things happen at once
 
 | | |
 |---|---|
-| **Music** | Spotify, Music and everything else macOS shows as Now Playing, such as YouTube in a browser. The cover turns over with the song. |
+| **Music** | Spotify, Music and everything else macOS shows as Now Playing, such as YouTube in a browser. The cover turns over with the song. In Music a star marks a favorite. |
 | **Lyrics** | The line that is sung, and all of them after a click. For Spotify and Music. *Off until you turn it on.* |
 | **Timer and Pomodoro** | Presets, or four rounds of focus and break. Nothing starts by itself, and both survive sleep and a relaunch. |
 | **Calendar** | The next seven days, and the next event ten minutes ahead with a Join button for Zoom, Meet and Teams. |
@@ -40,7 +40,7 @@ It also speaks up for a moment when the volume or the brightness changes, a scre
 | Open it | Click it, or press <kbd>⌥</kbd> <kbd>Space</kbd> |
 | Change the page | Two fingers sideways, and the page follows them. Or click a tab below the island. |
 | Change the track or the volume | Two fingers on the closed island: sideways or up and down |
-| Start a timer, keep the Mac awake, or hide the island for an hour | Right-click it |
+| Start a timer, shuffle or repeat, keep the Mac awake, or hide the island for an hour | Right-click it |
 | Choose what the first page shows | The slider button in its corner |
 | Use the keyboard | <kbd>Tab</kbd> and the arrow keys move, <kbd>Return</kbd> presses, <kbd>Esc</kbd> closes |
 
