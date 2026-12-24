@@ -106,6 +106,8 @@ final class MusicStore {
         case .playing(let playing):
             sources.reportSystem(playing, progress: progress, at: .now)
             state = sources.current
+            // The words of the song and the bar go along.
+            if let playing, playing.player != nil, let state, let moved = progress?.corrected(by: playing, current: state, at: .now) { progress = moved }
         case .artwork(let title, let data):
             systemArtwork = (title, data)
             if let state, state.title == title, state.player == nil || cover?.image == nil || cover?.track != trackName(state) { loadCover() }
