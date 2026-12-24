@@ -357,3 +357,13 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - The crowded pages were also looked at around a simulated camera housing. Nothing is cut off.
 - The pictures in the README are photographs of the running app now, over a backdrop that only exists for them (`-backdrops poster`).
 - Still not seen anywhere: a Mac with a real camera housing. Its layout was only checked with a simulated one.
+
+## Quick entry
+
+- The first letter typed on any page opens a line for it. The clipboard keeps its search. The menu of a right click opens it too.
+- A length alone is a timer, everything else a reminder. Without a day it is for today. The words that say when light up, and the line below says what they were understood as, so a wrong guess is seen before Return.
+- The reading is in `IslandCore` and has its own rules instead of `NSDataDetector`. That one asks the real clock, makes noon out of a missing time, and does not know "3 gün sonra".
+- A bare hour from 1 to 6 is in the afternoon. A weekday is the next one that comes, and today only for a time that is still ahead.
+- Whoever was never asked about reminders is asked at the first Return. The window of macOS closes the island, so the line comes back with the answer.
+- Reminders with a time also get an alarm, because the time alone may not ring on the phone.
+- Tried with real key events and sample reminders. Not seen: the question of macOS, a real reminder, and its alarm.
