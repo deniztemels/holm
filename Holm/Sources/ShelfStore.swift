@@ -12,20 +12,30 @@ final class ShelfStore {
     private(set) var receipt: String?
 
     var files: [URL] { list.files }
-    var available: [URL] { files.filter { !missing.contains($0) } }
+    var items: [ShelfItem] { list.items }
+    /// What can be sent to another device.
+    var available: [URL] {
+        items.compactMap { item in
+            switch item {
+            case .file(let url): missing.contains(url) ? nil : url
+            case .link(let url, _): url
+            case .text: nil
+            }
+        }
+    }
 
-    func add(_ urls: [URL]) {
-        let before = Set(files)
-        let rejected = list.add(urls)
-        // A screenshot may have made room, so the number of files says nothing.
-        let added = files.count { !before.contains($0) }
+    func add(_ new: [ShelfItem]) {
+        let before = Set(items)
+        let rejected = list.add(new)
+        // A screenshot may have made room, so the number of items says nothing.
+        let added = items.filter { !before.contains($0) }
         Task { [files] in await FileIcon.prepare(files) }
         receipt = if rejected > 0 {
             "Shelf is full, \(rejected) left out"
-        } else if added == 0 {
+        } else if added.isEmpty {
             "Already on the shelf"
         } else {
-            added == 1 ? "1 file on the shelf" : "\(added) files on the shelf"
+            "\(ShelfItem.count(added)) on the shelf"
         }
     }
 
@@ -41,9 +51,9 @@ final class ShelfStore {
     }
 
     /// Only forgets the reference. The file stays where it is.
-    func remove(_ url: URL) {
-        list.remove(url)
-        previews[url] = nil
+    func remove(_ item: ShelfItem) {
+        list.remove(item)
+        if let url = item.file { previews[url] = nil }
     }
 
     func removeAll() {
@@ -61,6 +71,13 @@ final class ShelfStore {
         if gone != missing { missing = gone }
     }
 
+    func open(_ link: URL) { NSWorkspace.shared.open(link) }
+
+    func copy(_ text: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+    }
+
     func showInFinder(_ url: URL) { NSWorkspace.shared.activateFileViewerSelecting([url]) }
 
     func sendWithAirDrop() {
@@ -68,6 +85,17 @@ final class ShelfStore {
             await checkFiles()
             guard !available.isEmpty else { return }
             NSSharingService(named: .sendViaAirDrop)?.perform(withItems: available)
+        }
+    }
+}
+
+extension ShelfItem {
+    static func count(_ items: [ShelfItem]) -> String {
+        guard items.count == 1 else { return "\(items.count) \(items.allSatisfy { $0.file != nil } ? "files" : "items")" }
+        return switch items[0] {
+        case .file: "1 file"
+        case .link: "1 link"
+        case .text: "1 text"
         }
     }
 }

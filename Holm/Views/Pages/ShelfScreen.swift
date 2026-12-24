@@ -1,3 +1,4 @@
+import IslandCore
 import SwiftUI
 
 struct ShelfScreen: View {
@@ -8,9 +9,9 @@ struct ShelfScreen: View {
     private var store: ShelfStore { model.shelf }
 
     var body: some View {
-        if store.files.isEmpty {
+        if store.items.isEmpty {
             VStack(spacing: 12) {
-                EmptyNote(title: "Nothing here yet", detail: "Drag files or folders here to keep them at hand.")
+                EmptyNote(title: "Nothing here yet", detail: "Drag files, links or text here to keep them at hand.")
                 if model.screenshots.state != .on { ScreenshotOffer(model: model) }
             }
             .task { model.screenshots.checkAgain() }
@@ -18,8 +19,8 @@ struct ShelfScreen: View {
             VStack(spacing: 12) {
                 ScrollView {
                     VStack(spacing: 0) {
-                        ForEach(store.files, id: \.self) { url in
-                            ShelfRow(url: url, isMissing: store.missing.contains(url), store: store)
+                        ForEach(store.items, id: \.self) { item in
+                            ShelfRow(item: item, isMissing: item.file.map(store.missing.contains) ?? false, store: store)
                                 .padding(.horizontal, 8)
                                 .frame(height: Self.rowHeight - 4)
                                 .smoked(in: .rect(cornerRadius: 18), 0.3)
@@ -28,9 +29,9 @@ struct ShelfScreen: View {
                     }
                 }
                 .scrollBounceBehavior(.basedOnSize)
-                .frame(height: Double(min(store.files.count, Self.visibleRows)) * Self.rowHeight)
+                .frame(height: Double(min(store.items.count, Self.visibleRows)) * Self.rowHeight)
                 HStack(spacing: 8) {
-                    Hint(text: "Originals stay put")
+                    if !store.files.isEmpty { Hint(text: "Originals stay put") }
                     Spacer(minLength: 0)
                     TextButton(title: "Remove All", action: store.removeAll)
                     TextButton(title: "AirDrop", isMain: true, color: .islandShelf, action: store.sendWithAirDrop)
@@ -64,30 +65,55 @@ private struct ScreenshotOffer: View {
 }
 
 private struct ShelfRow: View {
-    var url: URL
+    var item: ShelfItem
     var isMissing: Bool
     var store: ShelfStore
 
     var body: some View {
+        let preview = item.file.flatMap { store.previews[$0] }
         HStack(spacing: 10) {
             HStack(spacing: 10) {
-                FilePicture(url: url, preview: store.previews[url], size: 36)
+                ShelfPicture(item: item, preview: preview, size: 36)
                 TextPair(
-                    title: url.lastPathComponent, detail: isMissing ? "Moved or deleted" : url.deletingLastPathComponent().lastPathComponent, spacing: 0,
-                    // The end of a name says what kind of file it is.
-                    titleTruncation: .middle
+                    title: item.title, detail: isMissing ? "Moved or deleted" : item.detail, spacing: 0,
+                    // The end of a file name says what kind of file it is.
+                    titleTruncation: item.file == nil ? .tail : .middle
                 )
                 .lineLimit(1)
                 Spacer(minLength: 0)
             }
             .opacity(isMissing ? 0.45 : 1)
             .contentShape(.rect)
-            .overlay { if !isMissing { FileDragSource(url: url, preview: store.previews[url]) } }
+            .overlay { if !isMissing { ShelfDragSource(item: item, preview: preview) } }
             .accessibilityElement(children: .combine)
-            if !isMissing {
-                CircleButton(title: "Show in Finder", symbol: "magnifyingglass", size: 32) { store.showInFinder(url) }
+            switch item {
+            case .file(let url):
+                if !isMissing { CircleButton(title: "Show in Finder", symbol: "magnifyingglass", size: 32) { store.showInFinder(url) } }
+            case .link(let url, _): CircleButton(title: "Open", symbol: "arrow.up.right", size: 32) { store.open(url) }
+            case .text(let text): CopyButton { store.copy(text) }
             }
-            CircleButton(title: "Remove from Shelf", symbol: "minus", size: 32) { store.remove(url) }
+            CircleButton(title: "Remove from Shelf", symbol: "minus", size: 32) { store.remove(item) }
+        }
+    }
+}
+
+/// Says for a moment that it worked.
+private struct CopyButton: View {
+    var action: () -> Void
+    @State private var copies = 0
+    @State private var isDone = false
+
+    var body: some View {
+        CircleButton(title: "Copy", symbol: isDone ? "checkmark" : "doc.on.doc", size: 32) {
+            action()
+            copies += 1
+        }
+        .animation(IslandMotion.control, value: isDone)
+        .task(id: copies) {
+            guard copies > 0 else { return }
+            isDone = true
+            try? await Task.sleep(for: .seconds(1.4))
+            if !Task.isCancelled { isDone = false }
         }
     }
 }

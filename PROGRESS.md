@@ -303,3 +303,11 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - A pinned copy stands on top, outside of the 20, and there can be 20 of them. Only pins are written to disk, in a file that only this user can read. "Remove All" and turning the clipboard off leave them alone. What password managers mark as secret never gets this far.
 - The letters come through the panel after no view wanted them, so Tab, the arrows and Space on a row work as before. There is no real text field, so dead keys and input methods such as Japanese do not work in the search.
 - Seen with sample data and real key events. The real clipboard was not touched.
+
+## Links and text on the shelf
+
+- The shelf also takes links and selected text, and gives them back in the kind they came in. A link shows the name of its page or its site, a text its first line. The site itself is never asked.
+- A link can be opened and a text copied, where a file has "Show in Finder". AirDrop sends files and links.
+- Of files the shelf still only knows where they are. Links and texts live in memory until Holm quits, like the rest of the shelf.
+- Files open the drop area from a wide area below the island. Links and text only do so on the island itself, because the tabs of a browser are links too and are dragged right below it.
+- Seen with sample data and drops that go straight to the panel. Not seen: a drag by hand from a browser, and one out of the shelf.
