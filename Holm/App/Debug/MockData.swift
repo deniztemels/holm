@@ -43,6 +43,11 @@ enum MockData {
         ]
     }()
 
+    static func exam(_ title: String, in days: Int, _ color: NSColor) -> EventCountdown {
+        let start = Calendar.current.date(byAdding: .day, value: days, to: Calendar.current.startOfDay(for: .now))! + 9 * 3600
+        return EventCountdown(CalendarEvent(id: title, title: title, start: start, end: start + 7200, color: .init(color)))
+    }
+
     static let reminders: [Reminder] = {
         let today = Calendar.current.startOfDay(for: .now)
         let blue = CalendarEvent.RGB(red: 0.2, green: 0.6, blue: 1)

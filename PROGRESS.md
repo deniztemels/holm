@@ -399,3 +399,11 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - Spotify tells about songs and pauses, but not when somebody moves the position in its own window. The bar and the lyrics went on from the old place until the next look.
 - macOS notices it, so its word counts now for a jump of more than one and a half seconds while the song plays.
 - Seen with real Spotify, muted: moved from 6 to 245 seconds, and a second later the lyrics were there too. The sleep timer then stopped the same song just before its real end.
+
+## Counting the days until an exam
+
+- A right click on an event of another day: Count Down. One quiet line below the plan says "MATH 201 final 12 days", then "tomorrow" and "today". It is gone when its day is over.
+- At most three. A right click on the line or on the event stops it. VoiceOver offers the same as an action.
+- It counts nights, not hours, so a late evening and the change of the clocks do not matter.
+- Title and date are kept, because the page only knows the next days. If the event is moved in the calendar, the line follows. If it is deleted there, the line stays until somebody removes it, because a calendar that is just loading looks the same.
+- Tried with a moving pointer, the real menu and sample events. Not tried: a real event that is moved in the calendar.

@@ -15,7 +15,7 @@ Closed, it is only as wide as what it has to say. When two things happen at once
 | **Music** | Spotify, Music and everything else macOS shows as Now Playing, such as YouTube in a browser. The cover turns over with the song. In Music a star marks a favorite, and the last seconds say what comes next. For falling asleep it stops after a while, or after this song, and gets quieter before. |
 | **Lyrics** | The line that is sung, and all of them after a click. For Spotify and Music. *Off until you turn it on.* |
 | **Timer and Pomodoro** | Presets, or four rounds of focus and break. Nothing starts by itself, and both survive sleep and a relaunch. |
-| **Calendar** | Today's date, large, with the next six days beside it. Click it for the whole month. Also the next event ten minutes ahead with a Join button for Zoom, Meet and Teams. |
+| **Calendar** | Today's date, large, with the next six days beside it. Click it for the whole month. A right click on an event, such as an exam, counts the days until it. Also the next event ten minutes ahead with a Join button for Zoom, Meet and Teams. |
 | **Quick entry** | Type while the island is open. "tomorrow 14:00 dentist" becomes a reminder and "25 min" a timer. Understands English and Turkish, and shows what it understood before you press Return. |
 | **Reminders** | Below the events of a day, ready to be ticked off. One with a time shows up when it is due. |
 | **Shelf** | Drop files, folders, links or text on the island, drag them out later or send them with AirDrop. <kbd>Space</kbd> previews a file. Of files it keeps references, never copies. A right click on a file makes it smaller, turns a picture into a JPEG, copies its text, or combines PDFs. The original stays as it is. |

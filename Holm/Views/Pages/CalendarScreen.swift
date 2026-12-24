@@ -12,6 +12,7 @@ struct CalendarScreen: View {
         let now = Date.now
         let dueNow = due(on: chosenDay, now: now)
         let days = CalendarEvent.days(from: now, calendar: .current)
+        let countdowns = store.access == .allowed ? EventCountdown.current(store.countdowns, at: now, calendar: .current) : []
 
         VStack(spacing: 12) {
             HStack(alignment: .top, spacing: 14) {
@@ -40,7 +41,7 @@ struct CalendarScreen: View {
                 VStack(spacing: 8) {
                     if store.access != .allowed { CalendarAccess(store: store) }
                     if store.access == .allowed || !dueNow.isEmpty {
-                        DayPlan(events: agenda(on: chosenDay, now: now), reminders: dueNow, done: reminders.done, now: now, toggle: reminders.toggle)
+                        DayPlan(store: store, events: agenda(on: chosenDay, now: now), reminders: dueNow, done: reminders.done, now: now, toggle: reminders.toggle)
                     }
                     if store.access == .allowed, reminders.access == .notAsked, Calendar.current.isDateInToday(chosenDay) {
                         ReminderAccess(store: reminders)
@@ -49,10 +50,21 @@ struct CalendarScreen: View {
                 .id(chosenDay)
                 .transition(.blurReplace)
             }
+            if !countdowns.isEmpty {
+                VStack(spacing: 6) {
+                    ForEach(countdowns) { countdown in
+                        CountdownRow(countdown: countdown, now: now, markWidth: dueNow.isEmpty ? nil : ReminderRow.markWidth)
+                            .modifier(CountsDays(store: store, countdown: countdown))
+                            .transition(.blurReplace)
+                    }
+                }
+                .transition(.blurReplace)
+            }
         }
         .animation(IslandMotion.page, value: chosenDay)
         .animation(IslandMotion.page, value: store.month)
         .animation(IslandMotion.contentIn, value: dueNow)
+        .animation(IslandMotion.contentIn, value: countdowns)
         .onAppear { show(nil) }
         .onDisappear { show(nil) }
     }
@@ -102,6 +114,7 @@ private struct DayPlan: View {
     /// The row that fades at the end says that there is more to scroll to.
     private static let visibleRows = 3.5
 
+    var store: CalendarStore
     var events: [CalendarEvent]
     var reminders: [Reminder]
     var done: Set<String>
@@ -120,7 +133,10 @@ private struct DayPlan: View {
         } else {
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    ForEach(events) { row(EventRow(event: $0, now: now, markWidth: reminders.isEmpty ? nil : ReminderRow.markWidth)) }
+                    ForEach(events) { event in
+                        row(EventRow(event: event, now: now, markWidth: reminders.isEmpty ? nil : ReminderRow.markWidth))
+                            .modifier(CountsDays(store: store, countdown: EventCountdown.canCount(to: event, from: now, calendar: .current) ? EventCountdown(event) : nil))
+                    }
                     ForEach(reminders) { reminder in
                         row(ReminderRow(reminder: reminder, now: now, isDone: done.contains(reminder.id)) { toggle(reminder.id) })
                             .transition(.blurReplace)
@@ -135,6 +151,35 @@ private struct DayPlan: View {
     private func row(_ content: some View) -> some View {
         content
             .frame(height: Self.rowHeight)
+    }
+}
+
+/// Tells the menu of a right click which event it is about, and offers the same to VoiceOver.
+private struct CountsDays: ViewModifier {
+    var store: CalendarStore
+    /// Nothing for an event of today.
+    var countdown: EventCountdown?
+
+    func body(content: Content) -> some View {
+        content
+            .contentShape(.rect)
+            .onHover { isHovered in
+                if isHovered { store.hovered = countdown } else { leave() }
+            }
+            .onDisappear(perform: leave)
+            .accessibilityActions {
+                if let countdown {
+                    if store.isCounting(to: countdown) {
+                        Button("Stop Counting Down") { store.toggle(countdown) }
+                    } else if store.countdowns.count < EventCountdown.limit {
+                        Button("Count Down") { store.toggle(countdown) }
+                    }
+                }
+            }
+    }
+
+    private func leave() {
+        if let countdown, store.hovered?.id == countdown.id { store.hovered = nil }
     }
 }
 
