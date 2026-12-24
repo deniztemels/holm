@@ -25,6 +25,9 @@ struct OpenView: View {
                     .transition(PageTransition(model: model))
             }
         }
+        .task(id: model.trackForLyrics) {
+            if let track = model.trackForLyrics { await model.lyrics.load(track) }
+        }
     }
 
     @ViewBuilder private func page(_ screen: IslandScreen) -> some View {
@@ -37,6 +40,7 @@ struct OpenView: View {
         case .controls: ControlsScreen(model: model)
         case .edit: deeper(screen) { EditScreen(preferences: model.preferences) }.readableOnGlass()
         case .welcome: WelcomeCard(model: model).readableOnGlass()
+        case .lyrics: LyricsScreen(model: model)
         }
     }
 

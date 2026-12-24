@@ -32,13 +32,21 @@ extension IslandModel {
 
     var showsPlayer: Bool { music.state != nil && preferences.shows(.music) && (callsPlayer || preferences.home.shown.contains(.music)) }
 
+    var showsLyrics: Bool { preferences.showsLyrics && preferences.shows(.music) }
+
+    /// The song whose words can be seen right now, and nothing while they cannot.
+    var trackForLyrics: LyricsStore.Track? {
+        guard isOpen, showsLyrics, screen == .lyrics || (screen == .home && showsPlayer) else { return nil }
+        return LyricsStore.track(of: music.state)
+    }
+
     /// The cover is one view that travels between all sizes of the island.
     var showsCover: Bool {
         switch phase {
         case .closed: activities.prefix(2).contains { $0.kind == .music }
         case .announcement, .peek: focus?.kind == .music && shownLevel == nil
         case .receiving: false
-        case .open: mounted.contains(.home) && showsPlayer
+        case .open: screen == .lyrics ? music.state != nil : mounted.contains(.home) && showsPlayer
         }
     }
 }

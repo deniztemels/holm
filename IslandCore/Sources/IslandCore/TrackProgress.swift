@@ -21,6 +21,11 @@ public struct TrackProgress: Equatable, Sendable {
         return min(max(position + elapsed * rate, 0), duration)
     }
 
+    /// When the track will be there. Nothing while it rests.
+    public func date(at position: Double) -> Date? {
+        isPlaying && rate > 0 ? date.addingTimeInterval((position - self.position) / rate) : nil
+    }
+
     public mutating func move(to position: Double, at now: Date) {
         self.position = min(max(position, 0), duration)
         date = now

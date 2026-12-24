@@ -8,9 +8,13 @@ struct IslandGlass: View {
     var isSolid: Bool
     /// Covered by the camera housing, so it does not count for the fade.
     var topInset: Double
+    /// A page full of words needs a calmer ground than a few large controls.
+    var isForReading = false
 
     /// A breath of black over all of the glass. It takes the glare out of a white window and is hardly there over a dark one.
     private static let tone = 0.26
+
+    private static let readingTone = 0.46
 
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
@@ -29,6 +33,12 @@ struct IslandGlass: View {
                 Color.clear
                     .glassEffect(.clear, in: shape)
                     .overlay { shape.fill(black(fade, over: visibleHeight)) }
+                    .overlay {
+                        // Only the color takes its time. The outline has a movement of its own.
+                        Color.black.opacity(isForReading ? Self.readingTone : 0)
+                            .animation(IslandMotion.contentIn, value: isForReading)
+                            .clipShape(shape)
+                    }
                     .overlay { shape.fill(.black).opacity(isSolid ? 1 : 0) }
             }
         }

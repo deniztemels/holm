@@ -260,3 +260,14 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - The number comes from the report of macOS about Bluetooth devices, a tenth of a second away from the main thread. Asking the Bluetooth framework would need a permission. It is read when headphones connect and every minute while Controls is open, and never otherwise.
 - Headphones say it a moment after they connect, so the notice may get its number later. A notice that is gone does not come back for it.
 - Real AirPods were seen in Controls. Not seen: the notice when they really connect.
+
+## Lyrics
+
+- The line that is sung takes the place of the artist on the first page, so nothing grows. A click on it, or the button left of the controls, opens all the words like in Apple's Music: large, the current line bright, the others dim and softer the further away they are. A click on a line plays from there. Scrolling stops the following for three seconds.
+- The words come from LRCLIB, which is free and has no accounts. It knows the time of each line but not of each word, so nothing pretends to fill up word by word. Three dots pass the time where only instruments play for five seconds or more.
+- Off until somebody turns it on, because the title and the artist leave the Mac. It asks only while the island shows the song, and only for Spotify and Music. A browser would send the names of videos.
+- Title, artist and length have to fit, the length within three seconds. The lyrics of another recording would run beside the song. Without a sure answer there are no lyrics and no message about it.
+- Only the page of words gets darker glass. On the clear one the next lines drowned in the text of a white window. The black part did not grow.
+- Every line has its place before anything is drawn, so only the lines in sight are views, and the screen is only drawn again when another line begins. The open page costs 5% of a core in a debug build, the player alone 4%.
+- The words in the pictures and tests are made up. Real lyrics belong to somebody.
+- The search was tried with well-known songs, English and Turkish, with a wrong artist and a wrong length. The movements were filmed. Not seen: lyrics beside a real playing song, and the switch in the settings window.

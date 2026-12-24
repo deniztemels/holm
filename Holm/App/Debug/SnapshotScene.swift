@@ -51,6 +51,16 @@ struct SnapshotScene {
         }
     }
 
+    private static func sing(_ model: IslandModel, at position: Double) {
+        var song = MockData.song
+        song.position = position
+        model.preferences.showsLyrics = true
+        model.lyrics.show(MockData.lyrics, for: song)
+        // The same song twice is no news, and its position would stay.
+        model.music.show(nil)
+        model.music.show(song, image: MockData.covers[0])
+    }
+
     static let all: [SnapshotScene] = [
         SnapshotScene(name: "everything", setUp: { model in
             model.timer.stop()
@@ -117,6 +127,12 @@ struct SnapshotScene {
         SnapshotScene(name: "agent-files", state: .open(.home)),
         SnapshotScene(name: "music-peek", setUp: MockData.play, state: .peek),
         SnapshotScene(name: "music-home", setUp: MockData.play, state: .open(.home)),
+        SnapshotScene(name: "lyrics-home", setUp: { sing($0, at: 13) }, state: .open(.home)),
+        SnapshotScene(name: "lyrics", setUp: { sing($0, at: 18) }, state: .open(.lyrics)),
+        SnapshotScene(name: "lyrics-start", setUp: { sing($0, at: 0) }, state: .open(.lyrics)),
+        SnapshotScene(name: "lyrics-long", setUp: { sing($0, at: 23) }, state: .open(.lyrics)),
+        SnapshotScene(name: "lyrics-interlude", setUp: { sing($0, at: 44) }, state: .open(.lyrics)),
+        SnapshotScene(name: "lyrics-end", setUp: { sing($0, at: 80) }, state: .open(.lyrics)),
         SnapshotScene(name: "music-agent", setUp: MockData.play, activities: [MockData.agent, MockData.timer], state: .open(.home)),
         SnapshotScene(name: "calendar", setUp: { $0.calendar.show(MockData.week, access: .allowed) }, state: .open(.calendar)),
         SnapshotScene(

@@ -58,6 +58,20 @@ enum MockData {
     static let done = AgentRecord(session: "mock", state: .finished, folder: "holm", updated: .now).activity
     static let song = PlayerState(player: .spotify, title: "Slow Horizon", artist: "Neon Harbor", isPlaying: true, duration: 251, position: 26)
     static let nextSong = PlayerState(player: .spotify, title: "Paper Lanterns", artist: "Mira Vale", isPlaying: true, duration: 214, position: 0)
+    /// Written for these pictures. Real lyrics belong to somebody.
+    static let lyrics = Lyrics(lrc: """
+    [00:08.00]The harbor keeps one window lit
+    [00:12.00]Paper boats beneath the pier
+    [00:17.00]Count the lanterns, let them drift
+    [00:22.00]Slow horizon, drawing near and never quite as far away as it had looked from here
+    [00:27.00]Bir ışık kalır kıyıda
+    [00:31.00]Hold the morning by its sleeve
+    [00:36.00]
+    [00:52.00]Every tide that learned my name
+    [00:57.00]Left a letter on the sand
+    [01:02.00]Slow horizon, stay the same
+    [01:07.00]Fold the evening in your hand
+    """)
     static let covers = [cover([.systemOrange, .systemPurple], "sun.horizon.fill"), cover([.systemTeal, .systemIndigo], "moon.stars.fill")]
     static let music = song.activities[0]
     /// A real app, file and folder, plus one that does not exist.

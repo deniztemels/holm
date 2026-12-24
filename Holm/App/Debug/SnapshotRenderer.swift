@@ -20,7 +20,7 @@ enum SnapshotRenderer {
         let model = IslandModel(
             timer: TimerStore(defaults: defaults), calendar: CalendarStore(isLive: false), agents: AgentStore(folder: folder.appending(path: "agents")),
             audio: AudioStore(isLive: isLive), brightness: BrightnessStore(isLive: isLive), system: SystemStore(isLive: isLive),
-            music: MusicStore(isLive: isLive), preferences: Preferences(defaults: defaults),
+            music: MusicStore(isLive: isLive), lyrics: LyricsStore(isLive: false), preferences: Preferences(defaults: defaults),
             shortcut: ShortcutStore(defaults: defaults, isLive: isLive)
         )
         let controller = IslandController(model: model)
@@ -77,6 +77,7 @@ enum SnapshotRenderer {
             try await Task.sleep(for: .seconds(UserDefaults.standard.double(forKey: "hold")))
             if UserDefaults.standard.bool(forKey: "settings") { try await photographSettings(model, folder) }
             if UserDefaults.standard.bool(forKey: "touch") { try await tryGestures(model, controller, camera, folder) }
+            if UserDefaults.standard.string(forKey: "film") == "lyrics" { try await filmLyrics(model, camera, folder) }
             if UserDefaults.standard.bool(forKey: "film") {
                 model.timer.stop()
                 MockData.film.prepare(model)
@@ -315,6 +316,20 @@ enum SnapshotRenderer {
 
     private static func capture(_ camera: Camera) async throws -> CGImage {
         try await SCScreenshotManager.captureImage(contentFilter: camera.filter, configuration: camera.configuration)
+    }
+
+    /// Opens the lyrics, waits for the next line, scrolls away by a click on another one, and goes back.
+    private static func filmLyrics(_ model: IslandModel, _ camera: Camera, _ folder: URL) async throws {
+        SnapshotScene.all.first { $0.name == "lyrics-home" }?.prepare(model)
+        try await Task.sleep(for: .seconds(1.5))
+        model.open(.lyrics)
+        try await film("20-lyrics", camera, folder)
+        model.music.seek(to: 16.7)
+        try await film("21-line", camera, folder)
+        model.music.seek(to: 53)
+        try await film("22-jump", camera, folder)
+        model.open(.home)
+        try await film("23-lyrics-back", camera, folder)
     }
 
     private static func film(_ name: String, _ camera: Camera, _ folder: URL) async throws {
