@@ -19,6 +19,10 @@ final class IslandMenu: NSObject {
             addTools(for: file, to: menu)
             return menu
         }
+        if model.isOpen, model.screen == .calendar, let countdown = model.calendar.hovered {
+            addCountdown(countdown, to: menu)
+            return menu
+        }
         // Starting another timer would replace the one that runs.
         if let timer = model.timer.timer, !timer.isFinished(at: .now) {
             if timer.isPaused {
@@ -60,6 +64,19 @@ final class IslandMenu: NSObject {
         add("Preview", "eye", to: menu) { $0.shelf.preview(file) }
         add("Show in Finder", "magnifyingglass", to: menu) { $0.shelf.showInFinder(file) }
         add("Remove from Shelf", "minus", to: menu) { $0.shelf.remove(.file(file)) }
+    }
+
+    /// A right click on an event, or on the line that already counts its days.
+    private func addCountdown(_ countdown: EventCountdown, to menu: NSMenu) {
+        let calendar = model.calendar
+        if calendar.isCounting(to: countdown) {
+            add("Stop Counting Down", "minus", to: menu) { $0.calendar.toggle(countdown) }
+        } else if calendar.countdowns.count < EventCountdown.limit {
+            add("Count Down", "hourglass", to: menu) { $0.calendar.toggle(countdown) }
+        } else {
+            // Without an action it is gray.
+            menu.addItem(withTitle: "Already Counting \(EventCountdown.limit) Events", action: nil, keyEquivalent: "")
+        }
     }
 
     /// Only what the player tells, because a wrong check mark is worse than none.

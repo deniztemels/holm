@@ -205,6 +205,27 @@ struct SnapshotScene {
         }, state: .open(.calendar)),
         SnapshotScene(name: "reminder-due", activities: Reminder.activities(for: [Reminder(id: "due", title: "Call the dentist", due: .now, hasTime: true)])),
         SnapshotScene(name: "reminder-due-peek", activities: Reminder.activities(for: [Reminder(id: "due", title: "Call the dentist", due: .now, hasTime: true)]), state: .peek),
+        SnapshotScene(name: "countdown", setUp: { model in
+            model.calendar.show(MockData.week, access: .allowed)
+            model.calendar.show([MockData.exam("MATH 201 final", in: 12, .systemBlue)])
+        }, state: .open(.calendar)),
+        SnapshotScene(name: "countdown-three", setUp: { model in
+            model.calendar.show(Array(MockData.week.prefix(1)), access: .allowed)
+            model.reminders.show(MockData.reminders, access: .allowed)
+            model.calendar.show([
+                MockData.exam("CS 300 midterm", in: 1, .systemOrange), MockData.exam("MATH 201 final", in: 12, .systemBlue),
+                MockData.exam("Introduction to Algorithms final exam in the big hall of the faculty", in: 124, .systemPurple)
+            ])
+        }, state: .open(.calendar)),
+        SnapshotScene(name: "countdown-month", setUp: { model in
+            model.calendar.show(MockData.week, access: .allowed)
+            model.reminders.show(MockData.reminders, access: .allowed)
+            model.calendar.show([1, 12, 124].map { MockData.exam("Exam \($0)", in: $0, .systemBlue) })
+        }, state: .open(.calendar), keys: [.tab, .space]),
+        SnapshotScene(name: "countdown-empty", setUp: { model in
+            model.calendar.show([], access: .allowed)
+            model.calendar.show([MockData.exam("MATH 201 final", in: 0, .systemBlue)])
+        }, state: .open(.calendar)),
         SnapshotScene(name: "calendar-empty", setUp: { $0.calendar.show([], access: .allowed) }, state: .open(.calendar)),
         SnapshotScene(name: "calendar-month", setUp: { $0.calendar.show(MockData.week, access: .allowed) }, state: .open(.calendar), keys: [.tab, .space]),
         SnapshotScene(name: "entry-empty", state: .open(.quickEntry)),

@@ -19,7 +19,7 @@ enum SnapshotRenderer {
         // `-live YES` reads the real volume, battery and load. Reading needs no permission.
         let isLive = UserDefaults.standard.bool(forKey: "live")
         let model = IslandModel(
-            timer: TimerStore(defaults: defaults), calendar: CalendarStore(isLive: false), reminders: ReminderStore(isLive: false), shelf: ShelfStore(board: NSPasteboard(name: .init("com.deniztemel.Lately.snapshots.copies"))), agents: AgentStore(folder: folder.appending(path: "agents")),
+            timer: TimerStore(defaults: defaults), calendar: CalendarStore(isLive: false, defaults: defaults), reminders: ReminderStore(isLive: false), shelf: ShelfStore(board: NSPasteboard(name: .init("com.deniztemel.Lately.snapshots.copies"))), agents: AgentStore(folder: folder.appending(path: "agents")),
             audio: AudioStore(isLive: isLive || UserDefaults.standard.bool(forKey: "sleep")), microphone: MicrophoneStore(isLive: false), brightness: BrightnessStore(isLive: isLive), awake: AwakeStore(isLive: isLive), system: SystemStore(isLive: isLive),
             music: MusicStore(isLive: isLive), lyrics: LyricsStore(isLive: false), preferences: Preferences(defaults: defaults),
             shortcut: ShortcutStore(defaults: defaults, isLive: isLive), clipboard: ClipboardStore(pins: nil),
@@ -84,6 +84,7 @@ enum SnapshotRenderer {
             if UserDefaults.standard.bool(forKey: "menu") { describe(IslandMenu(model: model).makeMenu()) }
             if UserDefaults.standard.string(forKey: "downloads") != nil { try await followDownloads(model, camera, folder) }
             if UserDefaults.standard.bool(forKey: "sleep") { try await trySleepTimer(model) }
+            if UserDefaults.standard.bool(forKey: "countdown") { try await tryCountdown(model, controller, camera, defaults, folder) }
             if UserDefaults.standard.bool(forKey: "text") { try await tryText(model, controller, camera, folder) }
             if UserDefaults.standard.bool(forKey: "entry") { try await tryEntry(model, controller, camera, folder) }
             if UserDefaults.standard.bool(forKey: "preview") { try await tryPreview(model, controller) }
@@ -399,6 +400,68 @@ enum SnapshotRenderer {
         tell("before the end of the song")
         try await Task.sleep(for: .seconds(2))
         tell("after it")
+    }
+
+    /// `-countdown YES` moves the pointer over events and uses the menu of a right click there.
+    private static func tryCountdown(_ model: IslandModel, _ controller: IslandController, _ camera: Camera, _ defaults: UserDefaults, _ folder: URL) async throws {
+        let window = controller.window
+        func point(_ x: Double, _ y: Double) async throws {
+            for shift in [1.0, 0] {
+                NSEvent.mouseEvent(
+                    with: .mouseMoved, location: CGPoint(x: window.frame.width / 2 + x + shift, y: window.frame.height - y), modifierFlags: [],
+                    timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0
+                ).map(window.sendEvent)
+                try await Task.sleep(for: .seconds(0.15))
+            }
+            print("countdown at \(Int(x)),\(Int(y)): \(model.calendar.hovered?.title ?? "-")")
+        }
+        func choose() {
+            // An item does not keep its target.
+            let owner = IslandMenu(model: model), menu = owner.makeMenu()
+            describe(menu)
+            if menu.items.count == 1, let item = menu.items.first, let action = item.action { _ = owner.perform(action, with: item) }
+            print("countdown list: \(model.calendar.countdowns.map(\.title))")
+        }
+        model.close()
+        model.calendar.show([], access: .allowed)
+        model.calendar.show([])
+        model.reminders.show([], access: .allowed)
+        // Tomorrow has more than fits, and three of them are counted.
+        let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: .now))!
+        model.calendar.show(["One", "Two", "Three", "Four"].enumerated().map { index, title in
+            CalendarEvent(id: title, title: title, start: tomorrow + Double(index + 9) * 3600, end: tomorrow + Double(index + 10) * 3600)
+        } + MockData.week.prefix(1), access: .allowed)
+        model.open(.calendar)
+        try await Task.sleep(for: .seconds(1))
+        let top = model.layout.gap + model.layout.topInset
+        try await point(-60, top + 120)
+        describe(IslandMenu(model: model).makeMenu())
+        for key in [SnapshotScene.Key.tab, .tab, .space] { type(key, into: window) }
+        try await Task.sleep(for: .seconds(1))
+        for y in [168.0, 216, 264] {
+            try await point(-60, top + y)
+            choose()
+            if y == 168 {
+                // How the line comes.
+                for step in 0..<5 { try write(try await capture(camera), "countdown-comes-\(step)", folder) }
+            }
+            try await Task.sleep(for: .seconds(0.6))
+        }
+        let kept = CalendarStore(isLive: false, defaults: defaults)
+        print("countdown after a launch: \(kept.countdowns.map(\.title))")
+        model.calendar.hovered = EventCountdown(model.calendar.events[3])
+        choose()
+        try await point(-60, top + 168)
+        choose()
+        try await Task.sleep(for: .seconds(0.6))
+        // The first line below the plan.
+        try await point(-60, top + 335)
+        choose()
+        try await Task.sleep(for: .seconds(0.6))
+        try write(try await capture(camera), "countdown-end", folder)
+        model.open(.home)
+        try await Task.sleep(for: .seconds(0.6))
+        print("countdown on another page: \(model.calendar.hovered?.title ?? "-")")
     }
 
     /// `-text YES` takes the words out of a screenshot with a real click, and looks at the menu of a file.

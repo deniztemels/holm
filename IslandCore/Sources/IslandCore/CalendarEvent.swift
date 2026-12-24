@@ -7,6 +7,8 @@ public struct CalendarEvent: Identifiable, Equatable, Sendable {
     public static let graceTime: TimeInterval = 5 * 60
 
     public var id: String
+    /// The name of the calendar for it. Repeated events share one, and it stays when an event is moved.
+    public var source: String?
     public var title: String
     public var location: String?
     public var start: Date
@@ -18,7 +20,7 @@ public struct CalendarEvent: Identifiable, Equatable, Sendable {
     /// Color of the calendar it belongs to.
     public var color: RGB?
 
-    public struct RGB: Hashable, Sendable {
+    public struct RGB: Codable, Hashable, Sendable {
         public var red: Double
         public var green: Double
         public var blue: Double
@@ -31,10 +33,11 @@ public struct CalendarEvent: Identifiable, Equatable, Sendable {
     }
 
     public init(
-        id: String, title: String, location: String? = nil, start: Date, end: Date,
+        id: String, source: String? = nil, title: String, location: String? = nil, start: Date, end: Date,
         isAllDay: Bool = false, isOff: Bool = false, meetingLink: URL? = nil, color: RGB? = nil
     ) {
         self.id = id
+        self.source = source
         self.title = title
         self.location = location
         self.start = start
