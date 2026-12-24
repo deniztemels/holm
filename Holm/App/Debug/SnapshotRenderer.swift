@@ -20,7 +20,7 @@ enum SnapshotRenderer {
         let isLive = UserDefaults.standard.bool(forKey: "live")
         let model = IslandModel(
             timer: TimerStore(defaults: defaults), calendar: CalendarStore(isLive: false), reminders: ReminderStore(isLive: false), shelf: ShelfStore(board: NSPasteboard(name: .init("com.deniztemel.Lately.snapshots.copies"))), agents: AgentStore(folder: folder.appending(path: "agents")),
-            audio: AudioStore(isLive: isLive), microphone: MicrophoneStore(isLive: false), brightness: BrightnessStore(isLive: isLive), awake: AwakeStore(isLive: isLive), system: SystemStore(isLive: isLive),
+            audio: AudioStore(isLive: isLive || UserDefaults.standard.bool(forKey: "sleep")), microphone: MicrophoneStore(isLive: false), brightness: BrightnessStore(isLive: isLive), awake: AwakeStore(isLive: isLive), system: SystemStore(isLive: isLive),
             music: MusicStore(isLive: isLive), lyrics: LyricsStore(isLive: false), preferences: Preferences(defaults: defaults),
             shortcut: ShortcutStore(defaults: defaults, isLive: isLive), clipboard: ClipboardStore(pins: nil),
             downloads: DownloadStore(folder: UserDefaults.standard.string(forKey: "downloads").map { URL(filePath: $0) } ?? folder),
@@ -83,6 +83,7 @@ enum SnapshotRenderer {
             if UserDefaults.standard.bool(forKey: "touch") { try await tryGestures(model, controller, camera, folder) }
             if UserDefaults.standard.bool(forKey: "menu") { describe(IslandMenu(model: model).makeMenu()) }
             if UserDefaults.standard.string(forKey: "downloads") != nil { try await followDownloads(model, camera, folder) }
+            if UserDefaults.standard.bool(forKey: "sleep") { try await trySleepTimer(model) }
             if UserDefaults.standard.bool(forKey: "text") { try await tryText(model, controller, camera, folder) }
             if UserDefaults.standard.bool(forKey: "entry") { try await tryEntry(model, controller, camera, folder) }
             if UserDefaults.standard.bool(forKey: "preview") { try await tryPreview(model, controller) }
@@ -353,6 +354,51 @@ enum SnapshotRenderer {
             print("downloads \(model.downloads.state) \(Double(step) / 2) \(now)")
             try write(try await capture(camera), "live-download-\(step)", folder)
         }
+    }
+
+    /// `-sleep YES` lets the sleep timer turn the real volume down and up again, while only sample music plays.
+    private static func trySleepTimer(_ model: IslandModel) async throws {
+        func tell(_ step: String) {
+            print("sleep \(step): volume=\(model.audio.volume.map { String(format: "%.3f", $0) } ?? "-") plays=\(model.music.state?.isPlaying == true) choice=\(model.sleepTimer.choice as Any) phase=\(model.phase) level=\(model.shownLevel as Any)")
+        }
+        model.close()
+        model.music.show(MockData.song)
+        model.audio.start()
+        describe(IslandMenu(model: model).makeMenu())
+        tell("start")
+        model.sleepTimer.rehearse(seconds: SleepFade.duration + 1)
+        for _ in 0..<5 {
+            try await Task.sleep(for: .seconds(2.8))
+            tell("fades")
+        }
+        try await Task.sleep(for: .seconds(1.5))
+        tell("done")
+        model.music.show(MockData.song)
+        model.sleepTimer.rehearse(seconds: SleepFade.duration)
+        try await Task.sleep(for: .seconds(6))
+        tell("half")
+        model.sleepTimer.stop()
+        tell("turned off")
+        model.music.show(MockData.song)
+        model.sleepTimer.rehearse(seconds: SleepFade.duration)
+        try await Task.sleep(for: .seconds(5))
+        let before = model.audio.volume
+        model.audio.setVolume(0.25)
+        try await Task.sleep(for: .seconds(1))
+        tell("moved by hand from \(before ?? 0)")
+        try await Task.sleep(for: .seconds(2))
+        tell("after that")
+        model.sleepTimer.stop()
+        var song = MockData.song
+        song.position = 248
+        model.music.show(nil)
+        model.music.show(song)
+        model.sleepTimer.start(.endOfSong)
+        describe(IslandMenu(model: model).makeMenu())
+        try await Task.sleep(for: .seconds(1.5))
+        tell("before the end of the song")
+        try await Task.sleep(for: .seconds(2))
+        tell("after it")
     }
 
     /// `-text YES` takes the words out of a screenshot with a real click, and looks at the menu of a file.

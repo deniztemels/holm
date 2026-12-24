@@ -39,6 +39,7 @@ final class IslandMenu: NSObject {
         }
         add("New Reminder or Timer…", "square.and.pencil", to: menu) { $0.open(.quickEntry) }
         addModes(to: menu)
+        addSleepTimer(to: menu)
         addDisks(to: menu)
         menu.addItem(.separator())
         menu.addItem(makeAwakeItem())
@@ -64,8 +65,9 @@ final class IslandMenu: NSObject {
     /// Only what the player tells, because a wrong check mark is worse than none.
     private func addModes(to menu: NSMenu) {
         let modes = model.music.modes
-        guard let player = model.music.state?.player, modes.isShuffling != nil || modes.repeats != nil else { return }
+        guard let state = model.music.state else { return }
         menu.addItem(.separator())
+        guard let player = state.player else { return }
         if let isShuffling = modes.isShuffling { add("Shuffle", "shuffle", to: menu) { $0.music.toggleShuffle() }.state = isShuffling ? .on : .off }
         guard let current = modes.repeats else { return }
         let item = menu.addItem(withTitle: "Repeat", action: nil, keyEquivalent: "")
@@ -74,6 +76,31 @@ final class IslandMenu: NSObject {
         let choices = NSMenu()
         for mode in PlayerModes.Repeat.choices(for: player) {
             add(mode.title, nil, to: choices) { $0.music.setRepeat(mode) }.state = mode == current ? .on : .off
+        }
+        item.submenu = choices
+    }
+
+    /// Beside shuffle and repeat, because it is about the same music.
+    private func addSleepTimer(to menu: NSMenu) {
+        let sleep = model.sleepTimer
+        guard model.music.state != nil || sleep.choice != nil else { return }
+        let title = switch sleep.choice {
+        case nil: "Stop Music"
+        case .endOfSong: "Music Stops After This Song"
+        case .minutes: "Music Stops at \((sleep.end ?? .now).formatted(date: .omitted, time: .shortened))"
+        }
+        let item = menu.addItem(withTitle: title, action: nil, keyEquivalent: "")
+        item.image = NSImage(systemSymbolName: "moon.zzz", accessibilityDescription: nil)
+        item.state = sleep.choice == nil ? .off : .on
+        let choices = NSMenu()
+        for choice in SleepChoice.all where choice != .endOfSong || sleep.canWaitForSong || sleep.choice == .endOfSong {
+            let isChosen = sleep.choice == choice
+            // The one with the check mark turns it off again.
+            add(choice.title, nil, to: choices) { isChosen ? $0.sleepTimer.stop() : $0.sleepTimer.start(choice) }.state = isChosen ? .on : .off
+        }
+        if sleep.choice != nil {
+            choices.addItem(.separator())
+            add("Turn Off", nil, to: choices) { $0.sleepTimer.stop() }
         }
         item.submenu = choices
     }
@@ -123,6 +150,16 @@ final class IslandMenu: NSObject {
 
     @objc private func run(_ sender: NSMenuItem) {
         (sender.representedObject as? (IslandModel) -> Void)?(model)
+    }
+}
+
+private extension SleepChoice {
+    var title: String {
+        switch self {
+        case .minutes(60): "In 1 Hour"
+        case .minutes(let minutes): "In \(minutes) Minutes"
+        case .endOfSong: "After This Song"
+        }
     }
 }
 

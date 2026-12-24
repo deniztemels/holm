@@ -384,3 +384,12 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - Moving pictures are left out, because only their first moment would be left. A locked PDF is not combined.
 - Tried with sample files and one real photo: names that are taken, a closed folder, a broken file, a turned photo, a locked PDF, the order of pages. The originals had the same checksum afterwards.
 - Long lists on the shelf and in the clipboard end in a fade like the calendar. The scroll bar lay on their buttons.
+
+## Stop the music later
+
+- In the menu of a right click while there is music: in 15, 30 or 60 minutes, or after this song. The menu says when it will happen.
+- In the last twelve seconds the volume goes down, then the player pauses, and only then the volume is back. If the player does not listen, it stays quiet, because somebody sleeps.
+- Whoever moves the volume in these seconds is awake, so the timer is dropped and the music goes on. When another output takes over or Holm quits, the old volume comes back at once.
+- "After this song" stops just before the end. Another song means that this one is over, also when somebody skipped it. Until then Spotify and Music are asked for their position now and then, because Spotify does not tell when it is moved.
+- It never opens the question of macOS about controlling a player. Without the permission macOS passes the pause on.
+- Tried with the real output: from 13 % down to 0 and back to 13, turned off half way, and moved by hand. Tried with real Spotify, muted: a song that was moved close to its end without a word stopped within the first moment of the next one. Not tried: Music, and the pause a moment before a real end.
