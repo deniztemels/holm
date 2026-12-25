@@ -92,6 +92,7 @@ enum SnapshotRenderer {
             if UserDefaults.standard.bool(forKey: "entry") { try await tryEntry(model, controller, camera, folder) }
             if UserDefaults.standard.bool(forKey: "preview") { try await tryPreview(model, controller) }
             if UserDefaults.standard.string(forKey: "film") == "lyrics" { try await filmLyrics(model, camera, folder) }
+            if UserDefaults.standard.string(forKey: "film") == "waves" { try await filmWaves(model, camera, folder) }
             if UserDefaults.standard.string(forKey: "film") == "news" { try await filmNews(model, controller, camera, folder) }
             if UserDefaults.standard.bool(forKey: "film") {
                 model.timer.stop()
@@ -739,6 +740,18 @@ enum SnapshotRenderer {
         try await film("22-jump", camera, folder)
         model.open(.home)
         try await film("23-lyrics-back", camera, folder)
+    }
+
+    /// The bars dance, settle for a pause and dance again.
+    private static func filmWaves(_ model: IslandModel, _ camera: Camera, _ folder: URL) async throws {
+        var song = MockData.song
+        for (index, isPlaying) in [true, false, true].enumerated() {
+            song.isPlaying = isPlaying
+            model.music.show(song, image: MockData.covers[0])
+            model.open(.home)
+            if index == 0 { try await Task.sleep(for: .seconds(1)) }
+            try await film("24-waves-\(index)", camera, folder, height: 200, every: 2)
+        }
     }
 
     /// The month opens and closes, a line follows another one, and a lock opens before the music comes back.

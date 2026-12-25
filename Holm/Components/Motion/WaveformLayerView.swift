@@ -1,15 +1,9 @@
 import AppKit
+import IslandCore
 import QuartzCore
 
 final class WaveformLayerView: NSView {
-    private static let patterns: [[Double]] = [
-        [0.35, 0.9, 0.5, 0.75, 0.35],
-        [0.8, 0.4, 1, 0.55, 0.8],
-        [0.5, 1, 0.3, 0.85, 0.5],
-        [0.95, 0.5, 0.75, 0.35, 0.95],
-        [0.4, 0.7, 0.45, 0.9, 0.4]
-    ]
-    private let bars = patterns.map { _ in CALayer() }
+    private let bars = Waveform.start.map { _ in CALayer() }
     private var isPlaying = false
     private var tint: NSColor?
     private var isAnimated = false
@@ -53,10 +47,11 @@ final class WaveformLayerView: NSView {
         recolor()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
+        // One beginning for all bars, so their steps fall together and the screen changes only once for all of them.
+        let beginning = CACurrentMediaTime() + Self.settling
         for (index, bar) in bars.enumerated() {
-            let pattern = Self.patterns[index]
             let current = bar.presentation()?.bounds.height ?? bar.bounds.height
-            let resting = isPlaying ? bounds.height * pattern[0] : barWidth
+            let resting = isPlaying ? bounds.height * Waveform.start[index] : barWidth
             bar.cornerRadius = barWidth / 2
             bar.position = CGPoint(x: (Double(index * 2) + 0.5) * barWidth, y: bounds.midY)
             bar.bounds = CGRect(x: 0, y: 0, width: barWidth, height: resting)
@@ -71,8 +66,8 @@ final class WaveformLayerView: NSView {
                 bar.add(settle, forKey: "settle")
             }
             if isAnimated {
-                let wave = animation(for: pattern, index: index)
-                if eases { wave.beginTime = bar.convertTime(CACurrentMediaTime(), from: nil) + Self.settling }
+                let wave = animation(of: Waveform.rounds[index])
+                if eases { wave.beginTime = bar.convertTime(beginning, from: nil) }
                 bar.add(wave, forKey: "wave")
             }
         }
@@ -98,15 +93,14 @@ final class WaveformLayerView: NSView {
         CATransaction.commit()
     }
 
-    private func animation(for pattern: [Double], index: Int) -> CAAnimation {
+    private func animation(of round: [Double]) -> CAAnimation {
         let animation = CAKeyframeAnimation(keyPath: "bounds.size.height")
-        animation.values = pattern.map { $0 * bounds.height }
-        animation.duration = 1.1 + Double(index) * 0.13
-        animation.calculationMode = .cubic
+        animation.values = round.map { $0 * bounds.height }
+        animation.duration = Double(round.count) / Waveform.rate
+        // Real steps. The frame rate that an animation may ask for changes nothing on a display with sixty frames.
+        animation.calculationMode = .discrete
         animation.repeatCount = .infinity
         animation.isRemovedOnCompletion = false
-        // Decorative motion does not need the full display refresh rate.
-        animation.preferredFrameRateRange = CAFrameRateRange(minimum: 15, maximum: 30, preferred: 24)
         return animation
     }
 }
