@@ -435,3 +435,8 @@ Holm was in use while this was written, so the app itself was never started. Vie
 
 - The camera and the trials of the test pictures have files of their own, and so has everything the model does with typed letters. The code itself was only moved.
 - Search and the line for something new share one check for what counts as a letter.
+
+## Test runs side by side
+
+- Test runs that were started together took the dropped files away from each other, so the shelf seemed to lose some. Each run has a pasteboard of its own now. The app itself was never affected.
+- All 143 scenes were compared with the version before "Lighter while music plays", on light and dark, with and without a camera housing. Nothing differs but the places of lists that were still scrolling.

@@ -293,7 +293,7 @@ extension SnapshotRenderer {
 
     /// `-text YES` takes the words out of a screenshot with a real click, and looks at the menu of a file.
     static func tryText(_ model: IslandModel, _ controller: IslandController, _ camera: Camera, _ folder: URL) async throws {
-        let board = NSPasteboard(name: .init("com.deniztemel.Lately.snapshots.copies"))
+        let board = NSPasteboard(name: .init("\(ownName).copies"))
         func picture(_ name: String, _ text: String) throws -> URL {
             let image = NSImage(size: CGSize(width: 700, height: 300), flipped: true) { area in
                 NSColor.white.setFill()

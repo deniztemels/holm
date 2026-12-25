@@ -12,6 +12,9 @@ enum SnapshotRenderer {
         UserDefaults.standard.string(forKey: "snapshots").map { URL(filePath: $0) }
     }
 
+    /// Several runs at once would otherwise take the dropped files away from each other.
+    static let ownName = "com.deniztemel.Lately.snapshots.\(ProcessInfo.processInfo.processIdentifier)"
+
     static func run(in folder: URL) async {
         // A separate suite, so pictures never touch the user's own timer.
         let defaults = UserDefaults(suiteName: "com.deniztemel.Lately.snapshots") ?? .standard
@@ -19,7 +22,7 @@ enum SnapshotRenderer {
         // `-live YES` reads the real volume, battery and load. Reading needs no permission.
         let isLive = UserDefaults.standard.bool(forKey: "live")
         let model = IslandModel(
-            timer: TimerStore(defaults: defaults), calendar: CalendarStore(isLive: false, defaults: defaults), reminders: ReminderStore(isLive: false), shelf: ShelfStore(board: NSPasteboard(name: .init("com.deniztemel.Lately.snapshots.copies"))), agents: AgentStore(folder: folder.appending(path: "agents")),
+            timer: TimerStore(defaults: defaults), calendar: CalendarStore(isLive: false, defaults: defaults), reminders: ReminderStore(isLive: false), shelf: ShelfStore(board: NSPasteboard(name: .init("\(ownName).copies"))), agents: AgentStore(folder: folder.appending(path: "agents")),
             audio: AudioStore(isLive: isLive || UserDefaults.standard.bool(forKey: "sleep")), microphone: MicrophoneStore(isLive: false), brightness: BrightnessStore(isLive: isLive), awake: AwakeStore(isLive: isLive), system: SystemStore(isLive: isLive),
             music: MusicStore(isLive: isLive), lyrics: LyricsStore(isLive: false), preferences: Preferences(defaults: defaults),
             shortcut: ShortcutStore(defaults: defaults, isLive: isLive), clipboard: ClipboardStore(pins: nil),
@@ -197,7 +200,7 @@ enum SnapshotRenderer {
     }
 
     static func drop(_ objects: [any NSPasteboardWriting], on window: NSWindow) -> Bool {
-        let board = NSPasteboard(name: .init("com.deniztemel.Lately.snapshots"))
+        let board = NSPasteboard(name: .init(ownName))
         board.clearContents()
         board.writeObjects(objects)
         let info = SnapshotDrag(pasteboard: board, window: window)
