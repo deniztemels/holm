@@ -426,10 +426,11 @@ Holm was in use while this was written, so the app itself was never started. Vie
 ## Less to draw while something moves
 
 - A long title was cut off hard at its beginning while it slid by. The soft edge was meant to be there at once, but it took as long as the whole way, and every frame worked it out again. Now it is there at once, and the sliding costs about a fifth less.
-- The three dots of an interlude move by a tenth of a point per step, so 15 steps a second are enough, also about a fifth less.
-- Tried and not kept, because nothing changed: a halo for every part of the timer page and of the player instead of one for all, and file icons that are drawn ahead of time.
-- Left as it is: the digits of the large clock cost 17 % of a core while they roll, but only on the open timer page. It is the effect of macOS itself, and a plain change of digits would need 3 %.
-- Measured and fine: opening and closing hold back one frame of 57 at most, a move of the pointer costs 1 to 3 µs, the look at the disk 20 ms every five minutes.
+- The three dots of an interlude move by less than 0.4 points per step, below one pixel of a Retina display, so 15 steps a second are enough. Also about a fifth less. Worked out, not judged by eye.
+- Tried and not kept, because nothing changed: a halo for every part of the timer page and of the player instead of one for all.
+- Known: the very first opening of the shelf can hold back for 60 to 90 ms, once, until macOS has drawn the icons of the files. Drawing them ahead of time was tried, and the few measurements did not settle whether it helps.
+- Left as it is: the rolling digits of the clock cost about 17 % of a core on the timer page and on Home with a running timer, and 9 % while the pointer rests on the closed island. The bell of a finished timer costs 9 % too. It is the effect of macOS itself, and a plain change of digits would need 3 %.
+- Measured and fine: apart from that shelf, opening and closing hold back one frame of 57 at most, a move of the pointer costs 1 to 3 µs, the look at the disk 20 ms every five minutes.
 
 ## Tidier files
 
@@ -440,3 +441,7 @@ Holm was in use while this was written, so the app itself was never started. Vie
 
 - Test runs that were started together took the dropped files away from each other, so the shelf seemed to lose some. Each run has a pasteboard of its own now. The app itself was never affected.
 - All 143 scenes were compared with the version before "Lighter while music plays", on light and dark, with and without a camera housing. Nothing differs but the places of lists that were still scrolling.
+
+## The end of a sliding title
+
+- When a long title had gone round, its first letter turned from dim to bright at once. Now it does so within a quarter of a second. Filmed before and after.
