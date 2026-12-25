@@ -235,8 +235,12 @@ final class MusicStore {
     }
 
     func refreshPosition() async {
-        guard isLive, let state, let player = state.player, let position = await PlayerRemote.position(of: player), let duration = state.duration,
-              let current = self.state, current.isSameTrack(as: state) else { return }
+        guard isLive, let state else { return }
+        guard let player = state.player, let position = await PlayerRemote.position(of: player) else {
+            // Nobody but macOS knows it, and its helper rests while the screen is dark.
+            return system.look()
+        }
+        guard let duration = state.duration, let current = self.state, current.isSameTrack(as: state) else { return }
         progress = TrackProgress(position: position, duration: duration, isPlaying: current.isPlaying, at: .now)
     }
 
