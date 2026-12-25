@@ -30,7 +30,8 @@ enum SnapshotRenderer {
         controller.closesOnOutsideClick = false
         controller.simulatedPointer = SnapshotScene.away
         let window = makeBackdropWindow()
-        window.orderFrontRegardless()
+        // `-bare YES` shows the island over the real screen, because the backdrop costs something as well.
+        if !UserDefaults.standard.bool(forKey: "bare") { window.orderFrontRegardless() }
         controller.show()
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -74,6 +75,7 @@ enum SnapshotRenderer {
                     try await Task.sleep(for: .seconds(scene.rest))
                     sheets[scene.name, default: []].append(try await capture(camera))
                     print("\(backdrop) \(scene.name) key=\(NSApp.keyWindow == controller.window) phase=\(model.phase)")
+                    try await weigh(scene.name, controller)
                 }
             }
             for (name, images) in sheets { try write(sheet(of: images), name, folder) }
@@ -463,6 +465,27 @@ enum SnapshotRenderer {
         model.open(.home)
         try await Task.sleep(for: .seconds(0.6))
         print("countdown on another page: \(model.calendar.hovered?.title ?? "-")")
+    }
+
+    /// `-cost <seconds>` says what a scene costs while nobody touches it, and what the pointer costs on its way across the screen.
+    private static func weigh(_ name: String, _ controller: IslandController) async throws {
+        let seconds = UserDefaults.standard.double(forKey: "cost")
+        guard seconds > 0 else { return }
+        func processorTime() -> Double {
+            var usage = rusage()
+            getrusage(RUSAGE_SELF, &usage)
+            return Double(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec) + Double(usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1_000_000
+        }
+        // The movement into the scene and its picture do not count.
+        try await Task.sleep(for: .seconds(1.5))
+        let start = processorTime()
+        try await Task.sleep(for: .seconds(seconds))
+        let load = (processorTime() - start) / seconds * 100
+        let moves = 2000
+        let before = processorTime()
+        for move in 0..<moves { controller.simulatedPointer = CGPoint(x: -10_000 - Double(move % 2), y: 200) }
+        let pointer = (processorTime() - before) / Double(moves) * 1_000_000
+        print("cost \(name): \(String(format: "%.2f %% of a core, %.1f µs for a move of the pointer", load, pointer))")
     }
 
     /// `-stress <rounds>` uses everything over and over. The memory must not keep growing.
