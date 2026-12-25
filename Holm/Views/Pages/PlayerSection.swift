@@ -163,8 +163,8 @@ private struct SungLine: View {
                                 .lineLimit(2)
                                 .minimumScaleFactor(0.8)
                         }
-                            .id(index)
-                            .transition(.blurReplace)
+                        .id(index)
+                        .transition(.blurReplace)
                     }
                 }
                 .font(.system(size: 22, weight: .bold))

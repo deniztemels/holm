@@ -430,3 +430,8 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - Tried and not kept, because nothing changed: a halo for every part of the timer page and of the player instead of one for all, and file icons that are drawn ahead of time.
 - Left as it is: the digits of the large clock cost 17 % of a core while they roll, but only on the open timer page. It is the effect of macOS itself, and a plain change of digits would need 3 %.
 - Measured and fine: opening and closing hold back one frame of 57 at most, a move of the pointer costs 1 to 3 µs, the look at the disk 20 ms every five minutes.
+
+## Tidier files
+
+- The camera and the trials of the test pictures have files of their own, and so has everything the model does with typed letters. The code itself was only moved.
+- Search and the line for something new share one check for what counts as a letter.
