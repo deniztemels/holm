@@ -10,6 +10,8 @@ struct ScrollingText: View {
     @State private var length = 0.0
     @State private var room = 0.0
     @State private var offset = 0.0
+    /// Apart from the way itself, so that the edge does not take as long.
+    @State private var isSliding = false
 
     private var isTooLong: Bool { room > 0 && length > room + 1 && !IslandMotion.reduceMotion }
 
@@ -49,26 +51,26 @@ struct ScrollingText: View {
 
     /// Letters leave and enter softly. A text that fits has hard edges.
     private var fade: some View {
-        let isSliding = isTooLong && offset < 0
-        return HStack(spacing: 0) {
+        HStack(spacing: 0) {
             LinearGradient(colors: [.black.opacity(isSliding ? 0 : 1), .black], startPoint: .leading, endPoint: .trailing)
                 .frame(width: 12)
             Color.black
             LinearGradient(colors: [.black, .black.opacity(isTooLong ? 0 : 1)], startPoint: .leading, endPoint: .trailing)
                 .frame(width: 18)
         }
-        // At once, and not all along the way. It would never be finished, and every frame would have to work it out again.
         .animation(.easeOut(duration: 0.25), value: isSliding)
     }
 
     private func slide() async {
         offset = 0
+        isSliding = false
         guard isTooLong else { return }
         let distance = length + Self.gap
         let duration = distance / Self.pointsPerSecond
         for _ in 0..<Self.passes {
             try? await Task.sleep(for: .seconds(2))
             guard !Task.isCancelled else { return }
+            isSliding = true
             withAnimation(.linear(duration: duration)) { offset = -distance }
             try? await Task.sleep(for: .seconds(duration))
             guard !Task.isCancelled else { return }
@@ -76,6 +78,9 @@ struct ScrollingText: View {
             var jump = Transaction()
             jump.disablesAnimations = true
             withTransaction(jump) { offset = 0 }
+            // In a moment of its own, because nothing may move during the jump.
+            await Task.yield()
+            isSliding = false
         }
     }
 }
