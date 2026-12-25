@@ -5,6 +5,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var model = IslandModel()
     private var island: IslandController?
     private var statusMenu: StatusMenuController?
+    private lazy var lockScreenPlayer = LockScreenPlayer(model: model)
     private lazy var settings = SettingsWindow(model: model)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -17,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         island = IslandController(model: model)
         statusMenu = StatusMenuController(model: model)
         model.onOpenSettings = { [weak self] in self?.settings.show() }
+        model.onLockChange = { [weak self] in self?.lockScreenPlayer.lockChanged($0) }
         island?.show()
         model.welcome()
     }

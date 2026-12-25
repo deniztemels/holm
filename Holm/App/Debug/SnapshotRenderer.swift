@@ -85,6 +85,7 @@ enum SnapshotRenderer {
             if UserDefaults.standard.string(forKey: "downloads") != nil { try await followDownloads(model, camera, folder) }
             if UserDefaults.standard.bool(forKey: "sleep") { try await trySleepTimer(model) }
             if UserDefaults.standard.bool(forKey: "countdown") { try await tryCountdown(model, controller, camera, defaults, folder) }
+            if UserDefaults.standard.bool(forKey: "lockscreen") { try await tryLockScreen(model, folder) }
             if UserDefaults.standard.bool(forKey: "text") { try await tryText(model, controller, camera, folder) }
             if UserDefaults.standard.bool(forKey: "entry") { try await tryEntry(model, controller, camera, folder) }
             if UserDefaults.standard.bool(forKey: "preview") { try await tryPreview(model, controller) }
@@ -462,6 +463,33 @@ enum SnapshotRenderer {
         model.open(.home)
         try await Task.sleep(for: .seconds(0.6))
         print("countdown on another page: \(model.calendar.hovered?.title ?? "-")")
+    }
+
+    /// `-lockscreen YES` shows the card above everything, but on the desktop. Nobody's Mac is locked for this.
+    private static func tryLockScreen(_ model: IslandModel, _ folder: URL) async throws {
+        let player = LockScreenPlayer(model: model)
+        model.music.show(MockData.song, image: MockData.covers[0])
+        player.lockChanged(true)
+        print("lockscreen turned off: window=\(player.shownWindow != nil)")
+        model.preferences.showsLockScreenPlayer = true
+        player.lockChanged(true)
+        try await Task.sleep(for: .seconds(1))
+        print("lockscreen space=\(LockScreenSpace.shared != nil) window=\(player.shownWindow != nil)")
+        guard let window = player.shownWindow else { return }
+        window.makeKey()
+        print("lockscreen key=\(window.isKeyWindow) visible=\(window.occlusionState.contains(.visible)) frame=\(window.frame)")
+        let content = try await SCShareableContent.currentProcess
+        if let shared = content.windows.first(where: { Int($0.windowID) == window.windowNumber }) {
+            let configuration = SCStreamConfiguration()
+            configuration.width = Int(window.frame.width) * 2
+            configuration.height = Int(window.frame.height) * 2
+            try write(try await SCScreenshotManager.captureImage(contentFilter: SCContentFilter(desktopIndependentWindow: shared), configuration: configuration), "lockscreen", folder)
+        }
+        player.lockChanged(false)
+        print("lockscreen after unlocking: window=\(player.shownWindow != nil)")
+        model.music.show(nil)
+        player.lockChanged(true)
+        print("lockscreen without music: window=\(player.shownWindow != nil)")
     }
 
     /// `-text YES` takes the words out of a screenshot with a real click, and looks at the menu of a file.

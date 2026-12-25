@@ -166,10 +166,12 @@ final class MusicStore {
 
     var canSkip: Bool { state.map { $0.isPlaying && $0.canSkip } ?? false }
 
-    /// From a swipe, which must never open a dialog. Without the permission macOS passes the command on.
-    func skip(_ turn: SwipeTracker.Turn) {
+    /// From a swipe.
+    func skip(_ turn: SwipeTracker.Turn) { sendQuietly(turn == .next ? .next : .previous) }
+
+    /// Where a dialog must never open. Without the permission macOS passes the command on.
+    func sendQuietly(_ command: PlayerRemote.Command) {
         guard isLive, let state else { return }
-        let command: PlayerRemote.Command = turn == .next ? .next : .previous
         guard let player = state.player else {
             send(command)
             return
@@ -178,7 +180,7 @@ final class MusicStore {
             if await PlayerRemote.permission(for: player) == .allowed {
                 send(command)
             } else {
-                isGoingBack = turn == .previous
+                isGoingBack = command == .previous
                 system.send(command, to: state.app)
             }
         }
