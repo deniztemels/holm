@@ -111,9 +111,7 @@ final class ClipboardStore {
             query.removeLast()
             return true
         }
-        guard !history.all.isEmpty, query.count < 60, !text.isEmpty,
-              // Function keys come as private characters.
-              text.unicodeScalars.allSatisfy({ !CharacterSet.controlCharacters.contains($0) && $0.properties.generalCategory != .privateUse }) else { return false }
+        guard !history.all.isEmpty, query.count < 60, text.isTyped else { return false }
         // A space alone finds nothing, and it scrolls or presses elsewhere.
         guard !query.isEmpty || !text.allSatisfy(\.isWhitespace) else { return false }
         query += text

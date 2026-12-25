@@ -11,7 +11,7 @@ final class QuickEntryStore {
 
     var entry: QuickEntry? { QuickEntry(text, now: .now, calendar: .current) }
 
-    /// Returns whether the key was used. Function keys come as private characters.
+    /// Returns whether the key was used.
     func type(_ typed: String) -> Bool {
         guard state == .typing || state == .failed else { return true }
         if typed == "\u{7F}" {
@@ -19,7 +19,7 @@ final class QuickEntryStore {
             if !text.isEmpty { text.removeLast() }
             return true
         }
-        guard !typed.isEmpty, typed.unicodeScalars.allSatisfy({ !CharacterSet.controlCharacters.contains($0) && $0.properties.generalCategory != .privateUse }) else { return false }
+        guard typed.isTyped else { return false }
         state = .typing
         guard text.count + typed.count <= 120, !text.isEmpty || !typed.allSatisfy(\.isWhitespace) else { return true }
         text += typed
