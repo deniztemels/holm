@@ -415,3 +415,28 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - If the helper that listens to macOS ends, it is back after ten seconds. If Holm is killed, the helper goes too.
 - Fixed: macOS may let an app that nobody sees come late, and the sleep timer runs while the screen is dark. Now it asks to stay punctual while it counts, and it wakes the helper, which rests with the screen.
 - Not tried: the sleep timer with a screen that is really dark, and a whole day of real use.
+
+## Lighter while music plays
+
+- `-cost <seconds>` says what a resting screen and a move of the pointer cost, and `-bare YES` leaves out the backdrop, which costs something itself.
+- Almost everything rests at 0.02 % of a core. The dearest thing was not in Holm but in the window server: while a song plays, the five small bars of the closed island made it put the screen together sixty times a second, for a fifth of a core. The animation asked for 24 frames, but a display with sixty frames does not listen to that.
+- Now the bars move in thirty real steps a second along the same curve. Measured twice on an M1 with 60 Hz: the window server needs 13 % of a core more than without Holm and no longer 21 %, and the graphics 5 % more and no longer 12 %.
+- Twenty steps would save another 5 %, but nobody has looked yet whether that still seems smooth.
+
+## Less to draw while something moves
+
+- A long title was cut off hard at its beginning while it slid by. The soft edge was meant to be there at once, but it took as long as the whole way, and every frame worked it out again. Now it is there at once, and the sliding costs about a fifth less.
+- The three dots of an interlude move by a tenth of a point per step, so 15 steps a second are enough, also about a fifth less.
+- Tried and not kept, because nothing changed: a halo for every part of the timer page and of the player instead of one for all, and file icons that are drawn ahead of time.
+- Left as it is: the digits of the large clock cost 17 % of a core while they roll, but only on the open timer page. It is the effect of macOS itself, and a plain change of digits would need 3 %.
+- Measured and fine: opening and closing hold back one frame of 57 at most, a move of the pointer costs 1 to 3 µs, the look at the disk 20 ms every five minutes.
+
+## Tidier files
+
+- The camera and the trials of the test pictures have files of their own, and so has everything the model does with typed letters. The code itself was only moved.
+- Search and the line for something new share one check for what counts as a letter.
+
+## Test runs side by side
+
+- Test runs that were started together took the dropped files away from each other, so the shelf seemed to lose some. Each run has a pasteboard of its own now. The app itself was never affected.
+- All 143 scenes were compared with the version before "Lighter while music plays", on light and dark, with and without a camera housing. Nothing differs but the places of lists that were still scrolling.
