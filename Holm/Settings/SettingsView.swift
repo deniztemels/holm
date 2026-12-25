@@ -28,6 +28,7 @@ struct SettingsView: View {
                     Toggle(isOn: isShown(group)) { Label(group.title, systemImage: group.symbol) }
                 }
                 Toggle(isOn: Bindable(model.preferences).showsUnlocking) { Label("Unlocking the Mac", systemImage: "lock.open") }
+                Toggle(isOn: Bindable(model.preferences).showsLockScreenPlayer) { Label("Music on the lock screen (experiment)", systemImage: "lock.display") }
                 if model.downloads.state == .blocked {
                     SettingsNote(text: "Allow the Downloads folder under Files and Folders, then turn Downloads off and on.", isWarning: true)
                 }

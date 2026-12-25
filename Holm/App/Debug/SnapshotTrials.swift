@@ -152,6 +152,33 @@ extension SnapshotRenderer {
         tell("after it")
     }
 
+    /// `-lockscreen YES` shows the card above everything, but on the desktop. Nobody's Mac is locked for this.
+    static func tryLockScreen(_ model: IslandModel, _ folder: URL) async throws {
+        let player = LockScreenPlayer(model: model)
+        model.music.show(MockData.song, image: MockData.covers[0])
+        player.lockChanged(true)
+        print("lockscreen turned off: window=\(player.shownWindow != nil)")
+        model.preferences.showsLockScreenPlayer = true
+        player.lockChanged(true)
+        try await Task.sleep(for: .seconds(1))
+        print("lockscreen space=\(LockScreenSpace.shared != nil) window=\(player.shownWindow != nil)")
+        guard let window = player.shownWindow else { return }
+        window.makeKey()
+        print("lockscreen key=\(window.isKeyWindow) visible=\(window.occlusionState.contains(.visible)) frame=\(window.frame)")
+        let content = try await SCShareableContent.currentProcess
+        if let shared = content.windows.first(where: { Int($0.windowID) == window.windowNumber }) {
+            let configuration = SCStreamConfiguration()
+            configuration.width = Int(window.frame.width) * 2
+            configuration.height = Int(window.frame.height) * 2
+            try write(try await SCScreenshotManager.captureImage(contentFilter: SCContentFilter(desktopIndependentWindow: shared), configuration: configuration), "lockscreen", folder)
+        }
+        player.lockChanged(false)
+        print("lockscreen after unlocking: window=\(player.shownWindow != nil)")
+        model.music.show(nil)
+        player.lockChanged(true)
+        print("lockscreen without music: window=\(player.shownWindow != nil)")
+    }
+
     /// `-countdown YES` moves the pointer over events and uses the menu of a right click there.
     static func tryCountdown(_ model: IslandModel, _ controller: IslandController, _ camera: Camera, _ defaults: UserDefaults, _ folder: URL) async throws {
         let window = controller.window

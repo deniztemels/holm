@@ -90,6 +90,7 @@ enum SnapshotRenderer {
             if UserDefaults.standard.string(forKey: "downloads") != nil { try await followDownloads(model, camera, folder) }
             if UserDefaults.standard.bool(forKey: "sleep") { try await trySleepTimer(model) }
             if UserDefaults.standard.bool(forKey: "countdown") { try await tryCountdown(model, controller, camera, defaults, folder) }
+            if UserDefaults.standard.bool(forKey: "lockscreen") { try await tryLockScreen(model, folder) }
             if UserDefaults.standard.integer(forKey: "stress") > 0 { try await stress(model, rounds: UserDefaults.standard.integer(forKey: "stress")) }
             if UserDefaults.standard.bool(forKey: "text") { try await tryText(model, controller, camera, folder) }
             if UserDefaults.standard.bool(forKey: "entry") { try await tryEntry(model, controller, camera, folder) }

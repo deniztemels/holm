@@ -58,6 +58,10 @@ final class Preferences {
     var showsUnlocking: Bool {
         didSet { defaults.set(showsUnlocking, forKey: Key.showsUnlocking) }
     }
+    /// The song and its buttons while the Mac is locked. Anybody can press them, so somebody has to want it.
+    var showsLockScreenPlayer: Bool {
+        didSet { defaults.set(showsLockScreenPlayer, forKey: Key.showsLockScreenPlayer) }
+    }
     /// Words of the current song. They come from the internet, so somebody has to want them.
     var showsLyrics: Bool {
         didSet { defaults.set(showsLyrics, forKey: Key.showsLyrics) }
@@ -99,6 +103,7 @@ final class Preferences {
         static let showsBrightness = "showsBrightness"
         static let showsUnlocking = "showsUnlocking"
         static let showsLyrics = "showsLyrics"
+        static let showsLockScreenPlayer = "showsLockScreenPlayer"
         static let keepsClipboard = "keepsClipboard"
         static let collectsScreenshots = "collectsScreenshots"
         static let showsDownloads = "showsDownloads"
@@ -121,6 +126,7 @@ final class Preferences {
         hidesSystemLevels = defaults.bool(forKey: Key.hidesSystemLevels)
         showsUnlocking = defaults.object(forKey: Key.showsUnlocking) as? Bool ?? true
         showsLyrics = defaults.bool(forKey: Key.showsLyrics)
+        showsLockScreenPlayer = defaults.bool(forKey: Key.showsLockScreenPlayer)
         keepsClipboard = defaults.bool(forKey: Key.keepsClipboard)
         collectsScreenshots = defaults.bool(forKey: Key.collectsScreenshots)
         showsDownloads = defaults.bool(forKey: Key.showsDownloads)
