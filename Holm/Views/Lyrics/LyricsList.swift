@@ -124,7 +124,7 @@ private struct LyricsRow: View {
     }
 }
 
-/// Three dots fill up one after another until the words come back.
+/// Three dots fill up one after another until the words come back. So slowly that a few steps a second look smooth.
 private struct InterludeDots: View {
     var start: Double
     var end: Double
@@ -132,7 +132,7 @@ private struct InterludeDots: View {
     var isCurrent: Bool
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: IslandMotion.reduceMotion ? 0.5 : 1 / 30, paused: !isCurrent || !progress.isPlaying)) { _ in
+        TimelineView(.animation(minimumInterval: IslandMotion.reduceMotion ? 0.5 : 1 / 15, paused: !isCurrent || !progress.isPlaying)) { _ in
             let position = progress.position(at: .now)
             let done = isCurrent ? ((position - start) / max(end - start, 1)).clamped(to: 0...1) : 0
             HStack(spacing: 7) {

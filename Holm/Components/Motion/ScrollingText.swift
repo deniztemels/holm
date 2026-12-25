@@ -49,13 +49,16 @@ struct ScrollingText: View {
 
     /// Letters leave and enter softly. A text that fits has hard edges.
     private var fade: some View {
-        HStack(spacing: 0) {
-            LinearGradient(colors: [.black.opacity(isTooLong && offset < 0 ? 0 : 1), .black], startPoint: .leading, endPoint: .trailing)
+        let isSliding = isTooLong && offset < 0
+        return HStack(spacing: 0) {
+            LinearGradient(colors: [.black.opacity(isSliding ? 0 : 1), .black], startPoint: .leading, endPoint: .trailing)
                 .frame(width: 12)
             Color.black
             LinearGradient(colors: [.black, .black.opacity(isTooLong ? 0 : 1)], startPoint: .leading, endPoint: .trailing)
                 .frame(width: 18)
         }
+        // At once, and not all along the way. It would never be finished, and every frame would have to work it out again.
+        .animation(.easeOut(duration: 0.25), value: isSliding)
     }
 
     private func slide() async {
