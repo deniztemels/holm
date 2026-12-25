@@ -407,3 +407,11 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - It counts nights, not hours, so a late evening and the change of the clocks do not matter.
 - Title and date are kept, because the page only knows the next days. If the event is moved in the calendar, the line follows. If it is deleted there, the line stays until somebody removes it, because a calendar that is just loading looks the same.
 - Tried with a moving pointer, the real menu and sample events. Not tried: a real event that is moved in the calendar.
+
+## Steady for a night
+
+- The Release copy ran for 70 minutes with its live sources, including lyrics and the clipboard. The memory stayed at 23 MB from the ninth minute to the end, it used about one second of processor time per hour while nothing happened, and `leaks` found none.
+- `-stress <rounds>` (with `-part`) uses pages, notices, songs, text reading and countdowns hundreds of times. The memory reaches a level and stays there: about 70 MB for pages and 100 MB for the calendar in a Debug build, and 32 to 38 MB a few seconds after the island closed.
+- If the helper that listens to macOS ends, it is back after ten seconds. If Holm is killed, the helper goes too.
+- Fixed: macOS may let an app that nobody sees come late, and the sleep timer runs while the screen is dark. Now it asks to stay punctual while it counts, and it wakes the helper, which rests with the screen.
+- Not tried: the sleep timer with a screen that is really dark, and a whole day of real use.

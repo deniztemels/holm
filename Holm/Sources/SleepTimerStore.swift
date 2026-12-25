@@ -4,13 +4,16 @@ import IslandCore
 /// Stops the music after a while, for falling asleep. The volume goes down first and is back as soon as it is quiet.
 @Observable
 final class SleepTimerStore {
-    private(set) var choice: SleepChoice?
+    private(set) var choice: SleepChoice? {
+        didSet { stayPunctual() }
+    }
     /// Unknown for the end of a song that rests.
     private(set) var end: Date?
     @ObservationIgnored private var songEnd: SongEnd?
     @ObservationIgnored private let music: MusicStore
     @ObservationIgnored private let audio: AudioStore
     @ObservationIgnored private var ending: Task<Void, Never>?
+    @ObservationIgnored private var activity: (any NSObjectProtocol)?
     private let wait = Schedule()
     private let looks = Schedule()
 
@@ -49,6 +52,16 @@ final class SleepTimerStore {
         choice = nil
         end = nil
         songEnd = nil
+    }
+
+    /// The screen is dark by then, and macOS would let an app that nobody sees come late. The Mac itself may still sleep.
+    private func stayPunctual() {
+        if choice == nil {
+            activity.map(ProcessInfo.processInfo.endActivity)
+            activity = nil
+        } else if activity == nil {
+            activity = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "Stops the music later")
+        }
     }
 
     // MARK: The end of a song

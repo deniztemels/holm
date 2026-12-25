@@ -86,6 +86,7 @@ enum SnapshotRenderer {
             if UserDefaults.standard.bool(forKey: "sleep") { try await trySleepTimer(model) }
             if UserDefaults.standard.bool(forKey: "countdown") { try await tryCountdown(model, controller, camera, defaults, folder) }
             if UserDefaults.standard.bool(forKey: "lockscreen") { try await tryLockScreen(model, folder) }
+            if UserDefaults.standard.integer(forKey: "stress") > 0 { try await stress(model, rounds: UserDefaults.standard.integer(forKey: "stress")) }
             if UserDefaults.standard.bool(forKey: "text") { try await tryText(model, controller, camera, folder) }
             if UserDefaults.standard.bool(forKey: "entry") { try await tryEntry(model, controller, camera, folder) }
             if UserDefaults.standard.bool(forKey: "preview") { try await tryPreview(model, controller) }
@@ -490,6 +491,62 @@ enum SnapshotRenderer {
         model.music.show(nil)
         player.lockChanged(true)
         print("lockscreen without music: window=\(player.shownWindow != nil)")
+    }
+
+    /// `-stress <rounds>` uses everything over and over. The memory must not keep growing.
+    private static func stress(_ model: IslandModel, rounds: Int) async throws {
+        func memory() -> Double {
+            var info = task_vm_info_data_t()
+            var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+            let result = withUnsafeMutablePointer(to: &info) {
+                $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count) }
+            }
+            return result == KERN_SUCCESS ? Double(info.phys_footprint) / 1_048_576 : -1
+        }
+        let only = UserDefaults.standard.string(forKey: "part")
+        func part(_ name: String, _ body: (Int) async throws -> Void) async throws {
+            guard only == nil || only == name else { return }
+            var marks = [memory()]
+            for round in 0..<rounds {
+                try await body(round)
+                if (round + 1) % max(rounds / 5, 1) == 0 { marks.append(memory()) }
+            }
+            // Closed and at rest it should give most of it back.
+            model.close()
+            try await Task.sleep(for: .seconds(8))
+            marks.append(memory())
+            print("stress \(name): \(marks.map { String(format: "%.0f", $0) }.joined(separator: " ")) MB")
+        }
+        MockData.play(on: model)
+        model.calendar.show(MockData.week, access: .allowed)
+        model.reminders.show(MockData.reminders, access: .allowed)
+        model.shelf.add(MockData.files.map(ShelfItem.file))
+        try await part("pages") { _ in
+            for screen in [IslandScreen.home, .calendar, .shelf, .clipboard, .controls, .timer, .quickEntry, .lyrics] {
+                model.open(screen)
+                try await Task.sleep(for: .seconds(0.12))
+            }
+            model.close()
+            try await Task.sleep(for: .seconds(0.15))
+        }
+        try await part("notices") { round in
+            model.notify(Activity(id: "stress-\(round)", kind: .connectionLost, title: "No internet"), for: 0.1)
+            try await Task.sleep(for: .seconds(0.25))
+        }
+        try await part("songs") { round in
+            var song = MockData.song
+            song.title = "Song \(round)"
+            model.music.show(song, image: MockData.covers[round % MockData.covers.count])
+            try await Task.sleep(for: .seconds(0.12))
+        }
+        try await part("text") { _ in
+            _ = await TextReader.text(in: MockData.files[1])
+        }
+        try await part("countdown") { round in
+            model.open(.calendar)
+            model.calendar.toggle(MockData.exam("Exam", in: 12, .systemBlue))
+            try await Task.sleep(for: .seconds(0.12))
+        }
     }
 
     /// `-text YES` takes the words out of a screenshot with a real click, and looks at the menu of a file.
