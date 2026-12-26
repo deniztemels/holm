@@ -40,6 +40,9 @@ public struct HoverMachine: Equatable, Sendable {
     /// True while the panel is only open because the pointer rests on it.
     public private(set) var closesOnExit = false
 
+    /// Pulled down by the user: the panel stays, whatever is clicked elsewhere.
+    public private(set) var isPinned = false
+
     private var pointer = Pointer.outside
     /// What is left of an announcement while the pointer rests on it.
     private var remainingAnnouncement: Double?
@@ -131,9 +134,26 @@ public struct HoverMachine: Equatable, Sendable {
         remainingAnnouncement = nil
     }
 
+    /// Leaves the keyboard where it is, because the user may go on typing in another app.
+    public mutating func pin() {
+        guard phase == .open else { return }
+        isPinned = true
+        closesOnExit = false
+        nextDeadline = nil
+    }
+
+    /// From here on the panel goes when the pointer does.
+    public mutating func unpin(at now: Double) {
+        guard isPinned else { return }
+        isPinned = false
+        closesOnExit = true
+        movePointer(to: pointer, at: now)
+    }
+
     public mutating func close() {
         phase = .closed
         closesOnExit = false
+        isPinned = false
         nextDeadline = nil
         remainingAnnouncement = nil
         needsExit = pointer != .outside

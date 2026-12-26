@@ -157,6 +157,46 @@ struct HoverMachineTests {
         #expect(!machine.closesOnExit)
     }
 
+    private func hoveredOpen() -> HoverMachine {
+        var machine = HoverMachine()
+        machine.hoverAction = .open
+        machine.movePointer(to: .over, at: 0)
+        machine.tick(at: HoverMachine.enterDelay)
+        return machine
+    }
+
+    @Test func aPinnedPanelStaysWithoutThePointer() {
+        var machine = hoveredOpen()
+        // The pull ends below the island, where the pointer already counts as gone.
+        machine.movePointer(to: .outside, at: 1)
+        machine.pin()
+        #expect(machine.nextDeadline == nil)
+        machine.tick(at: 60)
+        #expect(machine.phase == .open)
+        machine.open()
+        #expect(machine.isPinned)
+        machine.close()
+        #expect(!machine.isPinned)
+        #expect(machine.phase == .closed)
+    }
+
+    @Test func anUnpinnedPanelGoesWithThePointer() {
+        var machine = hoveredOpen()
+        machine.pin()
+        machine.unpin(at: 1)
+        #expect(machine.phase == .open)
+        #expect(machine.nextDeadline == nil)
+        machine.movePointer(to: .outside, at: 2)
+        machine.tick(at: 2 + HoverMachine.exitDelay)
+        #expect(machine.phase == .closed)
+    }
+
+    @Test func onlyAnOpenPanelCanBePinned() {
+        var machine = HoverMachine()
+        machine.pin()
+        #expect(!machine.isPinned)
+    }
+
     @Test func usingAHoveredPanelKeepsItOpen() {
         var machine = HoverMachine()
         machine.hoverAction = .open

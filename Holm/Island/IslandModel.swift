@@ -9,6 +9,8 @@ import SwiftUI
 @Observable
 final class IslandModel {
     private(set) var phase = HoverMachine.Phase.closed
+    /// Stays open until the user says otherwise.
+    private(set) var isPinned = false
     private(set) var screen = IslandScreen.home
     /// The page that deeper screens lead back to.
     private(set) var page = IslandScreen.home
@@ -540,13 +542,47 @@ final class IslandModel {
         motion.pull(to: PageDrag.resisted(distance, limit: 24))
     }
 
-    /// The mouse pulls the island down like a drop. Nil lets go.
+    /// One pull changes one thing, however far it goes on.
+    @ObservationIgnored private var hasPulled = false
+
+    /// The mouse pulls the open island down: it stays open from then on, or goes if it already did.
+    func pullOpen(by distance: Double) {
+        guard isOpen, showsPages, !isSwiping, !hasPulled else { return }
+        guard DropPull.letsGo(at: distance) else {
+            if !IslandMotion.reduceMotion { motion.stretch(to: DropPull.reach(for: distance)) }
+            return
+        }
+        hasPulled = true
+        Haptics.turn()
+        motion.letGoOfStretch(snaps: true)
+        isPinned ? close() : pin()
+    }
+
+    func pin() {
+        updateHover { machine, _ in machine.pin() }
+    }
+
+    func unpin() {
+        updateHover { $0.unpin(at: $1) }
+    }
+
+    /// The mouse pulls the closed island down like a drop. Nil lets go.
     func pullDrop(by distance: Double?) {
-        guard let distance, !isOpen, phase != .receiving, !IslandMotion.reduceMotion else { return motion.letGoOfDrop(tears: false) }
+        if let distance, isOpen {
+            // The island opened under the press.
+            motion.letGoOfDrop(tears: false)
+            return pullOpen(by: distance)
+        }
+        if distance == nil {
+            hasPulled = false
+            motion.letGoOfStretch(snaps: false)
+        }
+        guard let distance, !hasPulled, phase != .receiving, !IslandMotion.reduceMotion else { return motion.letGoOfDrop(tears: false) }
         guard DropPull.letsGo(at: distance) else {
             let reach = DropPull.reach(for: distance)
             return reach > 0 ? motion.pullDrop(to: reach) : motion.letGoOfDrop(tears: false)
         }
+        hasPulled = true
         Haptics.turn()
         open()
         motion.letGoOfDrop(tears: true)
@@ -682,6 +718,7 @@ final class IslandModel {
         // Most movements of the pointer end here.
         guard hover != before else { return }
         if hover.nextDeadline != before.nextDeadline { scheduleTick() }
+        if hover.isPinned != isPinned { isPinned = hover.isPinned }
         guard hover.phase != phase else { return }
         if isOpen, screen == .welcome { preferences.hasSeenWelcome = true }
         if hover.phase == .open, hover.closesOnExit {

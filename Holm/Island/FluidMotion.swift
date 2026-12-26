@@ -22,6 +22,8 @@ final class FluidMotion: NSObject {
     private(set) var pull = SpringChannel(0)
     /// How far a drop that is pulled out hangs below the island.
     private(set) var drop = SpringChannel(0)
+    /// How far the open island is stretched downward.
+    private(set) var stretch = SpringChannel(0)
     /// Where the island ended when the drop let go. From then on the island that opens catches up with it and swallows it.
     @ObservationIgnored private var tornAt: Double?
     /// While fingers hold the page, its height follows them and not a spring.
@@ -52,7 +54,7 @@ final class FluidMotion: NSObject {
     @ObservationIgnored private var lastStep = 0.0
 
     private static let channels: [ReferenceWritableKeyPath<FluidMotion, SpringChannel>] = [
-        \.width, \.closedWidth, \.height, \.gap, \.topRadius, \.cornerRadius, \.split, \.bubble, \.press, \.page, \.pull, \.drop
+        \.width, \.closedWidth, \.height, \.gap, \.topRadius, \.cornerRadius, \.split, \.bubble, \.press, \.page, \.pull, \.drop, \.stretch
     ]
 
     init(layout: IslandLayout) {
@@ -71,7 +73,7 @@ final class FluidMotion: NSObject {
 
     var shape: FluidIslandShape {
         FluidIslandShape(
-            width: width.value * pressScale + abs(pull.value), height: height.value * (1 - 0.1 * press.value / 100), gap: max(gap.value, 0),
+            width: width.value * pressScale + abs(pull.value), height: height.value * (1 - 0.1 * press.value / 100) + stretch.value, gap: max(gap.value, 0),
             topRadius: topRadius.value, cornerRadius: cornerRadius.value, split: split.value / 100, bubbleCenter: bubbleCenter,
             bubbleWidth: IslandLayout.Bubble.width(bubble.value, beside: closedWidth.value, split: split.value / 100),
             drop: drop.value == 0 ? 0 : max(drop.value + (tornAt.map { $0 - bottom } ?? 0), 0)
@@ -82,7 +84,7 @@ final class FluidMotion: NSObject {
     var bubbleCenter: Double { IslandLayout.Bubble.center(bubble.value, beside: closedWidth.value, split: split.value / 100) }
 
     /// Lower edge of the island, measured from the top of the screen.
-    var bottom: Double { max(gap.value, 0) + height.value }
+    var bottom: Double { max(gap.value, 0) + height.value + stretch.value }
 
     /// Scale of what lies in the closed island.
     var pressScale: Double { 1 - 0.07 * press.value / 100 }
@@ -128,6 +130,15 @@ final class FluidMotion: NSObject {
         guard drop.value != 0, tornAt == nil || drop.isAtRest else { return }
         tornAt = tears ? bottom : nil
         drop.move(to: 0, spring: tears ? Spring(duration: 0.5, bounce: 0) : Spring(duration: 0.4, bounce: 0.4))
+        start()
+    }
+
+    func stretch(to reach: Double) { stretch = SpringChannel(reach) }
+
+    /// Swings back, harder when the pull was long enough to change something.
+    func letGoOfStretch(snaps: Bool) {
+        guard stretch.value != 0, stretch.isAtRest else { return }
+        stretch.move(to: 0, spring: snaps ? Spring(duration: 0.38, bounce: 0.5) : Spring(duration: 0.4, bounce: 0.2))
         start()
     }
 

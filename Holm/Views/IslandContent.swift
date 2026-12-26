@@ -32,6 +32,12 @@ struct IslandContent: View {
                         .transition(.liquid)
                 case .open:
                     OpenView(model: model)
+                        .contentShape(.rect)
+                        // Sliders, buttons and rows below it hear of the mouse first and keep it.
+                        .gesture(
+                            DragGesture(minimumDistance: 6, coordinateSpace: .global).onChanged { model.pullOpen(by: $0.translation.height) },
+                            isEnabled: model.showsPages
+                        )
                         .modifier(InsideLayout(layout: layout, motion: model.motion))
                         .transition(LiquidTransition(leaving: .easeOut(duration: 0.15)))
                 }

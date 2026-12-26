@@ -14,6 +14,7 @@ struct IslandView: View {
             ZStack(alignment: .top) {
                 IslandContent(model: model)
                     .focusSection()
+                    .modifier(Stretched(motion: model.motion))
             }
             .modifier(FluidClip(motion: model.motion))
             .foregroundStyle(.white)
@@ -46,6 +47,15 @@ struct IslandView: View {
         #if DEBUG
         .transformEnvironment(\._colorSchemeContrast) { if DebugOptions.hasHighContrast { $0 = .increased } }
         #endif
+    }
+}
+
+/// The content of a stretched island hangs in its middle.
+private struct Stretched: ViewModifier {
+    var motion: FluidMotion
+
+    func body(content: Content) -> some View {
+        content.offset(y: motion.stretch.value / 2)
     }
 }
 

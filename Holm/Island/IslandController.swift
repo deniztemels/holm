@@ -154,7 +154,7 @@ final class IslandController {
     }
 
     /// A preview belongs to the shelf, so the island waits below it.
-    var closesOnClick: Bool { closesOnOutsideClick && model.isOpen && !ShelfPreview.shared.isVisible }
+    var closesOnClick: Bool { closesOnOutsideClick && model.isOpen && !model.isPinned && !ShelfPreview.shared.isVisible }
 
     @objc private func reposition() {
         guard let screen = IslandScreens.screen(for: model.preferences.screen) else { return }

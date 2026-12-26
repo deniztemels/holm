@@ -205,7 +205,8 @@ private struct DayPlan: View {
                 .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
         } else {
             ScrollView {
-                LazyVStack(spacing: 0) {
+                // Not a lazy one. That holds on to the row it knows when an event arrives above it, and the page opened with its first row cut off.
+                VStack(spacing: 0) {
                     ForEach(events) { event in
                         row(EventButton(event: event, now: now, markWidth: reminders.isEmpty ? nil : ReminderRow.markWidth) { store.look(at: event) })
                             .modifier(CountsDays(store: store, countdown: EventCountdown.canCount(to: event, from: now, calendar: .current) ? EventCountdown(event) : nil))

@@ -22,7 +22,7 @@ struct IslandGlass: View {
     var body: some View {
         // Drawn again with every step of a movement, so everything is worked out once.
         let shape = motion.shape
-        let visibleHeight = max(motion.height.value - topInset, 1)
+        let visibleHeight = max(motion.height.value + motion.stretch.value - topInset, 1)
         let fade = GlassFade(height: visibleHeight)
         let isHighContrast = contrast == .increased
         // A drop is pulled out of ink and not out of glass.

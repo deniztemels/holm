@@ -21,7 +21,7 @@ final class IslandPanel: NSPanel {
     var onContextMenu: ((NSEvent) -> Void)?
     var onPress: ((Bool) -> Void)?
     var onHold: ((Bool) -> Void)?
-    /// How far the closed island is pulled down by the mouse, nil at the end.
+    /// How far a press that began on the closed island has pulled it down. Nil at the end of every press.
     var onDropPull: ((Double?) -> Void)?
     /// Where the mouse went down, as long as it may pull a drop.
     private var dropStart: Double?
@@ -94,7 +94,7 @@ final class IslandPanel: NSPanel {
         if event.type == .leftMouseDown { onPress?(true) }
         if event.type == .leftMouseUp {
             onPress?(false)
-            if dropStart != nil { onDropPull?(nil) }
+            onDropPull?(nil)
             dropStart = nil
             // The control hears of it first, because the island may close.
             super.sendEvent(event)

@@ -34,11 +34,15 @@ struct PageTabs: View {
             .modifier(Drop(isDown: isDown, delay: 0.24))
         }
         .overlay(alignment: .trailing) {
-            accessory("Settings", "gearshape.fill", action: model.openSettings)
-                .padding(.trailing, 6)
-                .modifier(Drop(isDown: isDown, delay: 0.24))
+            HStack(spacing: 6) {
+                if model.isPinned { accessory("Stop Keeping Open", "pin.fill", action: model.unpin) }
+                accessory("Settings", "gearshape.fill", action: model.openSettings)
+            }
+            .padding(.trailing, 6)
+            .modifier(Drop(isDown: isDown, delay: 0.24))
         }
         .animation(IslandMotion.tab, value: model.page)
+        .animation(IslandMotion.control, value: model.isPinned)
         .onAppear { isDown = true }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Pages")

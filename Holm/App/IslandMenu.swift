@@ -69,6 +69,10 @@ final class IslandMenu: NSObject {
             let isOn = model.keySounds.settings.isOn
             add("Keyboard Sounds", "keyboard", to: menu) { $0.keySounds.turn(!isOn) }.state = isOn ? .on : .off
         }
+        if model.isOpen, model.showsPages {
+            let isPinned = model.isPinned
+            add("Keep Open", "pin", to: menu) { isPinned ? $0.unpin() : $0.pin() }.state = isPinned ? .on : .off
+        }
         add("Hide for 1 Hour", "eye.slash", to: menu) { $0.hide() }
         add("Settings…", "gearshape", to: menu) { $0.openSettings() }
         return menu
