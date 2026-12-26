@@ -574,3 +574,10 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - Nobody chooses a language: a text becomes the first language of the Mac, and a text in that one the second. Short words that could be anything count as one of the own languages.
 - Works with the languages that macOS has loaded. Otherwise the page says so and leads to System Settings. The right click on a copied text now belongs to that text.
 - Not tried: a real translation, because English and Turkish are not loaded on this Mac and loading them is up to the user. The page for exactly this case was seen for real.
+
+## Lighter clocks
+
+- The open timer page took 16 % of a core, nearly all of it for the blur with which macOS rolls large digits. `RollingClock` now moves the digits that change without a blur: 4.4 %.
+- The running stopwatch took 12 %, because SwiftUI looked through the whole island for every step. `RunningDigits` draws the time in a layer of its own: 1.6 %.
+- A paused timer is easier to read on light windows, and a long translation fades out at its end.
+- All 173 pictures were compared with the version before, with and without a camera housing. Only the timer, the stopwatch and the long translation changed. All trials of the mouse, two fingers and the keys were run again, and the stress test ends with as much memory as it began.

@@ -69,7 +69,7 @@ private struct RunningTimer: View {
                         .font(.islandBody)
                         .lineLimit(1)
                     RollingClock(remaining: remaining, size: 50)
-                        .opacity(timer.isPaused ? 0.55 : 1)
+                        .opacity(timer.isPaused ? 0.72 : 1)
                         .animation(IslandMotion.control, value: timer.isPaused)
                 }
                 .foregroundStyle(store.color)
