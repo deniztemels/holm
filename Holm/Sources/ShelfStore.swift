@@ -24,6 +24,8 @@ final class ShelfStore {
 
     /// The file under the pointer. The space bar previews it, and a right click is about it.
     @ObservationIgnored var hovered: URL?
+    /// The same for a text.
+    @ObservationIgnored var hoveredText: String?
     @ObservationIgnored private let board: NSPasteboard
     private let endOfNote = Schedule()
     /// Everything was just copied.

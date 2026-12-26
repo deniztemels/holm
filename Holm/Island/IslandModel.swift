@@ -64,6 +64,7 @@ final class IslandModel {
     let levelKeys = LevelKeys()
     let quickEntry = QuickEntryStore()
     let dictation = DictationStore()
+    let translation = TranslationStore()
     let keySounds: KeySoundStore
     let sleepTimer: SleepTimerStore
     private let agents: AgentStore
@@ -236,6 +237,19 @@ final class IslandModel {
     /// Camera and microphone are mostly one call, so they are one thing.
     private func publishCapture() {
         publish(MicrophoneUse.activities(for: microphone.programs, isMuted: microphone.isMuted, cameras: camera.cameras), from: "microphone")
+    }
+
+    func translate(_ text: String) {
+        translation.translate(text)
+        open(.translation)
+    }
+
+    /// The words in a picture on the shelf.
+    func translate(textIn file: URL) {
+        Task {
+            guard let text = await TextReader.text(in: file) else { return shelf.copyText(in: file) }
+            translate(text)
+        }
     }
 
     func followSound(_ isOn: Bool) {

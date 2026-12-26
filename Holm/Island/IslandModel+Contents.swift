@@ -44,7 +44,7 @@ extension IslandModel {
     var isForReading: Bool {
         guard isOpen else { return false }
         return switch screen {
-        case .lyrics, .calendar, .quickEntry, .timer: true
+        case .lyrics, .calendar, .quickEntry, .timer, .translation: true
         case .home: homeless != nil || timer.timer != nil || stopwatch.watch != nil || (showsPlayer && (music.isBlocked || lyrics.lyrics(for: trackForLyrics) != nil))
         default: false
         }

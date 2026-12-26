@@ -183,7 +183,7 @@ struct BelowLowerEdge: ViewModifier {
 private extension IslandScreen {
     var symbol: String {
         switch self {
-        case .home, .edit, .welcome, .lyrics, .quickEntry: "house.fill"
+        case .home, .edit, .welcome, .lyrics, .quickEntry, .translation: "house.fill"
         case .timer: "timer"
         case .calendar: "calendar"
         case .shelf: "tray.fill"
@@ -194,7 +194,7 @@ private extension IslandScreen {
 
     var tint: Color {
         switch self {
-        case .home, .controls, .edit, .welcome, .lyrics, .quickEntry: .white
+        case .home, .controls, .edit, .welcome, .lyrics, .quickEntry, .translation: .white
         case .timer: .islandTimer
         case .calendar: .islandCalendar
         case .shelf: .islandShelf

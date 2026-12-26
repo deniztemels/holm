@@ -17,6 +17,11 @@ enum SystemSettings {
         NSWorkspace.shared.open(url)
     }
 
+    /// The page with the languages for translations at its end.
+    static func openLanguages() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.Localization-Settings.extension") { NSWorkspace.shared.open(url) }
+    }
+
     /// The page with Low Power Mode.
     static func openBattery() {
         if let url = URL(string: "x-apple.systempreferences:com.apple.Battery-Settings.extension") { NSWorkspace.shared.open(url) }

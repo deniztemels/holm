@@ -92,7 +92,9 @@ private struct ClipboardRows: View {
                 } pin: {
                     Haptics.step()
                     store.togglePin(item)
-                } remove: { store.remove(item) }
+                } remove: { store.remove(item) } hover: { isHovered in
+                    if isHovered { store.hovered = item } else if store.hovered?.id == item.id { store.hovered = nil }
+                }
                 .equatable()
                 .frame(height: height - 4)
                 .padding(.vertical, 2)
@@ -156,6 +158,7 @@ private struct ClipboardRow: View, Equatable {
     var copy: () -> Void
     var pin: () -> Void
     var remove: () -> Void
+    var hover: (Bool) -> Void
     @State private var isHovered = false
 
     nonisolated static func == (one: Self, other: Self) -> Bool {
@@ -199,6 +202,8 @@ private struct ClipboardRow: View, Equatable {
             .padding(.trailing, 8)
         }
         .tracksHover($isHovered)
+        .onChange(of: isHovered) { hover(isHovered) }
+        .onDisappear { hover(false) }
         .animation(IslandMotion.control, value: isCopied)
         .keyboardReachable(in: .rect(cornerRadius: 18), action: copy)
         .accessibilityHint("Copies it again")
