@@ -331,7 +331,11 @@ struct SnapshotScene {
             let orange = CalendarEvent.RGB(red: 1, green: 0.62, blue: 0.2), blue = CalendarEvent.RGB(red: 0.35, green: 0.7, blue: 1)
             model.calendar.show([CalendarEvent(
                 id: "poster", title: "Design review", location: "Studio", start: .now - 600, end: .now + 2400, meetingLink: URL(string: "https://zoom.us/j/1"), color: orange
-            )], access: .allowed)
+            )] + [-9, -5, -4, 3, 5].enumerated().map { index, day in
+                // A dot here and there in the month.
+                let start = Date.now + Double(day) * 86_400
+                return CalendarEvent(id: "other \(index)", title: "Studio day", start: start, end: start + 3600, color: index.isMultiple(of: 2) ? blue : orange)
+            }, access: .allowed)
             let today = Calendar.current.startOfDay(for: .now)
             model.reminders.show([
                 Reminder(id: "plants", title: "Water the plants", due: today, hasTime: false, color: blue),

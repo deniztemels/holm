@@ -581,3 +581,8 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - The running stopwatch took 12 %, because SwiftUI looked through the whole island for every step. `RunningDigits` draws the time in a layer of its own: 1.6 %.
 - A paused timer is easier to read on light windows, and a long translation fades out at its end.
 - All 173 pictures were compared with the version before, with and without a camera housing. Only the timer, the stopwatch and the long translation changed. All trials of the mouse, two fingers and the keys were run again, and the stress test ends with as much memory as it began.
+
+## New pictures
+
+- The pictures in the README show the island as it is now: the month, the stopwatch, the timer ruler, the battery, the slim volume. They are photographs of the running app with sample data, as before.
+- The table of permissions names the three new ones.
