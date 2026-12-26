@@ -16,6 +16,8 @@ final class ClipboardStore {
     /// What was typed while the page is open.
     private(set) var query = ""
 
+    /// What a search looks through. Made once for every copy, because each letter asks for all of them.
+    @ObservationIgnored private var keys: [UUID: String] = [:]
     @ObservationIgnored private let board: NSPasteboard
     @ObservationIgnored private let pins: PinFile?
     @ObservationIgnored private var seen = 0
@@ -28,7 +30,7 @@ final class ClipboardStore {
         self.pins = pins
         if let pinned = pins?.read(), !pinned.isEmpty {
             history = ClipboardHistory(pinned: pinned)
-            pinned.forEach { makePreview(of: $0) }
+            pinned.forEach(prepare)
         }
         let center = NSWorkspace.shared.notificationCenter
         // Nobody copies anything while the screen is dark.
@@ -91,18 +93,41 @@ final class ClipboardStore {
         }
         guard let content = ClipboardFormat.content(of: parts) else { return }
         history.add(ClipboardItem(content: content, parts: parts, source: NSWorkspace.shared.frontmostApplication?.localizedName))
-        if let item = history.items.first { makePreview(of: item) }
-        forgetPreviews()
+        if let item = history.items.first { prepare(item) }
+        forgetTheRest()
     }
 
-    private func makePreview(of item: ClipboardItem) {
-        guard item.content == .image, previews[item.id] == nil, let part = item.parts.first else { return }
-        previews[item.id] = ClipboardFormat.images.lazy.compactMap { part[$0] }.first.flatMap(Thumbnail.image(from:))
+    /// Large pictures and long texts take a while, and the island must not wait for them.
+    private func prepare(_ item: ClipboardItem) {
+        let needsPreview = item.content == .image && previews[item.id] == nil
+        Task {
+            let (key, preview) = await Self.work(on: item, needsPreview: needsPreview)
+            // It may be gone by now.
+            guard history.all.contains(where: { $0.id == item.id }) else { return }
+            keys[item.id] = key
+            if let preview { previews[item.id] = preview.image }
+        }
+    }
+
+    @concurrent private nonisolated static func work(on item: ClipboardItem, needsPreview: Bool) async -> (String, SendableImage?) {
+        if case .files(let urls) = item.content, let url = urls.first { await FileIcon.prepare([url]) }
+        let data = needsPreview ? ClipboardFormat.images.lazy.compactMap { item.parts.first?[$0] }.first : nil
+        return (item.searchKey, data.flatMap(Thumbnail.image(from:)).map(SendableImage.init))
+    }
+
+    /// Nobody else holds the picture when it changes hands.
+    private nonisolated struct SendableImage: @unchecked Sendable { var image: NSImage }
+
+    private func key(of item: ClipboardItem) -> String {
+        if let key = keys[item.id] { return key }
+        let key = item.searchKey
+        keys[item.id] = key
+        return key
     }
 
     // MARK: Searching and pinning
 
-    var found: [ClipboardItem] { history.matching(query) }
+    var found: [ClipboardItem] { history.matching(query, key: key) }
 
     /// Returns whether the key belongs to the search.
     func type(_ text: String) -> Bool {
@@ -147,20 +172,26 @@ final class ClipboardStore {
         confirmation.once(after: 1.4) { [weak self] in self?.copied = nil }
     }
 
+    /// As it was copied last. It may have come again with another formatting while its row looked the same.
+    func copy(_ id: UUID) {
+        if let item = history.all.first(where: { $0.id == id }) { copy(item) }
+    }
+
     func remove(_ item: ClipboardItem) {
         let wasPinned = history.isPinned(item.id)
         history.remove(item.id)
         if wasPinned { pins?.write(history.pinned) }
-        forgetPreviews()
+        forgetTheRest()
     }
 
     func removeAll() {
         history.removeAll()
-        forgetPreviews()
+        forgetTheRest()
     }
 
-    private func forgetPreviews() {
+    private func forgetTheRest() {
         let left = Set(history.all.map(\.id))
+        keys = keys.filter { left.contains($0.key) }
         if previews.keys.contains(where: { !left.contains($0) }) { previews = previews.filter { left.contains($0.key) } }
     }
 
@@ -170,6 +201,8 @@ final class ClipboardStore {
         self.query = query
         self.history = history
         self.previews = previews
+        keys = [:]
+        history.all.forEach(prepare)
         looks.cancel()
     }
     #endif

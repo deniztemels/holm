@@ -445,3 +445,11 @@ Holm was in use while this was written, so the app itself was never started. Vie
 ## The end of a sliding title
 
 - When a long title had gone round, its first letter turned from dim to bright at once. Now it does so within a quarter of a second. Filmed before and after.
+
+## A full clipboard no longer holds up the island
+
+- Each letter of a search worked through every copied text from beginning to end, twice. With 20 texts of 300 kB that stopped the island for 0.9 seconds a letter, now for about 25 ms. What a search looks through is made once for every copy, in the background, and reaches 200,000 characters into a text.
+- The page builds its first eight rows at once and the others one by one after it opened. With 40 copies the island stops for about 45 ms instead of 90. Scrolling is as smooth as before.
+- Small pictures of copied images are made in the background.
+- Tried and not kept: a lazy stack. It opened just as fast, but built each row while the list was moving, which dropped a frame each time.
+- `-clipboard YES` measures all of this in an invisible window with a clipboard of its own. Nothing was tried on the screen itself.

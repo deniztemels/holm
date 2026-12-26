@@ -25,15 +25,28 @@ public struct ClipboardItem: Identifiable, Equatable, Codable, Sendable {
 
     public var size: Int { parts.reduce(0) { $0 + $1.values.reduce(0) { $0 + $1.count } } }
 
-    /// Every word has to be somewhere in it, or in the name of its app.
-    func matches(_ words: [String]) -> Bool {
+    /// A search looks no further into a text. That is about a hundred pages.
+    static let searchedLength = 200_000
+
+    /// What a search looks through, with the name of the app. Takes milliseconds for a long text, so it is worth keeping.
+    public var searchKey: String {
         let content = switch content {
-        case .text(let text), .link(let text): text
+        case .text(let text), .link(let text): String(text.prefix(Self.searchedLength))
         case .files(let urls): urls.map(\.lastPathComponent).joined(separator: " ")
         case .image: "image"
         }
-        let key = "\(content) \(source ?? "")".searchKey
-        return words.allSatisfy(key.contains)
+        return "\(content) \(source ?? "")".searchKey
+    }
+
+    /// One line for a row. Only looks at the beginning, however long the text is.
+    public var line: String {
+        switch content {
+        case .text(let text):
+            text.drop(while: \.isWhitespace).prefix(120).trimmingCharacters(in: .whitespacesAndNewlines).replacing(/\s+/, with: " ")
+        case .link(let link): String(link.trimmingPrefix(/https?:\/\/(www\.)?/).prefix(120))
+        case .files(let urls): urls.count == 1 ? urls[0].lastPathComponent : "\(urls.count) files"
+        case .image: "Image"
+        }
     }
 
     /// The same thing copied from two apps differs in its formatting, but not for the eye.
@@ -59,9 +72,14 @@ public struct ClipboardHistory: Equatable, Sendable {
 
     public var all: [ClipboardItem] { pinned + items }
 
-    public func matching(_ query: String) -> [ClipboardItem] {
+    /// Every word has to be somewhere in it, or in the name of its app.
+    public func matching(_ query: String, key: (ClipboardItem) -> String = \.searchKey) -> [ClipboardItem] {
         let words = query.searchKey.split(whereSeparator: \.isWhitespace).map(String.init)
-        return words.isEmpty ? all : all.filter { $0.matches(words) }
+        guard !words.isEmpty else { return all }
+        return all.filter { item in
+            let key = key(item)
+            return words.allSatisfy(key.contains)
+        }
     }
 
     public func isPinned(_ id: UUID) -> Bool { pinned.contains { $0.id == id } }

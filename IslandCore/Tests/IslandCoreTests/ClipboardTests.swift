@@ -93,4 +93,36 @@ struct ClipboardTests {
         let item = ClipboardItem(content: .link("https://apple.com"), parts: [["a": Data([1, 2])]], source: "Safari")
         #expect(try PropertyListDecoder().decode(ClipboardItem.self, from: PropertyListEncoder().encode(item)) == item)
     }
+
+    @Test func looksOnlyAtTheBeginningForItsLine() {
+        func line(_ content: ClipboardItem.Content) -> String { ClipboardItem(content: content, parts: []).line }
+        #expect(line(.text("\n  One\n\ttwo  \n")) == "One two")
+        #expect(line(.text("  " + String(repeating: "a", count: 500))).count == 120)
+        #expect(line(.text(String(repeating: "a", count: 119) + " b")).count == 119)
+        #expect(line(.link("https://www.example.com/a")) == "example.com/a")
+        #expect(line(.files([URL(filePath: "/tmp/a.pdf"), URL(filePath: "/tmp/b.pdf")])) == "2 files")
+        #expect(line(.image) == "Image")
+    }
+
+    @Test func searchesWithKeysThatWereMadeBefore() {
+        var history = ClipboardHistory()
+        history.add(ClipboardItem(content: .text("Gölge"), parts: [], source: "Notes"))
+        history.add(ClipboardItem(content: .text("Işık"), parts: [], source: "Notes"))
+        let keys = Dictionary(uniqueKeysWithValues: history.all.map { ($0.id, $0.searchKey) })
+        var asked = 0
+        let found = history.matching("golge notes") { item in
+            asked += 1
+            return keys[item.id]!
+        }
+        #expect(found.map(\.line) == ["Gölge"])
+        // Once for each copy, however many words there are.
+        #expect(asked == 2)
+        #expect(history.matching(" ") { _ in Issue.record("Nothing to look for"); return "" }.count == 2)
+    }
+
+    @Test func searchesFarIntoALongText() {
+        func item(_ length: Int) -> ClipboardItem { ClipboardItem(content: .text(String(repeating: "a", count: length) + " needle"), parts: []) }
+        #expect(item(150_000).searchKey.contains("needle"))
+        #expect(!item(300_000).searchKey.contains("needle"))
+    }
 }
