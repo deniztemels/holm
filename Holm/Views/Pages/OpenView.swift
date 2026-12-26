@@ -42,6 +42,7 @@ struct OpenView: View {
         case .welcome: WelcomeCard(model: model).readableOnGlass()
         case .lyrics: LyricsScreen(model: model)
         case .quickEntry: QuickEntryScreen(model: model).readableOnGlass()
+        case .translation: deeper(screen) { TranslationScreen(model: model) }.readableOnGlass()
         }
     }
 

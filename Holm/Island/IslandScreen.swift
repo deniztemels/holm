@@ -13,6 +13,7 @@ enum IslandScreen: Int {
     case welcome
     case lyrics
     case quickEntry
+    case translation
 
     /// The screens side by side. All others lie one level deeper.
     static let pages: [IslandScreen] = [.home, .timer, .calendar, .shelf, .clipboard, .controls]
@@ -31,6 +32,7 @@ enum IslandScreen: Int {
         case .welcome: "Welcome to Holm"
         case .lyrics: "Lyrics"
         case .quickEntry: "New"
+        case .translation: "Translation"
         }
     }
 }

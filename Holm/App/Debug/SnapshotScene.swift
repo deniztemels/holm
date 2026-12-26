@@ -278,6 +278,12 @@ struct SnapshotScene {
             model.calendar.look(at: MockData.week[0])
         }, state: .open(.calendar)),
         SnapshotScene(name: "calendar-other-day", setUp: { $0.calendar.show(MockData.week, access: .allowed) }, state: .open(.calendar), keys: Array(repeating: .tab, count: 32) + [.space]),
+        SnapshotScene(name: "translation", setUp: { $0.translation.show("Meet at the ferry at seven", .done("Yedide iskelede buluşalım")) }, state: .open(.translation)),
+        SnapshotScene(name: "translation-missing", setUp: { $0.translation.show("Meet at the ferry at seven", .missing) }, state: .open(.translation)),
+        SnapshotScene(name: "translation-long", setUp: { model in
+            model.translation.show(String(repeating: "The ferry leaves at seven and nobody waits. ", count: 12), .done(String(repeating: "Vapur yedide kalkıyor ve kimse beklemiyor. ", count: 14)))
+        }, state: .open(.translation)),
+        SnapshotScene(name: "translation-real", setUp: { $0.translation.translate("Meet at the ferry at seven") }, state: .open(.translation)),
         SnapshotScene(name: "entry-empty", setUp: { $0.dictation.show(.off) }, state: .open(.quickEntry)),
         SnapshotScene(name: "entry-listening", setUp: { $0.dictation.show(.listening, level: 0.7) }, state: .open(.quickEntry)),
         SnapshotScene(name: "entry-blocked", setUp: { $0.dictation.show(.blocked) }, state: .open(.quickEntry)),

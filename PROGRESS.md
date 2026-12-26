@@ -567,3 +567,10 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - Everything is recognized on the Mac with `SpeechAnalyzer`. The first two languages of the Mac listen at the same time and the one that is surer of itself wins, so nobody has to choose one. Measured with twelve made-up sentences in Turkish and English: eleven were right, one was not understood and says so.
 - Nothing is saved by itself. Return or the new button beside it adds what is written there.
 - `-speech <folder>` lets it hear files instead of the microphone. Not tried: the real microphone and a real voice, because macOS asks the user first.
+
+## Translations
+
+- A right click on a text of the clipboard or the shelf, or on a picture with words, shows its translation in the island, with a button to copy it.
+- Nobody chooses a language: a text becomes the first language of the Mac, and a text in that one the second. Short words that could be anything count as one of the own languages.
+- Works with the languages that macOS has loaded. Otherwise the page says so and leads to System Settings. The right click on a copied text now belongs to that text.
+- Not tried: a real translation, because English and Turkish are not loaded on this Mac and loading them is up to the user. The page for exactly this case was seen for real.

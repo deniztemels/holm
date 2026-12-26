@@ -156,6 +156,7 @@ private struct ShelfRow: View {
             .overlay { if !isMissing { ShelfDragSource(items: [item], previews: store.previews, onClick: look) } }
             .modifier(Previewable(isOn: look != nil) { look?() })
             .onHover { isHovered in
+                if case .text(let text) = item { store.hoveredText = isHovered ? text : nil }
                 guard let url = item.file, !isMissing else { return }
                 if isHovered { store.hovered = url } else if store.hovered == url { store.hovered = nil }
             }

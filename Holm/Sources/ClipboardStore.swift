@@ -13,6 +13,9 @@ final class ClipboardStore {
     /// Shows a check mark for a moment.
     private(set) var copied: UUID?
 
+    /// The copy under the pointer. A right click is about it.
+    @ObservationIgnored var hovered: ClipboardItem?
+
     /// What was typed while the page is open.
     private(set) var query = ""
 

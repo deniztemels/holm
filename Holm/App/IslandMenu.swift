@@ -19,6 +19,18 @@ final class IslandMenu: NSObject {
             addTools(for: file, to: menu)
             return menu
         }
+        if model.isOpen, model.screen == .shelf, let text = model.shelf.hoveredText, model.shelf.items.contains(.text(text)) {
+            add("Translate", "translate", to: menu) { $0.translate(text) }
+            add("Copy", "doc.on.doc", to: menu) { $0.shelf.copy(text) }
+            add("Remove from Shelf", "minus", to: menu) { $0.shelf.remove(.text(text)) }
+            return menu
+        }
+        if model.isOpen, model.screen == .clipboard, let item = model.clipboard.hovered, case .text(let text) = item.content {
+            add("Translate", "translate", to: menu) { $0.translate(text) }
+            add("Copy Again", "doc.on.doc", to: menu) { $0.clipboard.copy(item.id) }
+            add("Remove", "minus", to: menu) { $0.clipboard.remove(item) }
+            return menu
+        }
         if model.isOpen, model.screen == .calendar, let countdown = model.calendar.hovered {
             addCountdown(countdown, to: menu)
             return menu
@@ -66,6 +78,7 @@ final class IslandMenu: NSObject {
     private func addTools(for file: URL, to menu: NSMenu) {
         let isPicture = FileTools.isPicture(file), isPDF = FileTools.isPDF(file)
         if TextReader.canRead(file) { add("Copy Text", "text.viewfinder", to: menu) { $0.shelf.copyText(in: file) } }
+        if TextReader.canRead(file) { add("Translate Text", "translate", to: menu) { $0.translate(textIn: file) } }
         if isPicture || isPDF { add("Make Smaller", "arrow.down.right.and.arrow.up.left", to: menu) { $0.shelf.makeSmaller(file) } }
         if isPicture, !FileTools.isJPEG(file) { add("Convert to JPEG", "photo", to: menu) { $0.shelf.convertToJPEG(file) } }
         let count = model.shelf.pdfs.count
