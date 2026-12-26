@@ -7,7 +7,7 @@ extension Activity {
         switch action {
         case .startBreak: .islandBreak
         // Nobody hears anything, so the color of the microphone is gone.
-        case .unmuteMicrophone: .white
+        case .unmuteMicrophone where kind == .microphone: .white
         default: kind.tint
         }
     }
@@ -27,6 +27,7 @@ extension Activity.Kind {
         case .breakRunning: "cup.and.saucer.fill"
         case .agentRunning: "terminal.fill"
         case .agentFinished: "checkmark.circle.fill"
+        case .camera: "video.fill"
         case .microphone: "mic.fill"
         case .music: "music.note"
         case .awake: "lightbulb.fill"
@@ -50,6 +51,7 @@ extension Activity.Kind {
         case .agentWaiting, .agentRunning, .agentFinished: .islandAgent
         case .batteryCritical, .batteryLow: .red
         case .systemStrained, .awake: .islandWarning
+        case .camera: .islandCamera
         case .microphone: .islandMicrophone
         case .music: .primary
         case .connectionLost: .islandWarning

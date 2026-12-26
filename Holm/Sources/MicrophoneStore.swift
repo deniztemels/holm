@@ -13,7 +13,7 @@ final class MicrophoneStore {
 
     private(set) var programs: [String] = []
     private(set) var isMuted = false
-    @ObservationIgnored var onChange: (([Activity]) -> Void)?
+    @ObservationIgnored var onChange: (() -> Void)?
     @ObservationIgnored private let isLive: Bool
     @ObservationIgnored private let defaults = UserDefaults.standard
     @ObservationIgnored private var watched: Set<AudioObjectID> = []
@@ -113,7 +113,7 @@ final class MicrophoneStore {
         guard found != programs || muted != isMuted else { return }
         programs = found
         isMuted = muted
-        onChange?(MicrophoneUse.activities(for: found, isMuted: muted))
+        onChange?()
     }
 
     private func follow(_ input: AudioDeviceID?) {

@@ -554,3 +554,9 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - Bookmarks find a file again after it was renamed or moved. `-saved YES` proves it with real files in the folder of the pictures.
 - The small stack beside Copy All drags everything out at once. Every file, link and text goes in its own kind.
 - Not tried: dropping the stack into Finder or Mail with a real mouse.
+
+## A light for the camera
+
+- A green symbol while any camera is on, with its name, and a short green light around the island when it begins. `CameraStore` asks CoreMediaIO, which needs no permission and never opens the camera.
+- Camera and microphone at the same time are one thing with the name of the app and the button to mute. macOS does not tell which app uses the camera, so without a microphone only the camera is named.
+- Not tried: a camera that really goes on. The state of all three cameras of this Mac was read and is right (all off).

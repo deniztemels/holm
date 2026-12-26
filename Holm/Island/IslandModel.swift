@@ -53,6 +53,7 @@ final class IslandModel {
     let disks: DiskStore
     let audio: AudioStore
     let microphone: MicrophoneStore
+    let camera: CameraStore
     let brightness: BrightnessStore
     let awake: AwakeStore
     let system: SystemStore
@@ -94,7 +95,7 @@ final class IslandModel {
 
     init(
         timer: TimerStore = TimerStore(), stopwatch: StopwatchStore = StopwatchStore(), calendar: CalendarStore = CalendarStore(), reminders: ReminderStore = ReminderStore(), shelf: ShelfStore = ShelfStore(), agents: AgentStore = AgentStore(),
-        audio: AudioStore = AudioStore(), microphone: MicrophoneStore = MicrophoneStore(), brightness: BrightnessStore = BrightnessStore(), awake: AwakeStore = AwakeStore(), system: SystemStore = SystemStore(),
+        audio: AudioStore = AudioStore(), microphone: MicrophoneStore = MicrophoneStore(), camera: CameraStore = CameraStore(), brightness: BrightnessStore = BrightnessStore(), awake: AwakeStore = AwakeStore(), system: SystemStore = SystemStore(),
         music: MusicStore = MusicStore(), lyrics: LyricsStore = LyricsStore(), preferences: Preferences = Preferences(), shortcut: ShortcutStore = ShortcutStore(),
         clipboard: ClipboardStore = ClipboardStore(), screenshots: ScreenshotStore = ScreenshotStore(), downloads: DownloadStore = DownloadStore(),
         disks: DiskStore = DiskStore(), connection: ConnectionStore = ConnectionStore(), locks: LockStore = LockStore(), keySounds: KeySoundStore = KeySoundStore()
@@ -107,6 +108,7 @@ final class IslandModel {
         self.agents = agents
         self.audio = audio
         self.microphone = microphone
+        self.camera = camera
         self.brightness = brightness
         self.awake = awake
         self.system = system
@@ -146,8 +148,14 @@ final class IslandModel {
         calendar.onChange = { [weak self] in self?.publish($0, from: "calendar") }
         reminders.onChange = { [weak self] in self?.publish($0, from: "reminders") }
         microphone.onChange = { [weak self] in
-            self?.publish($0, from: "microphone")
+            self?.publishCapture()
             self?.keySounds.isInCall = self?.microphone.programs.isEmpty == false
+        }
+        camera.onChange = { [weak self] in
+            guard let self else { return }
+            publishCapture()
+            // Seen even by somebody who looks elsewhere.
+            if !camera.cameras.isEmpty, preferences.shows(.microphone) { shine(Glow(color: .islandCamera, strength: 0.35)) }
         }
         awake.onChange = { [weak self] in self?.publish($0, from: "awake") }
         agents.onChange = { [weak self] in self?.publish($0, from: "agents") }
@@ -185,6 +193,7 @@ final class IslandModel {
         system.start()
         audio.start()
         microphone.start()
+        camera.start()
         brightness.start()
         music.start()
         connection.start()
@@ -220,6 +229,11 @@ final class IslandModel {
     func showLyrics(_ isOn: Bool) {
         preferences.showsLyrics = isOn
         if !isOn { lyrics.forget() }
+    }
+
+    /// Camera and microphone are mostly one call, so they are one thing.
+    private func publishCapture() {
+        publish(MicrophoneUse.activities(for: microphone.programs, isMuted: microphone.isMuted, cameras: camera.cameras), from: "microphone")
     }
 
     func followSound(_ isOn: Bool) {

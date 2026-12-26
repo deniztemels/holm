@@ -26,6 +26,17 @@ struct MicrophoneUseTests {
         #expect(MicrophoneUse.activities(for: ["Zoom", "FaceTime"], isMuted: true).first?.title == "Zoom and 1 more")
     }
 
+    @Test func aCameraSaysSoWithAndWithoutAMicrophone() {
+        let alone = MicrophoneUse.activities(for: [], isMuted: false, cameras: ["FaceTime HD Camera"])
+        #expect(alone.map(\.kind) == [.camera] && alone[0].detail == "FaceTime HD Camera" && alone[0].action == nil)
+        let call = MicrophoneUse.activities(for: ["Zoom"], isMuted: false, cameras: ["FaceTime HD Camera"])
+        #expect(call.map(\.kind) == [.camera] && call[0].title == "Zoom" && call[0].action == .muteMicrophone)
+        // Muted, but still seen.
+        let muted = MicrophoneUse.activities(for: ["Zoom"], isMuted: true, cameras: ["A"])
+        #expect(muted[0].kind == .camera && muted[0].symbol == nil && muted[0].action == .unmuteMicrophone)
+        #expect(!Activity.Kind.camera.isAnnounced && !Activity.Kind.camera.givesWayToMusic)
+    }
+
     @Test func standsBetweenTimerAndMusic() {
         #expect(Activity.Kind.breakRunning.priority < Activity.Kind.microphone.priority)
         #expect(Activity.Kind.microphone.priority < Activity.Kind.music.priority)

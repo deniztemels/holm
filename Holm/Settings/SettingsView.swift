@@ -99,7 +99,7 @@ private extension ActivityGroup {
         case .timer: "Timer"
         case .calendar: "Next event and reminders"
         case .system: "Battery and system warnings"
-        case .microphone: "Microphone in use"
+        case .microphone: "Microphone and camera in use"
         case .music: "Music"
         case .devices: "Charger, headphones, disks and screenshots"
         case .internet: "Internet lost and back"
