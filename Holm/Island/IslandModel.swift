@@ -187,6 +187,7 @@ final class IslandModel {
         locks.start()
         if preferences.keepsClipboard { clipboard.resume() }
         if preferences.collectsScreenshots { screenshots.start() }
+        SoundLevels.shared.turn(preferences.followsSound)
         if preferences.showsDownloads { downloads.start() }
         feed.followClock()
     }
@@ -212,6 +213,11 @@ final class IslandModel {
     func showLyrics(_ isOn: Bool) {
         preferences.showsLyrics = isOn
         if !isOn { lyrics.forget() }
+    }
+
+    func followSound(_ isOn: Bool) {
+        preferences.followsSound = isOn
+        SoundLevels.shared.turn(isOn)
     }
 
     func collectScreenshots(_ isOn: Bool) {

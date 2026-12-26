@@ -81,6 +81,7 @@
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Holm pauses, plays and skips music and shows the album cover.";
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Holm shows your next event and its video call. It only reads your calendar.";
@@ -104,6 +105,7 @@
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Holm pauses, plays and skips music and shows the album cover.";
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Holm shows your next event and its video call. It only reads your calendar.";

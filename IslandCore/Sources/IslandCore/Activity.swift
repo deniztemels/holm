@@ -43,6 +43,14 @@ public struct Activity: Identifiable, Equatable, Sendable {
         /// The words of a calendar would take the place of a timer or a song for a quarter of an hour.
         public var isOnlyAnnounced: Bool { self == .eventSoon || self == .reminderDue }
 
+        /// Goes on quietly and has its own page, so the waves of a song may take the second place from it.
+        public var givesWayToMusic: Bool {
+            switch self {
+            case .timerRunning, .breakRunning, .stopwatch, .agentRunning, .downloading, .agentFinished: true
+            default: false
+            }
+        }
+
         /// Whether the island may open by itself when this appears.
         public var isAnnounced: Bool {
             switch self {

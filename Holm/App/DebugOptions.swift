@@ -12,6 +12,8 @@ enum DebugOptions {
     static let reducesMotion = flag("reduceMotion")
     /// `-highContrast YES` draws the island as it looks with Increase Contrast.
     static let hasHighContrast = flag("highContrast")
+    /// `-pretendSound YES` moves the waves with a made-up beat that nobody hears, instead of listening.
+    static let pretendsSound = flag("pretendSound")
 
     /// `-simulateNotch 200x32` behaves as if the screen had a camera housing of that size.
     static let simulatedNotch: NotchGeometry? = {

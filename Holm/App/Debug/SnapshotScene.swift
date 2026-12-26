@@ -138,6 +138,11 @@ struct SnapshotScene {
             MockData.play(on: model)
             model.timer.show(MockData.countdown(25, left: 1072))
         }),
+        SnapshotScene(name: "three", setUp: { model in
+            MockData.play(on: model)
+            model.timer.show(MockData.countdown(25, left: 1072))
+            model.stopwatch.show(MockData.watch())
+        }),
         SnapshotScene(name: "two-hover", setUp: { model in
             MockData.play(on: model)
             model.timer.show(MockData.countdown(25, left: 1072))
