@@ -3,30 +3,47 @@ import SwiftUI
 
 struct TimerScreen: View {
     var store: TimerStore
+    var stopwatch: StopwatchStore
 
     var body: some View {
-        ZStack {
-            if let timer = store.timer {
-                TimerTicker(timer: timer) { remaining in
-                    ZStack {
-                        if remaining > 0 {
-                            RunningTimer(store: store, timer: timer, remaining: remaining)
-                                .transition(.blurReplace)
-                        } else {
-                            FinishedTimer(store: store)
-                                .transition(.blurReplace)
-                        }
-                    }
-                    .animation(IslandMotion.contentIn, value: remaining > 0)
+        VStack(spacing: 16) {
+            if store.timer != nil {
+                TimerSection(store: store)
+                    .transition(.blurReplace)
+                if stopwatch.watch != nil {
+                    StopwatchView(store: stopwatch)
+                        .transition(.blurReplace)
                 }
-                .transition(.blurReplace)
             } else {
-                NewTimer(store: store)
+                NewTimer(store: store, stopwatch: stopwatch)
                     .transition(.blurReplace)
             }
         }
         .animation(IslandMotion.contentIn, value: store.timer == nil)
-        .animation(IslandMotion.contentIn, value: store.pomodoro)
+        .animation(IslandMotion.contentIn, value: stopwatch.watch == nil)
+    }
+}
+
+/// The timer that runs or has just ended. Also stands on the Now page.
+struct TimerSection: View {
+    var store: TimerStore
+
+    var body: some View {
+        if let timer = store.timer {
+            TimerTicker(timer: timer) { remaining in
+                ZStack {
+                    if remaining > 0 {
+                        RunningTimer(store: store, timer: timer, remaining: remaining)
+                            .transition(.blurReplace)
+                    } else {
+                        FinishedTimer(store: store)
+                            .transition(.blurReplace)
+                    }
+                }
+                .animation(IslandMotion.contentIn, value: remaining > 0)
+            }
+            .animation(IslandMotion.contentIn, value: store.pomodoro)
+        }
     }
 }
 
@@ -39,7 +56,7 @@ private struct RunningTimer: View {
     var body: some View {
         VStack(spacing: 16) {
             HStack(spacing: 10) {
-                TimerRingButton(timer: timer, remaining: remaining, color: store.color, size: 72, action: store.toggle)
+                RingButton(timer: timer, remaining: remaining, color: store.color, size: 72, action: store.toggle)
                 CircleButton(title: "End", symbol: "xmark", size: 48, action: store.stop)
                 if let pomodoro = store.pomodoro {
                     CircleButton(title: "Skip to \(pomodoro.next.name.lowercased())", symbol: "forward.end.fill", size: 48, action: store.startNextPhase)

@@ -16,7 +16,9 @@ enum ClosedMetrics {
     /// The outline is asked for with every movement of the pointer, and there are only a few texts.
     private static var measured: [String: Double] = [:]
 
-    static func isAlone(_ activity: Activity) -> Bool { activity.kind != .music && activity.deadline == nil && activity.badge == nil }
+    static func isAlone(_ activity: Activity) -> Bool { activity.kind != .music && activity.deadline == nil && activity.since == nil && activity.badge == nil }
+
+    private static func hasClock(_ activity: Activity) -> Bool { activity.deadline != nil || activity.since != nil }
 
     static func width(for activity: Activity) -> Double {
         guard !isAlone(activity) else { return alone }
@@ -26,15 +28,15 @@ enum ClosedMetrics {
     /// Room on each side of a camera housing. Both sides are equal, so the camera stays in the middle.
     /// With two activities each side carries one symbol and nothing else.
     static func side(for activity: Activity, hasSecond: Bool) -> Double {
-        guard !hasSecond, activity.kind != .music, activity.deadline != nil || activity.badge.map(isNumber) == true else { return NotchGeometry.sideWidth }
-        let text = activity.deadline == nil ? steady(activity) : "00m"
+        guard !hasSecond, activity.kind != .music, hasClock(activity) || activity.badge.map(isNumber) == true else { return NotchGeometry.sideWidth }
+        let text = hasClock(activity) ? "00m" : steady(activity)
         return (width(of: text) + NotchGeometry.sideWidth - symbol).clamped(to: NotchGeometry.sideWidth...52)
     }
 
     private static func textWidth(for activity: Activity) -> Double {
-        let text = if activity.deadline != nil {
+        let text = if hasClock(activity) {
             // Ticking digits must not move the edge.
-            activity.kind.isCountdown ? "00:00" : "00m"
+            activity.kind.isClock ? "00:00" : "00m"
         } else {
             steady(activity)
         }

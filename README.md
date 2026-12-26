@@ -15,6 +15,7 @@ Closed, it is only as wide as what it has to say. When two things happen at once
 | **Music** | Spotify, Music and everything else macOS shows as Now Playing, such as YouTube in a browser. The cover turns over with the song. In Music a star marks a favorite, and the last seconds say what comes next. For falling asleep it stops after a while, or after this song, and gets quieter before. |
 | **Lyrics** | The line that is sung, and all of them after a click. For Spotify and Music. *Off until you turn it on.* |
 | **Timer and Pomodoro** | A ruler that slides below a mark, or a pomodoro with lengths and rounds of your choice. Nothing starts by itself, and both survive sleep and a relaunch. |
+| **Stopwatch** | Next to the timer, with laps. It counts on in the closed island and runs beside a timer. |
 | **Calendar** | Today's date, large, with the next six days beside it. Click it for the whole month. A right click on an event, such as an exam, counts the days until it. Also the next event ten minutes ahead with a Join button for Zoom, Meet and Teams. |
 | **Quick entry** | Type while the island is open. "tomorrow 14:00 dentist" becomes a reminder and "25 min" a timer. Understands English and Turkish, and shows what it understood before you press Return. |
 | **Reminders** | Below the events of a day, ready to be ticked off. One with a time shows up when it is due. |

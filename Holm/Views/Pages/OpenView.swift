@@ -33,7 +33,7 @@ struct OpenView: View {
     @ViewBuilder private func page(_ screen: IslandScreen) -> some View {
         switch screen {
         case .home: HomeView(model: model)
-        case .timer: TimerScreen(store: model.timer).readableOnGlass()
+        case .timer: TimerScreen(store: model.timer, stopwatch: model.stopwatch).readableOnGlass()
         case .calendar: CalendarScreen(store: model.calendar, reminders: model.reminders).readableOnGlass()
         case .shelf: ShelfScreen(model: model).readableOnGlass()
         case .clipboard: ClipboardScreen(model: model).readableOnGlass()

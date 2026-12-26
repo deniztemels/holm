@@ -7,7 +7,7 @@ struct HomeView: View {
     var model: IslandModel
 
     var body: some View {
-        let hasClock = model.timer.timer != nil && model.preferences.shows(.timer)
+        let hasClock = (model.timer.timer != nil || model.stopwatch.watch != nil) && model.preferences.shows(.timer)
         let modules = model.preferences.home.modules(hasPlayer: model.showsPlayer, hasClock: hasClock)
 
         VStack(spacing: 18) {
@@ -32,7 +32,7 @@ struct HomeView: View {
         switch module {
         // Every part of the player has a halo of its own, because only some of them move.
         case .music: PlayerSection(model: model)
-        case .timer: TimerModule(store: model.timer).readableOnGlass()
+        case .timer: TimerModule(store: model.timer, stopwatch: model.stopwatch).readableOnGlass()
         case .event: EventModule(store: model.calendar).readableOnGlass()
         case .system: SystemFigures(store: model.system).readableOnGlass()
         case .sound: SoundControls(store: model.audio).readableOnGlass()
@@ -64,12 +64,13 @@ private struct AllClear: View {
     }
 }
 
-/// The running timer, or one tap to start one.
+/// The clocks that run, or one tap to start a timer.
 private struct TimerModule: View {
     var store: TimerStore
+    var stopwatch: StopwatchStore
 
     var body: some View {
-        if store.timer == nil {
+        if store.timer == nil, stopwatch.watch == nil {
             HStack(spacing: 8) {
                 RowSymbol(symbol: "timer", tint: .islandTimer)
                 Spacer(minLength: 0)
@@ -78,7 +79,12 @@ private struct TimerModule: View {
                 TextButton(title: "Pomodoro", isMain: true, color: .islandTimer) { store.startPomodoro() }
             }
         } else {
-            TimerScreen(store: store)
+            VStack(spacing: 16) {
+                if store.timer != nil { TimerSection(store: store).transition(.blurReplace) }
+                if stopwatch.watch != nil { StopwatchView(store: stopwatch, showsLaps: false).transition(.blurReplace) }
+            }
+            .animation(IslandMotion.contentIn, value: store.timer == nil)
+            .animation(IslandMotion.contentIn, value: stopwatch.watch == nil)
         }
     }
 }

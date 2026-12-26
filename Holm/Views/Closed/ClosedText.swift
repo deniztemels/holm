@@ -24,6 +24,14 @@ struct ClosedText: View {
             }
             .font(.islandClock)
             .foregroundStyle(activity.tint)
+        } else if let since = activity.since {
+            // A moment behind each step, so it has surely been reached.
+            TimelineView(.periodic(from: since + 0.02, by: isNarrow ? 60 : 1)) { context in
+                Text(isNarrow ? "\(Int(context.date.timeIntervalSince(since) / 60))m" : RemainingTime.passed(context.date.timeIntervalSince(since)))
+                    .monospacedDigit()
+            }
+            .font(.islandClock)
+            .foregroundStyle(activity.tint)
         } else if let badge = activity.badge, !isNarrow || ClosedMetrics.isNumber(badge) {
             Text(badge)
                 .monospacedDigit()
@@ -32,7 +40,7 @@ struct ClosedText: View {
                 .font(ClosedMetrics.isNumber(badge) ? .islandClock : .islandBody)
                 // Words are plain, because the symbol beside them already has the color.
                 .foregroundStyle(ClosedMetrics.isNumber(badge) ? activity.tint : .white)
-                .opacity(activity.action == .resumeTimer ? 0.6 : 1)
+                .opacity(activity.isPaused ? 0.6 : 1)
         }
     }
 }

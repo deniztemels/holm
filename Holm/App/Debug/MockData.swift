@@ -71,6 +71,18 @@ enum MockData {
         return history
     }()
 
+    static func watch(laps: Int = 0, isPaused: Bool = false) -> Stopwatch {
+        let now = Date.now, lengths = [21.4, 19.87, 23.06, 20.51, 22.2, 24.9]
+        var watch = Stopwatch(startingAt: now - 187.4)
+        var end = -187.4
+        for length in lengths.prefix(laps) {
+            end += length
+            watch.endLap(at: now + end)
+        }
+        if isPaused { watch.pause(at: now) }
+        return watch
+    }
+
     static func countdown(_ minutes: Int, left: Double) -> CountdownTimer {
         CountdownTimer(minutes: minutes, startingAt: .now - (Double(minutes) * 60 - left))
     }

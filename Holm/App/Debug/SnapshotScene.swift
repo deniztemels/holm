@@ -379,6 +379,14 @@ struct SnapshotScene {
             $0.timer.mode = .pomodoro
             $0.timer.plan = Pomodoro.Plan(focus: 45, shortBreak: 10, longBreak: 30, rounds: 6)
         }, state: .open(.timer), keys: [.tab, .tab, .tab, .tab, .tab, .tab, .space]),
+        SnapshotScene(name: "stopwatch-new", setUp: { $0.timer.stop(); $0.timer.mode = .stopwatch }, state: .open(.timer)),
+        SnapshotScene(name: "stopwatch-laps", setUp: { $0.timer.stop(); $0.timer.mode = .stopwatch; $0.stopwatch.show(MockData.watch(laps: 6)) }, state: .open(.timer)),
+        SnapshotScene(name: "stopwatch-paused", setUp: { $0.timer.stop(); $0.timer.mode = .stopwatch; $0.stopwatch.show(MockData.watch(laps: 2, isPaused: true)) }, state: .open(.timer)),
+        SnapshotScene(name: "stopwatch-closed", setUp: { $0.timer.stop(); $0.stopwatch.show(MockData.watch()) }),
+        SnapshotScene(name: "stopwatch-closed-paused", setUp: { $0.timer.stop(); $0.stopwatch.show(MockData.watch(isPaused: true)) }),
+        SnapshotScene(name: "stopwatch-home", setUp: { $0.timer.stop(); $0.stopwatch.show(MockData.watch(laps: 1)) }, state: .open(.home)),
+        SnapshotScene(name: "clocks-closed", setUp: { $0.timer.show(MockData.countdown(25, left: 1072)); $0.stopwatch.show(MockData.watch()) }),
+        SnapshotScene(name: "clocks-home", setUp: { $0.timer.show(MockData.countdown(25, left: 1072)); $0.stopwatch.show(MockData.watch(laps: 1)) }, state: .open(.home)),
         SnapshotScene(name: "timer-running", setUp: { $0.timer.show(MockData.countdown(25, left: 1072)) }, state: .open(.timer)),
         SnapshotScene(name: "timer-running-peek", state: .peek),
         SnapshotScene(name: "timer-running-closed"),

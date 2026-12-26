@@ -12,6 +12,12 @@ enum RemainingTime {
         seconds > 3599 ? "\(Int((seconds / 60).rounded(.up)))m" : clock(seconds)
     }
 
+    /// Of a stopwatch, always rounded down.
+    static func passed(_ seconds: TimeInterval) -> String {
+        let seconds = max(Int(seconds), 0)
+        return seconds < 3600 ? "\(seconds / 60):\(seconds % 60 < 10 ? "0" : "")\(seconds % 60)" : "\(seconds / 60)m"
+    }
+
     static func compact(until deadline: Date, from now: Date) -> String {
         "\(minutes(until: deadline, from: now))m"
     }

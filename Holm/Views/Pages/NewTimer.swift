@@ -1,9 +1,10 @@
 import IslandCore
 import SwiftUI
 
-/// A ruler to choose the minutes from, or the rounds of a pomodoro.
+/// A ruler to choose the minutes from, the rounds of a pomodoro, or the stopwatch.
 struct NewTimer: View {
     var store: TimerStore
+    var stopwatch: StopwatchStore
     @Namespace private var selection
 
     var body: some View {
@@ -32,6 +33,7 @@ struct NewTimer: View {
             switch store.mode {
             case .timer: minutes.transition(.blurReplace)
             case .pomodoro: NewPomodoro(store: store).transition(.blurReplace)
+            case .stopwatch: StopwatchView(store: stopwatch).transition(.blurReplace)
             }
         }
         .animation(IslandMotion.page, value: store.mode)
