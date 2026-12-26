@@ -467,3 +467,9 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - The pointer on a timer opens the Now page and not the quick look. "Nothing" in the settings stays nothing.
 - The waves of a song stay beside a timer: in the bubble next to the cover, and beside a camera housing on the right side in place of the cover, where they always are. The bubble is as wide as what lies in it.
 - With a timer or an event on it the Now page has the darker glass of the calendar, because orange on a light window was hard to read.
+
+## Settings and arrows
+
+- The button for the settings stands to the right of the tabs on every page. The one that edits the Now page moved to their left.
+- Left and right turn the pages. A slider that has the focus still takes them first, and below the pages, such as in the lyrics, they walk through the controls as before. Behind the last page the page gives way a little and comes back.
+- An island that only opened because the pointer rests on it still leaves the keyboard with the other app, so there the arrows work after a click. Taking them would move the cursor of whoever is writing.

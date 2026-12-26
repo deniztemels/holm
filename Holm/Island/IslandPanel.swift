@@ -8,6 +8,8 @@ final class IslandPanel: NSPanel {
     /// Text that no view wanted. Returns whether it was used.
     var onType: ((String) -> Bool)?
     var onSwipe: ((SwipeTracker.Turn) -> Void)?
+    /// An arrow to the side that nothing on the page wanted. Returns whether it was used.
+    var onArrow: ((SwipeTracker.Turn, _ isRepeat: Bool) -> Bool)?
     var onClosedGesture: ((ClosedGesture.Event) -> Void)?
     /// Asked when two fingers touch down. The answer holds until they lift, whatever opens or closes meanwhile.
     var turnsPages: (() -> Bool)?
@@ -166,11 +168,12 @@ final class IslandPanel: NSPanel {
         orderFrontRegardless()
     }
 
-    /// Arrow keys walk through the controls when the focused one has no use for them.
+    /// Arrow keys that the focused control has no use for. Up and down walk through the controls, left and right turn the pages.
     override func keyDown(with event: NSEvent) {
         // Option writes letters as well, Command and Control never do.
         if event.modifierFlags.isDisjoint(with: [.command, .control]), let text = event.characters, onType?(text) == true { return }
         switch event.specialKey {
+        case .rightArrow where onArrow?(.next, event.isARepeat) == true, .leftArrow where onArrow?(.previous, event.isARepeat) == true: break
         case .downArrow, .rightArrow: sendTab(backward: false, like: event)
         case .upArrow, .leftArrow: sendTab(backward: true, like: event)
         default: super.keyDown(with: event)

@@ -44,7 +44,7 @@ It greets you with a small lock that opens when you unlock the Mac. It also spea
 | Change the track or the volume | Two fingers on the closed island: sideways or up and down |
 | Start a timer, shuffle or repeat, stop the music later, keep the Mac awake, or hide the island for an hour | Right-click it |
 | Choose what the first page shows | The slider button in its corner |
-| Use the keyboard | <kbd>Tab</kbd> and the arrow keys move, <kbd>Return</kbd> presses, <kbd>Esc</kbd> closes |
+| Use the keyboard | <kbd>←</kbd> <kbd>→</kbd> turn the pages, <kbd>Tab</kbd>, <kbd>↑</kbd> and <kbd>↓</kbd> move on a page, <kbd>Return</kbd> presses, <kbd>Esc</kbd> closes |
 
 Settings has the shortcut, the hover behavior, opening at login, the screen, full-screen apps, sound, lyrics, clipboard, screenshots, downloads and what the island may show.
 
