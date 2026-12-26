@@ -87,6 +87,21 @@ extension SnapshotRenderer {
         print("drop on open shelf:", drop([Bundle.main.bundleURL.appending(path: "Contents/MacOS", directoryHint: .isDirectory) as NSURL], on: window))
         print("shelf holds folders:", model.shelf.files.map(\.hasDirectoryPath), "still open:", model.isOpen)
 
+        model.shelf.removeAll()
+        model.shelf.add([
+            .text("One line"), .file(Bundle.main.bundleURL), .link(URL(string: "https://www.example.com/a")!, title: "A page"), .text("Another line"),
+            .file(Bundle.main.bundleURL.appending(path: "Contents/Info.plist"))
+        ])
+        try await Task.sleep(for: .seconds(0.5))
+        NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: .command, timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+            context: nil, characters: "c", charactersIgnoringModifiers: "c", isARepeat: false, keyCode: 8
+        ).map { print("command C taken:", window.performKeyEquivalent(with: $0)) }
+        let copied = NSPasteboard(name: .init("\(ownName).copies")).pasteboardItems ?? []
+        print("copied files:", copied.compactMap { $0.string(forType: .fileURL) }.count, "text:", copied.last?.string(forType: .string)?.split(separator: "\n") ?? [])
+        try await Task.sleep(for: .seconds(0.4))
+        try write(try await capture(camera), "copied-all", folder)
+
         func press(_ key: SnapshotScene.Key, times: Int = 1) async throws {
             for _ in 0..<times {
                 type(key, into: window)

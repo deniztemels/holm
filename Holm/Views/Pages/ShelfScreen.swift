@@ -41,9 +41,15 @@ struct ShelfScreen: View {
                     }
                 }
                 HStack(spacing: 8) {
-                    if !store.files.isEmpty { Hint(text: "Space to preview") }
-                    Spacer(minLength: 0)
                     TextButton(title: "Remove All", action: store.removeAll)
+                    Spacer(minLength: 0)
+                    TextButton(title: store.hasCopied ? "Copied" : "Copy All") {
+                        Haptics.step()
+                        store.copyAll()
+                    }
+                    .contentTransition(.opacity)
+                    .animation(IslandMotion.control, value: store.hasCopied)
+                    .disabled(!store.canCopy)
                     TextButton(title: "AirDrop", isMain: true, color: .islandShelf, action: store.sendWithAirDrop)
                         .disabled(store.available.isEmpty)
                 }
@@ -109,6 +115,7 @@ private struct ShelfRow: View {
                 guard let url = item.file, !isMissing else { return }
                 if isHovered { store.hovered = url } else if store.hovered == url { store.hovered = nil }
             }
+            .help(look == nil ? "" : "Space shows a preview")
             .accessibilityElement(children: .combine)
             switch item {
             case .file(let url):

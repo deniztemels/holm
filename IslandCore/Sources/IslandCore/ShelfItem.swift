@@ -45,6 +45,18 @@ public enum ShelfItem: Hashable, Sendable {
         }
     }
 
+    /// Links and texts below each other, for a place that takes one text. Files are not part of it.
+    public static func text(of items: [ShelfItem]) -> String? {
+        let lines = items.compactMap { item -> String? in
+            switch item {
+            case .file: nil
+            case .link(let url, _): url.absoluteString
+            case .text(let text): text.trimmingCharacters(in: .newlines)
+            }
+        }
+        return lines.isEmpty ? nil : lines.joined(separator: "\n")
+    }
+
     private static func site(of url: URL) -> String {
         let host = url.host() ?? url.absoluteString
         return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host

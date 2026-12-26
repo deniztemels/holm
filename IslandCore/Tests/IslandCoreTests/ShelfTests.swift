@@ -96,4 +96,11 @@ struct ShelfTests {
         shelf.remove(.text("a"))
         #expect(!shelf.isFull)
     }
+
+    @Test func linksAndTextsBecomeOneText() throws {
+        let page = try #require(URL(string: "https://example.com/a"))
+        #expect(ShelfItem.text(of: [.text("first\n"), .file(file("a")), .link(page, title: "A page"), .text("last")]) == "first\nhttps://example.com/a\nlast")
+        #expect(ShelfItem.text(of: [.file(file("a"))]) == nil)
+        #expect(ShelfItem.text(of: []) == nil)
+    }
 }

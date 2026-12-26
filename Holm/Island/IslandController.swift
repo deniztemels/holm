@@ -70,6 +70,7 @@ final class IslandController {
             if model.wantsKeyboard, !DebugOptions.staysInactive { panel.makeKey() }
         }
         panel.onSwipe = { [weak model] in model?.turnPage($0) }
+        panel.onCopy = { [weak model] in model?.copyPage() ?? false }
         panel.onArrow = { [weak model] in model?.turnPage($0, isRepeat: $1) ?? false }
         panel.turnsPages = { [weak model] in model?.isOpen ?? true }
         panel.pagesFollow = { [weak model] in model?.showsPages == true && !IslandMotion.reduceMotion }
