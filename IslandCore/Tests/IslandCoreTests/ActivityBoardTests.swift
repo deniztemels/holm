@@ -89,4 +89,14 @@ struct NotchGeometryTests {
         #expect(NotchGeometry("200") == nil)
         #expect(NotchGeometry("200x32") == NotchGeometry(width: 200, height: 32))
     }
+
+    @Test func eventsAreAnnouncedButDoNotStay() {
+        let event = Activity(id: "event", kind: .eventSoon, title: "Lecture"), timer = Activity(id: "timer", kind: .timerRunning, title: "Timer")
+        let song = Activity(id: "music", kind: .music, title: "Song"), awake = Activity(id: "awake", kind: .awake, title: "Awake")
+        #expect(ActivityBoard.resting([event, timer, song]) == [timer, song])
+        #expect(ActivityBoard.resting([event]).isEmpty)
+        #expect(ActivityBoard.resting([timer, awake]) == [timer])
+        #expect(ActivityBoard.resting([event, awake]) == [awake])
+        #expect(event.kind.isAnnounced)
+    }
 }

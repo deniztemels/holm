@@ -13,12 +13,13 @@ nonisolated struct FluidIslandShape: Shape {
     /// How far the second activity has separated, from zero to one.
     var split = 0.0
     var bubbleCenter = 0.0
+    var bubbleWidth = 0.0
 
     func path(in rect: CGRect) -> Path {
         let island = outline(center: rect.midX, width: width, top: rect.minY + gap, height: height)
         guard split > 0.01 else { return island }
         // As tall as the island at any moment. Lower than that it hung on the side of a growing island and cut the cover.
-        let bubble = outline(center: rect.midX + bubbleCenter, width: IslandLayout.bubbleWidth, top: rect.minY + gap, height: height)
+        let bubble = outline(center: rect.midX + bubbleCenter, width: bubbleWidth, top: rect.minY + gap, height: height)
         return island.union(bubble)
     }
 

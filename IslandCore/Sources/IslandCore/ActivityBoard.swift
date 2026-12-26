@@ -18,6 +18,13 @@ public struct ActivityBoard: Sendable {
             .sorted(by: Self.precedes)
     }
 
+    /// What the closed island has room for, out of everything there is: one thing, and beside it a second one.
+    /// That the Mac stays awake is not worth a second place.
+    public static func resting(_ ranked: [Activity]) -> [Activity] {
+        let staying = ranked.filter { !$0.kind.isOnlyAnnounced }
+        return Array(staying.prefix(staying.dropFirst().first?.kind == .awake ? 1 : 2))
+    }
+
     /// The next moment the order can change without a source publishing again.
     public func nextChange(after now: Date) -> Date? {
         activities.values.joined()

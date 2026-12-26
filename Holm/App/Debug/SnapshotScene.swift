@@ -121,6 +121,16 @@ struct SnapshotScene {
             MockData.play(on: model)
             model.timer.show(MockData.countdown(25, left: 1072))
         }),
+        SnapshotScene(name: "two-hover", setUp: { model in
+            MockData.play(on: model)
+            model.timer.show(MockData.countdown(25, left: 1072))
+            model.preferences.home = HomeList([.music])
+        }, state: .peek),
+        SnapshotScene(name: "event-timer", setUp: { model in
+            model.preferences.home = .standard
+            model.music.show(nil)
+            model.timer.show(MockData.countdown(25, left: 1072))
+        }, activities: [MockData.event]),
         SnapshotScene(name: "two-calls", setUp: { $0.timer.show(MockData.countdown(25, left: 1072)) }, activities: [MockData.agent]),
         SnapshotScene(name: "event", activities: [MockData.event]),
         SnapshotScene(name: "music", setUp: MockData.play),

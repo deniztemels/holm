@@ -1,14 +1,14 @@
 import IslandCore
 import SwiftUI
 
-/// The modules the user chose, in their order. What needs attention and has no page of its own comes last.
+/// The modules the user chose, in their order, and a timer that runs. What needs attention and cannot be seen otherwise comes last.
 /// Nothing here stands on a pane. Everything lies on the island itself.
 struct HomeView: View {
     var model: IslandModel
 
     var body: some View {
-        let chosen = model.preferences.home.shown
-        let modules = (chosen.contains(.music) ? chosen : [.music] + chosen).filter { $0 != .music || model.showsPlayer }
+        let hasClock = model.timer.timer != nil && model.preferences.shows(.timer)
+        let modules = model.preferences.home.modules(hasPlayer: model.showsPlayer, hasClock: hasClock)
 
         VStack(spacing: 18) {
             ForEach(modules, id: \.self) { module in

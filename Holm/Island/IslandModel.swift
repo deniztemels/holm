@@ -40,7 +40,7 @@ final class IslandModel {
     var notch: NotchGeometry? {
         didSet { if notch != oldValue { moveOutline() } }
     }
-    let motion = FluidMotion(layout: .closed(isQuiet: true))
+    let motion = FluidMotion(layout: .closed(width: nil, second: nil))
 
     let timer: TimerStore
     let calendar: CalendarStore
@@ -183,8 +183,13 @@ final class IslandModel {
         feed.followClock()
     }
 
+    /// A clock has more to press than the quick look has room for, so the pointer opens the Now page.
+    private var hoverAction: HoverMachine.Action {
+        preferences.hoverAction == .peek && phase == .closed && focus?.kind.isClock == true ? .open : preferences.hoverAction
+    }
+
     private func adoptPreferences() {
-        hover.hoverAction = preferences.hoverAction
+        hover.hoverAction = hoverAction
         levelKeys.isOn = preferences.hidesSystemLevels && (preferences.showsVolume || preferences.showsBrightness)
         feed.hidden = ActivityGroup.kinds(in: preferences.hiddenGroups)
     }
@@ -237,15 +242,12 @@ final class IslandModel {
     var layout: IslandLayout {
         switch phase {
         case .closed where lock != nil:
-            return notch.map { .closed(around: $0, side: NotchGeometry.sideWidth, hasCoverOnRight: false) } ?? .closed(isQuiet: false, width: ClosedMetrics.alone)
+            return notch.map { .closed(around: $0, side: NotchGeometry.sideWidth) } ?? .closed(width: ClosedMetrics.alone, second: nil)
         case .closed:
             if let notch {
-                let side = activities.first.map { ClosedMetrics.side(for: $0, hasSecond: second != nil) }
-                return .closed(around: notch, side: side, hasCoverOnRight: second?.kind == .music)
+                return .closed(around: notch, side: resting.first.map { ClosedMetrics.side(for: $0, hasSecond: second != nil) })
             }
-            let width = activities.first.map(ClosedMetrics.width) ?? 0
-            let closed = IslandLayout.closed(isQuiet: activities.isEmpty, width: width, hasSecond: second != nil)
-            return second?.kind == .music ? closed.withCoverInBubble : closed
+            return .closed(width: resting.first.map(ClosedMetrics.width), second: second?.kind)
         case .announcement where shownLevel != nil, .peek where shownLevel != nil: return .level(notch: notch)
         case .announcement, .peek: return .peek(notch: notch)
         case .receiving: return .receiving(notch: notch)
@@ -379,7 +381,8 @@ final class IslandModel {
 
     private func choosePage(for activity: Activity?) -> IslandScreen {
         callsPlayer = activity?.kind == .music
-        guard let screen = activity?.kind.screen, pages.contains(screen) else { return .home }
+        // A running clock is on the Now page as well, together with everything else that goes on.
+        guard let kind = activity?.kind, !kind.isClock, let screen = kind.screen, pages.contains(screen) else { return .home }
         return screen
     }
 
@@ -553,7 +556,11 @@ final class IslandModel {
     }
 
     func movePointer(to pointer: HoverMachine.Pointer) {
-        updateHover { $0.movePointer(to: pointer, at: $1) }
+        let action = hoverAction
+        updateHover { machine, now in
+            machine.hoverAction = action
+            machine.movePointer(to: pointer, at: now)
+        }
     }
 
     // MARK: Dropping files
