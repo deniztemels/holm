@@ -49,20 +49,7 @@ struct ClipboardScreen: View {
                         .transition(.blurReplace)
                 }
                 ScrollView {
-                    VStack(spacing: 0) {
-                        ForEach(items) { item in
-                            ClipboardRow(item: item, preview: store.previews[item.id], isCopied: store.copied == item.id, isPinned: store.history.isPinned(item.id)) {
-                                Haptics.step()
-                                store.copy(item)
-                            } pin: {
-                                Haptics.step()
-                                store.togglePin(item)
-                            } remove: { store.remove(item) }
-                            .frame(height: Self.rowHeight - 4)
-                            .padding(.vertical, 2)
-                        }
-                    }
-                    .animation(IslandMotion.page, value: items.map(\.id))
+                    ClipboardRows(items: items, store: store, height: Self.rowHeight)
                 }
                 .modifier(FadesAtEnd(isLong: items.count > Self.visibleRows))
                 .frame(height: min(Double(items.count), Self.rowsOfLongList) * Self.rowHeight)
@@ -82,6 +69,47 @@ struct ClipboardScreen: View {
             .animation(IslandMotion.page, value: items.isEmpty)
             // The next visit starts with everything.
             .onDisappear { store.endSearch() }
+        }
+    }
+}
+
+/// All rows, and not a lazy stack, which would build them while the list is moving. But the first ones come alone,
+/// because building all of them would hold up the way to this page. The others follow one by one, before anybody can get there.
+private struct ClipboardRows: View {
+    private static let atOnce = 8
+
+    var items: [ClipboardItem]
+    var store: ClipboardStore
+    var height: Double
+    @State private var built = Self.atOnce
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(items.prefix(built)) { item in
+                ClipboardRow(item: item, preview: store.previews[item.id], isCopied: store.copied == item.id, isPinned: store.history.isPinned(item.id)) {
+                    Haptics.step()
+                    store.copy(item.id)
+                } pin: {
+                    Haptics.step()
+                    store.togglePin(item)
+                } remove: { store.remove(item) }
+                .equatable()
+                .frame(height: height - 4)
+                .padding(.vertical, 2)
+            }
+            Color.clear
+                .frame(height: Double(max(items.count - built, 0)) * height)
+        }
+        .animation(IslandMotion.page, value: items.map(\.id))
+        .task {
+            // The island opens first.
+            try? await Task.sleep(for: .seconds(0.3))
+            while !Task.isCancelled, built < items.count {
+                built += 1
+                try? await Task.sleep(for: .seconds(1.0 / 60))
+            }
+            // Whatever comes later has its row at once.
+            if !Task.isCancelled { built = .max }
         }
     }
 }
@@ -119,7 +147,8 @@ private struct SearchLine: View {
     }
 }
 
-private struct ClipboardRow: View {
+/// Only drawn again when something about it changed, and not because of its neighbors.
+private struct ClipboardRow: View, Equatable {
     var item: ClipboardItem
     var preview: NSImage?
     var isCopied: Bool
@@ -129,13 +158,19 @@ private struct ClipboardRow: View {
     var remove: () -> Void
     @State private var isHovered = false
 
+    nonisolated static func == (one: Self, other: Self) -> Bool {
+        // The content of a copy never changes, but it may come again from another app.
+        one.item.id == other.item.id && one.item.source == other.item.source && one.preview === other.preview
+            && one.isCopied == other.isCopied && one.isPinned == other.isPinned
+    }
+
     var body: some View {
         Button(action: copy) {
             HStack(spacing: 10) {
                 picture
                     .frame(width: 36, height: 36)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(title)
+                    Text(item.line)
                         .font(.islandTitle)
                     if let source = item.source {
                         Text(isCopied ? "Copied" : source)
@@ -185,16 +220,6 @@ private struct ClipboardRow: View {
         } else {
             RowSymbol(symbol: symbol, tint: .islandClipboard, size: 36)
                 .transition(.blurReplace)
-        }
-    }
-
-    private var title: String {
-        switch item.content {
-        // A long text is cut anyway, and laying all of it out would be slow.
-        case .text(let text): String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(120)).replacing(/\s+/, with: " ")
-        case .link(let link): String(link.trimmingPrefix(/https?:\/\/(www\.)?/).prefix(120))
-        case .files(let urls): urls.count == 1 ? urls[0].lastPathComponent : "\(urls.count) files"
-        case .image: "Image"
         }
     }
 

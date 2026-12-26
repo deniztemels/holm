@@ -179,6 +179,93 @@ extension SnapshotRenderer {
         print("lockscreen without music: window=\(player.shownWindow != nil)")
     }
 
+    /// `-clipboard YES` fills the page and tells how long it holds up everything else. Its window is invisible and takes no keys.
+    static func weighClipboard(_ model: IslandModel) async {
+        func processorTime() -> Double {
+            var usage = rusage()
+            getrusage(RUSAGE_SELF, &usage)
+            return Double(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec) * 1000 + Double(usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1000
+        }
+        func text(_ index: Int, words: Int) -> ClipboardItem {
+            let text = "\n  Copy \(index) " + String(repeating: "Güneş ığdır'a doğru çöküyor. ", count: words / 4)
+            return ClipboardItem(content: .text(text), parts: [[ClipboardFormat.text: Data(text.utf8)]], source: "Notes")
+        }
+        var short = ClipboardHistory()
+        for index in 0..<40 {
+            short.add(text(index, words: 8))
+            if index < 20 { short.togglePin(short.items[0].id) }
+        }
+        var long = ClipboardHistory()
+        for index in 0..<20 { long.add(text(index, words: 40_000)) }
+        let picture = NSImage(size: CGSize(width: 1400, height: 900), flipped: false) { area in
+            // Many edges, like a real picture of the screen.
+            for index in 0..<6000 {
+                NSColor(hue: Double(index % 97) / 97, saturation: 0.6, brightness: 0.8, alpha: 1).setFill()
+                CGRect(x: Double(index * 37 % 1400), y: Double(index * 53 % 900), width: 23, height: 17).intersection(area).fill()
+            }
+            return true
+        }.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:))?.representation(using: .png, properties: [:])
+
+        let store = model.clipboard, board = clipboardBoard
+        // The first round also loads fonts and symbols, so it says nothing.
+        for (name, history) in [("warm-up", short), ("short", short), ("long", long)] {
+            let window = NSPanel(contentRect: CGRect(x: 100, y: 200, width: 480, height: 460), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.alphaValue = 0
+            window.ignoresMouseEvents = true
+            window.orderFrontRegardless()
+            store.show(history)
+
+            /// The longest time nothing else got its turn, and what all of it cost.
+            func weigh(_ step: String, times: Int = 1, _ body: (Int) -> Void) async {
+                try? await Task.sleep(for: .seconds(0.6))
+                var last = CACurrentMediaTime(), longest = 0.0
+                let beat = Timer(timeInterval: 0.002, repeats: true) { _ in
+                    MainActor.assumeIsolated {
+                        let now = CACurrentMediaTime()
+                        longest = max(longest, now - last)
+                        last = now
+                    }
+                }
+                RunLoop.main.add(beat, forMode: .common)
+                let before = processorTime()
+                for index in 0..<times {
+                    body(index)
+                    try? await Task.sleep(for: .seconds(1.0 / 60))
+                }
+                if times == 1 { try? await Task.sleep(for: .seconds(0.8)) }
+                beat.invalidate()
+                print("clipboard \(name) \(step): longest \(Int(longest * 1000)) ms, \(String(format: "%.1f", (processorTime() - before) / Double(times))) ms of work each")
+            }
+
+            await weigh("open") { _ in
+                window.contentView = NSHostingView(rootView: OpenPage(model: model).environment(\.colorScheme, .dark))
+            }
+            let scroll = window.contentView.flatMap(firstScrollView)
+            await weigh("scroll", times: 120) { index in
+                let y = Double(index < 60 ? index : 120 - index) * 9
+                scroll?.contentView.scroll(to: CGPoint(x: 0, y: y))
+                scroll.map { $0.reflectScrolledClipView($0.contentView) }
+            }
+            for letter in ["c", "o"] { await weigh("type \(letter)") { _ in _ = store.type(letter) } }
+            await weigh("end search") { _ in store.endSearch() }
+            await weigh("copy again") { _ in store.copy(store.found[5]) }
+            await weigh("new text") { _ in
+                board.clearContents()
+                board.setString("Something new", forType: .string)
+                store.look()
+            }
+            await weigh("new picture") { _ in
+                board.clearContents()
+                board.setData(picture, forType: .png)
+                store.look()
+            }
+            await weigh("remove all") { _ in store.removeAll() }
+            window.close()
+        }
+        board.releaseGlobally()
+    }
+
     /// `-countdown YES` moves the pointer over events and uses the menu of a right click there.
     static func tryCountdown(_ model: IslandModel, _ controller: IslandController, _ camera: Camera, _ defaults: UserDefaults, _ folder: URL) async throws {
         let window = controller.window
@@ -549,6 +636,17 @@ extension SnapshotRenderer {
         try await film("33-unlock", camera, folder, height: 120, seconds: 2.2)
         model.notify(MockData.disk.connected, for: 5)
         try await film("34-disk", camera, folder, height: 200)
+    }
+}
+
+/// The clipboard as it stands on the open island.
+private struct OpenPage: View {
+    var model: IslandModel
+
+    var body: some View {
+        ClipboardScreen(model: model)
+            .readableOnGlass()
+            .frame(width: 420)
     }
 }
 #endif

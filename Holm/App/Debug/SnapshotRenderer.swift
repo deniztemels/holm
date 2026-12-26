@@ -15,6 +15,9 @@ enum SnapshotRenderer {
     /// Several runs at once would otherwise take the dropped files away from each other.
     static let ownName = "com.deniztemel.Lately.snapshots.\(ProcessInfo.processInfo.processIdentifier)"
 
+    /// Stands in for the real clipboard.
+    static let clipboardBoard = NSPasteboard(name: .init("\(ownName).clipboard"))
+
     static func run(in folder: URL) async {
         // A separate suite, so pictures never touch the user's own timer.
         let defaults = UserDefaults(suiteName: "com.deniztemel.Lately.snapshots") ?? .standard
@@ -25,10 +28,14 @@ enum SnapshotRenderer {
             timer: TimerStore(defaults: defaults), calendar: CalendarStore(isLive: false, defaults: defaults), reminders: ReminderStore(isLive: false), shelf: ShelfStore(board: NSPasteboard(name: .init("\(ownName).copies"))), agents: AgentStore(folder: folder.appending(path: "agents")),
             audio: AudioStore(isLive: isLive || UserDefaults.standard.bool(forKey: "sleep")), microphone: MicrophoneStore(isLive: false), brightness: BrightnessStore(isLive: isLive), awake: AwakeStore(isLive: isLive), system: SystemStore(isLive: isLive),
             music: MusicStore(isLive: isLive), lyrics: LyricsStore(isLive: false), preferences: Preferences(defaults: defaults),
-            shortcut: ShortcutStore(defaults: defaults, isLive: isLive), clipboard: ClipboardStore(pins: nil),
+            shortcut: ShortcutStore(defaults: defaults, isLive: isLive), clipboard: ClipboardStore(board: clipboardBoard, pins: nil),
             downloads: DownloadStore(folder: UserDefaults.standard.string(forKey: "downloads").map { URL(filePath: $0) } ?? folder),
             disks: DiskStore(isLive: false), connection: ConnectionStore(isLive: false), locks: LockStore(isLive: false)
         )
+        if UserDefaults.standard.bool(forKey: "clipboard") {
+            await weighClipboard(model)
+            return NSApp.terminate(nil)
+        }
         let controller = IslandController(model: model)
         controller.closesOnOutsideClick = false
         controller.simulatedPointer = SnapshotScene.away
