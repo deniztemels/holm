@@ -6,7 +6,7 @@
 
 Closed, it is only as wide as what it has to say. When two things happen at once, the second one splits off into a small bubble.
 
-![A timer, the next event, a microphone in use, a download, Claude Code at work, and music](docs/closed.png)
+![A timer beside music, a stopwatch, a camera in use, a download, Claude Code at work, and music](docs/closed.png)
 
 ## What it does
 
@@ -27,7 +27,7 @@ Closed, it is only as wide as what it has to say. When two things happen at once
 | **Controls** | Volume, output device, battery with the time it lasts, processor, memory and disk on one page. |
 | **Claude Code** | Working, needs you, done. It needs a small hook, see [Integrations](Integrations/README.md). |
 
-![Lyrics, calendar with reminders, shelf, clipboard, timer and controls](docs/pages.png)
+![Lyrics, calendar with reminders, stopwatch, clipboard, timer, shelf, pomodoro and controls](docs/pages.png)
 
 The waves beside a song dance on their own. In Settings they can follow the real sound instead: macOS asks once whether Holm may listen to what the Mac plays, and the sound becomes five numbers and is never kept.
 
@@ -39,7 +39,7 @@ Keyboard sounds are off until you turn them on in Settings. Then every key sound
 
 It greets you with a small lock that opens when you unlock the Mac. It also speaks up for a moment when the volume or the brightness changes, a screenshot is taken, or a charger, headphones or a disk connect. Headphones bring their battery, and a disk a button to eject it, which also stays in the menu of a right click. When the internet is gone, it says so, and again when it is back. Warnings appear only when there is a problem: battery at 20% and again at 10%, processor above 90% for two minutes, disk above 95%.
 
-![The volume and a finished download](docs/moments.png)
+![A charger, a low battery, a finished timer and the volume](docs/moments.png)
 
 <sub>Photographed on a Mac without a notch, with sample data. With a notch, the island wraps around the camera.</sub>
 
@@ -67,6 +67,9 @@ Holm has no account and no analytics. A new installation asks for nothing at lau
 | Reminders | Your reminders, marking them as done, and adding the ones you type | You press Allow, or type the first one |
 | Automation | The buttons of Spotify and Music | You press a music button |
 | Accessibility | Taking the keys for volume and brightness, so macOS does not show its own display | You turn on "Hide the displays of macOS" |
+| System audio recording | Moving the waves with the sound, nothing is kept | You turn on "Move the waves with the sound" |
+| Microphone | Hearing a reminder or a timer you say | You click the microphone button |
+| Input Monitoring | Noticing that a key was pressed, for its sound | You turn on keyboard sounds |
 | The folder of your screenshots | Noticing new ones | You turn on screenshots |
 | The Downloads folder | Noticing finished downloads | You turn on downloads |
 | Paste from other apps | Keeping what you copy, if your macOS asks about it | You turn on the clipboard |
