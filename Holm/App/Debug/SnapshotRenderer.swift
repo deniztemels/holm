@@ -93,6 +93,7 @@ enum SnapshotRenderer {
             try await Task.sleep(for: .seconds(UserDefaults.standard.double(forKey: "hold")))
             if UserDefaults.standard.bool(forKey: "settings") { try await photographSettings(model, folder) }
             if UserDefaults.standard.bool(forKey: "touch") { try await tryGestures(model, controller, camera, folder) }
+            if UserDefaults.standard.bool(forKey: "ruler") { try await tryRuler(model, controller, camera, folder) }
             if UserDefaults.standard.bool(forKey: "menu") { describe(IslandMenu(model: model).makeMenu()) }
             if UserDefaults.standard.string(forKey: "downloads") != nil { try await followDownloads(model, camera, folder) }
             if UserDefaults.standard.bool(forKey: "sleep") { try await trySleepTimer(model) }

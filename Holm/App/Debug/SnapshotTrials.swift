@@ -148,6 +148,91 @@ extension SnapshotRenderer {
         print("pointer gone:", model.phase)
     }
 
+    /// `-ruler YES` drags, throws, clicks and scrolls the ruler of the timer and moves it with keys.
+    static func tryRuler(_ model: IslandModel, _ controller: IslandController, _ camera: Camera, _ folder: URL) async throws {
+        let window = controller.window
+        controller.simulatedPointer = CGPoint(x: window.frame.midX, y: window.frame.maxY - 100)
+        model.timer.stop()
+        model.timer.customMinutes = 15
+        model.open(.timer)
+        try await Task.sleep(for: .seconds(1))
+        let y = window.frame.height - 100
+        func mouse(_ type: NSEvent.EventType, x: Double) {
+            NSEvent.mouseEvent(
+                with: type, location: CGPoint(x: x, y: y), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+            ).map(window.sendEvent)
+        }
+        func tell(_ step: String) { print("ruler \(step): \(model.timer.customMinutes) min, page \(model.page)") }
+        mouse(.leftMouseDown, x: 320)
+        for step in 1...10 {
+            mouse(.leftMouseDragged, x: 320 - Double(step) * 11.5)
+            try await Task.sleep(for: .seconds(0.03))
+        }
+        tell("dragged by ten")
+        try await Task.sleep(for: .seconds(0.3))
+        mouse(.leftMouseUp, x: 320 - 115)
+        try await Task.sleep(for: .seconds(0.8))
+        tell("let go at rest")
+        mouse(.leftMouseDown, x: 320 + 57.5)
+        mouse(.leftMouseUp, x: 320 + 57.5)
+        try await Task.sleep(for: .seconds(0.7))
+        tell("clicked five to the right")
+        mouse(.leftMouseDown, x: 200)
+        for step in 1...4 {
+            mouse(.leftMouseDragged, x: 200 + Double(step) * 60)
+            try await Task.sleep(for: .seconds(0.016))
+        }
+        mouse(.leftMouseUp, x: 440)
+        try await film("ruler", camera, folder, height: 420, seconds: 0.8, every: 2)
+        tell("thrown to the beginning")
+        try await Task.sleep(for: .seconds(0.4))
+        for (index, key) in [SnapshotScene.Key.right, .right, .left, .tab].enumerated() {
+            type(key, into: window)
+            try await Task.sleep(for: .seconds(0.3))
+            tell("key \(index)")
+            try write(try await capture(camera), "key-\(index)", folder)
+        }
+        tell("keys: two up, one down, away")
+        // Through the queue and with a place, because the ruler asks where the event on its way is.
+        let from = model.timer.customMinutes
+        // Events that were made here have no window, so somebody has to hand them over.
+        let watch = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { event in
+            guard event.window == nil else { return event }
+            window.sendEvent(event)
+            return nil
+        }
+        defer { watch.map(NSEvent.removeMonitor) }
+        for phase in [Int64(1), 2, 2, 2, 2, 4] {
+            guard let event = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: 0, wheel2: 0, wheel3: 0) else { continue }
+            // Without a window the place counts from the corner of the screen.
+            event.location = CGPoint(x: 320, y: (NSScreen.screens.first?.frame.height ?? 0) - y)
+            event.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
+            event.setIntegerValueField(.scrollWheelEventScrollPhase, value: phase)
+            event.setDoubleValueField(.scrollWheelEventPointDeltaAxis2, value: phase == 4 ? 0 : -30)
+            if let event = NSEvent(cgEvent: event) { NSApp.postEvent(event, atStart: false) }
+            try await Task.sleep(for: .seconds(0.03))
+        }
+        try await Task.sleep(for: .seconds(0.8))
+        tell("scrolled from \(from)")
+        type(.escape, into: window)
+        // An island that only opened for the pointer closes when it leaves, but not while a button is held.
+        let outside = CGPoint(x: window.frame.midX, y: window.frame.minY - 200)
+        controller.simulatedPointer = outside
+        model.preferences.hoverAction = .open
+        try await Task.sleep(for: .seconds(1))
+        controller.simulatedPointer = CGPoint(x: window.frame.midX, y: window.frame.maxY - 15)
+        try await Task.sleep(for: .seconds(1))
+        print("ruler hover opened:", model.isOpen)
+        mouse(.leftMouseDown, x: 320)
+        controller.simulatedPointer = outside
+        try await Task.sleep(for: .seconds(1))
+        print("ruler held outside, still open:", model.isOpen)
+        mouse(.leftMouseUp, x: 320)
+        try await Task.sleep(for: .seconds(1))
+        print("ruler let go outside, still open:", model.isOpen)
+    }
+
     static func firstScrollView(in view: NSView) -> NSScrollView? {
         view as? NSScrollView ?? view.subviews.lazy.compactMap(firstScrollView).first
     }

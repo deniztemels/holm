@@ -30,6 +30,9 @@ final class IslandController {
     var window: NSPanel { panel }
     #endif
 
+    /// The mouse button went down on a control of the open island. Whoever slides one does not look where the pointer is.
+    private var isHeld = false
+
     private var pointer: CGPoint {
         #if DEBUG
         simulatedPointer ?? NSEvent.mouseLocation
@@ -87,6 +90,10 @@ final class IslandController {
         panel.onPress = { [weak model] isPressed in
             guard let model, !isPressed || !model.isOpen else { return }
             model.motion.setPressed(isPressed)
+        }
+        panel.onHold = { [weak self] isHeld in
+            self?.isHeld = isHeld
+            if !isHeld { self?.updateHitTesting() }
         }
         panel.onContextMenu = { [weak self] event in
             guard let self, let view = panel.contentView else { return }
@@ -271,7 +278,7 @@ final class IslandController {
             .over
         } else if NSMouseInRect(pointer, shape.insetBy(dx: -Self.exitMargin, dy: -Self.exitMargin), false)
             || (model.phase == .peek && isOnBubble) || (model.isOpen && isInReach)
-            || (model.isOpen && ShelfPreview.shared.isVisible) {
+            || (model.isOpen && (isHeld || ShelfPreview.shared.isVisible)) {
             .near
         } else {
             .outside

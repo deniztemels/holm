@@ -20,6 +20,7 @@ final class IslandPanel: NSPanel {
     var onClosedPull: ((Double) -> Void)?
     var onContextMenu: ((NSEvent) -> Void)?
     var onPress: ((Bool) -> Void)?
+    var onHold: ((Bool) -> Void)?
     enum PageStep {
         case begin
         case move(Double)
@@ -33,6 +34,8 @@ final class IslandPanel: NSPanel {
     private var swipe = SwipeTracker()
     private var closedGesture = ClosedGesture()
     private var isTurningPages = true
+    /// The fingers move something on the page that lies on its side.
+    private var movesContent = false
 
     init(size: CGSize) {
         super.init(
@@ -85,16 +88,27 @@ final class IslandPanel: NSPanel {
             return
         }
         if event.type == .leftMouseDown { onPress?(true) }
-        if event.type == .leftMouseUp { onPress?(false) }
+        if event.type == .leftMouseUp {
+            onPress?(false)
+            // The control hears of it first, because the island may close.
+            super.sendEvent(event)
+            onHold?(false)
+            return
+        }
+        // Something from the shelf leaves for another app, and there the island would be in the way.
+        if event.type == .leftMouseDown, !(contentView?.hitTest(event.locationInWindow) is ShelfDragView) { onHold?(true) }
         if event.type == .scrollWheel, event.momentumPhase.isEmpty {
             if event.phase == .began {
+                movesContent = (contentView?.hitTest(event.locationInWindow) as? ScrollWheelView)?.isSideways == true
                 isTurningPages = turnsPages?() ?? true
                 pageDrag = pagesFollow?() == true ? PageDrag() : nil
                 dropsMomentum = false
                 swipe.begin()
                 closedGesture.begin()
             }
-            if pageDrag != nil {
+            if movesContent {
+                // All of it belongs to what lies below the pointer.
+            } else if pageDrag != nil {
                 guard dragPage(with: event) else { return }
             } else if !event.phase.isEmpty {
                 follow(event)
