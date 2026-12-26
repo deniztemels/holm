@@ -98,6 +98,7 @@ enum SnapshotRenderer {
             try await Task.sleep(for: .seconds(UserDefaults.standard.double(forKey: "hold")))
             if UserDefaults.standard.bool(forKey: "settings") { try await photographSettings(model, folder) }
             if UserDefaults.standard.bool(forKey: "touch") { try await tryGestures(model, controller, camera, folder) }
+            if UserDefaults.standard.bool(forKey: "drop") { try await tryDrop(model, controller, camera, folder) }
             if UserDefaults.standard.bool(forKey: "ruler") { try await tryRuler(model, controller, camera, folder) }
             if UserDefaults.standard.bool(forKey: "keys") {
                 print("keys:", await model.keySounds.measure(), "allowed:", CGPreflightListenEventAccess())

@@ -286,6 +286,46 @@ extension SnapshotRenderer {
         type(.escape, into: window)
     }
 
+    /// `-drop YES` pulls the closed island down, a little, up to the point where it lets go, and further.
+    static func tryDrop(_ model: IslandModel, _ controller: IslandController, _ camera: Camera, _ folder: URL) async throws {
+        let window = controller.window
+        let top = window.frame.height - 15
+        func mouse(_ type: NSEvent.EventType, down distance: Double) {
+            controller.simulatedPointer = CGPoint(x: window.frame.midX, y: window.frame.maxY - 15 - distance)
+            NSEvent.mouseEvent(
+                with: type, location: CGPoint(x: window.frame.width / 2, y: top - distance), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+            ).map(window.sendEvent)
+        }
+        func pull(to end: Double) async throws {
+            for distance in stride(from: 4.0, through: end, by: 4) {
+                mouse(.leftMouseDragged, down: distance)
+                try await Task.sleep(for: .seconds(0.016))
+            }
+        }
+        model.close()
+        MockData.play(on: model)
+        try await Task.sleep(for: .seconds(1.2))
+        mouse(.leftMouseDown, down: 0)
+        for distance in [12.0, 28, 44, 60, 72] {
+            try await pull(to: distance)
+            try await Task.sleep(for: .seconds(0.25))
+            try write(try await capture(camera), "drop-\(Int(distance))", folder)
+        }
+        print("drop held at 72: open \(model.isOpen)")
+        mouse(.leftMouseUp, down: 72)
+        try await film("drop-back", camera, folder, height: 260, seconds: 0.5, every: 2)
+        try await Task.sleep(for: .seconds(0.6))
+        print("drop let go before the end: open \(model.isOpen)")
+        controller.simulatedPointer = CGPoint(x: window.frame.midX, y: window.frame.maxY - 15)
+        mouse(.leftMouseDown, down: 0)
+        try await pull(to: 80)
+        try await film("drop-open", camera, folder, height: 700, seconds: 0.7, every: 2)
+        mouse(.leftMouseUp, down: 80)
+        try await Task.sleep(for: .seconds(0.6))
+        print("drop pulled further: open \(model.isOpen)")
+    }
+
     /// `-ruler YES` drags, throws, clicks and scrolls the ruler of the timer and moves it with keys.
     static func tryRuler(_ model: IslandModel, _ controller: IslandController, _ camera: Camera, _ folder: URL) async throws {
         let window = controller.window

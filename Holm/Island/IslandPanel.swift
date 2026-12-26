@@ -21,6 +21,10 @@ final class IslandPanel: NSPanel {
     var onContextMenu: ((NSEvent) -> Void)?
     var onPress: ((Bool) -> Void)?
     var onHold: ((Bool) -> Void)?
+    /// How far the closed island is pulled down by the mouse, nil at the end.
+    var onDropPull: ((Double?) -> Void)?
+    /// Where the mouse went down, as long as it may pull a drop.
+    private var dropStart: Double?
     enum PageStep {
         case begin
         case move(Double)
@@ -90,13 +94,19 @@ final class IslandPanel: NSPanel {
         if event.type == .leftMouseDown { onPress?(true) }
         if event.type == .leftMouseUp {
             onPress?(false)
+            if dropStart != nil { onDropPull?(nil) }
+            dropStart = nil
             // The control hears of it first, because the island may close.
             super.sendEvent(event)
             onHold?(false)
             return
         }
         // Something from the shelf leaves for another app, and there the island would be in the way.
-        if event.type == .leftMouseDown, !(contentView?.hitTest(event.locationInWindow) is ShelfDragView) { onHold?(true) }
+        if event.type == .leftMouseDown, !(contentView?.hitTest(event.locationInWindow) is ShelfDragView) {
+            onHold?(true)
+            dropStart = turnsPages?() == false ? event.locationInWindow.y : nil
+        }
+        if event.type == .leftMouseDragged, let dropStart { onDropPull?(dropStart - event.locationInWindow.y) }
         if event.type == .scrollWheel, event.momentumPhase.isEmpty {
             if event.phase == .began {
                 movesContent = (contentView?.hitTest(event.locationInWindow) as? ScrollWheelView)?.sidewaysStep != nil

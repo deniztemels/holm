@@ -25,6 +25,8 @@ struct IslandGlass: View {
         let visibleHeight = max(motion.height.value - topInset, 1)
         let fade = GlassFade(height: visibleHeight)
         let isHighContrast = contrast == .increased
+        // A drop is pulled out of ink and not out of glass.
+        let ink = isSolid ? 1 : min(shape.drop / 12, 1)
 
         Group {
             if reduceTransparency || DebugOptions.isOpaque {
@@ -39,12 +41,12 @@ struct IslandGlass: View {
                             .animation(IslandMotion.contentIn, value: isForReading)
                             .clipShape(shape)
                     }
-                    .overlay { shape.fill(.black).opacity(isSolid ? 1 : 0) }
+                    .overlay { shape.fill(.black).opacity(ink) }
             }
         }
         .overlay {
             // Clear glass bends the colors behind it into its edge. On the black island that looked like a colored line.
-            shape.stroke(.black.opacity(isSolid || isHighContrast ? 0 : 0.45 * fade.closedness), lineWidth: 3).clipShape(shape)
+            shape.stroke(.black.opacity(isHighContrast ? 0 : 0.45 * fade.closedness * (1 - ink)), lineWidth: 3).clipShape(shape)
             shape.stroke(isHighContrast ? AnyShapeStyle(.white.opacity(0.7)) : AnyShapeStyle(rim(fade)), lineWidth: isHighContrast ? 1 : 0.75)
         }
         // The tabs behind it have to get their clicks.

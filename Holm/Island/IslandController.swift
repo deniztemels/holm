@@ -95,6 +95,7 @@ final class IslandController {
             self?.isHeld = isHeld
             if !isHeld { self?.updateHitTesting() }
         }
+        panel.onDropPull = { [weak model] in model?.pullDrop(by: $0) }
         panel.onContextMenu = { [weak self] event in
             guard let self, let view = panel.contentView else { return }
             menu.show(with: event, in: view)
@@ -278,7 +279,7 @@ final class IslandController {
             .over
         } else if NSMouseInRect(pointer, shape.insetBy(dx: -Self.exitMargin, dy: -Self.exitMargin), false)
             || (model.phase == .peek && isOnBubble) || (model.isOpen && isInReach)
-            || (model.isOpen && (isHeld || ShelfPreview.shared.isVisible)) {
+            || ((model.isOpen || model.motion.drop.value > 0) && (isHeld || ShelfPreview.shared.isVisible)) {
             .near
         } else {
             .outside

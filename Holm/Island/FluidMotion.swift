@@ -20,6 +20,10 @@ final class FluidMotion: NSObject {
     private(set) var page = SpringChannel(0)
     /// How far they stretch the closed island, positive to the right.
     private(set) var pull = SpringChannel(0)
+    /// How far a drop that is pulled out hangs below the island.
+    private(set) var drop = SpringChannel(0)
+    /// Where the island ended when the drop let go. From then on the island that opens catches up with it and swallows it.
+    @ObservationIgnored private var tornAt: Double?
     /// While fingers hold the page, its height follows them and not a spring.
     @ObservationIgnored private var isDragging = false
     @ObservationIgnored var onSettle: (() -> Void)?
@@ -48,7 +52,7 @@ final class FluidMotion: NSObject {
     @ObservationIgnored private var lastStep = 0.0
 
     private static let channels: [ReferenceWritableKeyPath<FluidMotion, SpringChannel>] = [
-        \.width, \.closedWidth, \.height, \.gap, \.topRadius, \.cornerRadius, \.split, \.bubble, \.press, \.page, \.pull
+        \.width, \.closedWidth, \.height, \.gap, \.topRadius, \.cornerRadius, \.split, \.bubble, \.press, \.page, \.pull, \.drop
     ]
 
     init(layout: IslandLayout) {
@@ -69,7 +73,8 @@ final class FluidMotion: NSObject {
         FluidIslandShape(
             width: width.value * pressScale + abs(pull.value), height: height.value * (1 - 0.1 * press.value / 100), gap: max(gap.value, 0),
             topRadius: topRadius.value, cornerRadius: cornerRadius.value, split: split.value / 100, bubbleCenter: bubbleCenter,
-            bubbleWidth: IslandLayout.Bubble.width(bubble.value, beside: closedWidth.value, split: split.value / 100)
+            bubbleWidth: IslandLayout.Bubble.width(bubble.value, beside: closedWidth.value, split: split.value / 100),
+            drop: drop.value == 0 ? 0 : max(drop.value + (tornAt.map { $0 - bottom } ?? 0), 0)
         )
     }
 
@@ -111,6 +116,20 @@ final class FluidMotion: NSObject {
     }
 
     func pull(to distance: Double) { pull = SpringChannel(distance) }
+
+    func pullDrop(to reach: Double) {
+        tornAt = nil
+        drop = SpringChannel(reach)
+        start()
+    }
+
+    /// Hangs on and swings back, or lets go and becomes the open island.
+    func letGoOfDrop(tears: Bool) {
+        guard drop.value != 0, tornAt == nil || drop.isAtRest else { return }
+        tornAt = tears ? bottom : nil
+        drop.move(to: 0, spring: tears ? Spring(duration: 0.5, bounce: 0) : Spring(duration: 0.4, bounce: 0.4))
+        start()
+    }
 
     func letGoOfPull() {
         guard pull.value != 0 else { return }

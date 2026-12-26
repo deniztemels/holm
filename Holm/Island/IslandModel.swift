@@ -540,6 +540,18 @@ final class IslandModel {
         motion.pull(to: PageDrag.resisted(distance, limit: 24))
     }
 
+    /// The mouse pulls the island down like a drop. Nil lets go.
+    func pullDrop(by distance: Double?) {
+        guard let distance, !isOpen, phase != .receiving, !IslandMotion.reduceMotion else { return motion.letGoOfDrop(tears: false) }
+        guard DropPull.letsGo(at: distance) else {
+            let reach = DropPull.reach(for: distance)
+            return reach > 0 ? motion.pullDrop(to: reach) : motion.letGoOfDrop(tears: false)
+        }
+        Haptics.turn()
+        open()
+        motion.letGoOfDrop(tears: true)
+    }
+
     func turnPage(_ turn: SwipeTracker.Turn) {
         guard showsPages, let next = page(turn) else { return }
         Haptics.turn()

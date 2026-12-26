@@ -1,3 +1,4 @@
+import IslandCore
 import SwiftUI
 
 /// Outline of the island. Closed, it grows out of the top edge of the screen with two small flares.
@@ -14,13 +15,43 @@ nonisolated struct FluidIslandShape: Shape {
     var split = 0.0
     var bubbleCenter = 0.0
     var bubbleWidth = 0.0
+    /// How far a pulled drop hangs below the island.
+    var drop = 0.0
 
     func path(in rect: CGRect) -> Path {
         let island = outline(center: rect.midX, width: width, top: rect.minY + gap, height: height)
-        guard split > 0.01 else { return island }
+        let body = drop > 0.5 ? island.union(droplet(center: rect.midX, top: rect.minY + gap + height)) : island
+        guard split > 0.01 else { return body }
         // As tall as the island at any moment. Lower than that it hung on the side of a growing island and cut the cover.
         let bubble = outline(center: rect.midX + bubbleCenter, width: bubbleWidth, top: rect.minY + gap, height: height)
-        return island.union(bubble)
+        return body.union(bubble)
+    }
+
+    /// Wide and flat at first. The neck becomes thinner the further it is pulled, and the drop at its end rounder.
+    private func droplet(center: Double, top: Double) -> Path {
+        let tension = DropPull.tension(ofReach: drop)
+        func between(_ start: Double, _ end: Double) -> Double { start + (end - start) * tension }
+        let base = min(width / 2 - cornerRadius, between(70, 34))
+        let radius = min(between(30, 12), base * 0.8), depth = min(drop / 2, between(10, 13))
+        let middle = drop - depth
+        // Past the center at the end, which is what draws the neck in.
+        let pinch = between(base * 0.7, -15)
+        // The handles of a circle.
+        let round = radius * 0.552, deep = depth * 0.552
+        let shoulder = middle - max(deep, middle * 0.42)
+        func point(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: center + x, y: top + y) }
+
+        var path = Path()
+        // Begins inside of the island, so no seam shows.
+        path.move(to: point(-base, -2))
+        path.addLine(to: point(-base, 0))
+        path.addCurve(to: point(-radius, middle), control1: point(-pinch, 0), control2: point(-radius, shoulder))
+        path.addCurve(to: point(0, drop), control1: point(-radius, middle + deep), control2: point(-round, drop))
+        path.addCurve(to: point(radius, middle), control1: point(round, drop), control2: point(radius, middle + deep))
+        path.addCurve(to: point(base, 0), control1: point(radius, shoulder), control2: point(pinch, 0))
+        path.addLine(to: point(base, -2))
+        path.closeSubpath()
+        return path
     }
 
     private func outline(center: Double, width: Double, top: Double, height: Double) -> Path {

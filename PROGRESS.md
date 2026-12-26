@@ -586,3 +586,9 @@ Holm was in use while this was written, so the app itself was never started. Vie
 
 - The pictures in the README show the island as it is now: the month, the stopwatch, the timer ruler, the battery, the slim volume. They are photographs of the running app with sample data, as before.
 - The table of permissions names the three new ones.
+
+## Experiment: a drop that lets go
+
+- Pulled down with the mouse, the closed island gives way like a drop of ink. Let go early, it swings back. After 74 points it tears off, and the open island swallows it.
+- Not with Reduce Motion, and not while something is dragged to the shelf.
+- `-drop YES` pulls it with made-up events, with and without a camera housing. Not tried with a real mouse or trackpad.
