@@ -107,6 +107,7 @@ enum SnapshotRenderer {
                 try await photographSettings(model, folder)
             }
             if UserDefaults.standard.bool(forKey: "saved") { try await trySavedShelf(folder) }
+            if UserDefaults.standard.string(forKey: "speech") != nil { try await trySpeech(model, camera, folder) }
             if UserDefaults.standard.bool(forKey: "bell") { try await tryBell(model, camera, folder) }
             if UserDefaults.standard.bool(forKey: "power") { try await tryPower(model, camera, folder) }
             if UserDefaults.standard.bool(forKey: "month") { try await tryMonth(model, controller, camera, folder) }

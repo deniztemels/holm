@@ -560,3 +560,10 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - A green symbol while any camera is on, with its name, and a short green light around the island when it begins. `CameraStore` asks CoreMediaIO, which needs no permission and never opens the camera.
 - Camera and microphone at the same time are one thing with the name of the app and the button to mute. macOS does not tell which app uses the camera, so without a microphone only the camera is named.
 - Not tried: a camera that really goes on. The state of all three cameras of this Mac was read and is right (all off).
+
+## Say it instead of typing it
+
+- A button beside the line for new reminders and timers, and "Speak a Reminder or Timer" in the menu. It ends by itself after a pause, a second click ends it at once, and any key or Escape gives it up.
+- Everything is recognized on the Mac with `SpeechAnalyzer`. The first two languages of the Mac listen at the same time and the one that is surer of itself wins, so nobody has to choose one. Measured with twelve made-up sentences in Turkish and English: eleven were right, one was not understood and says so.
+- Nothing is saved by itself. Return or the new button beside it adds what is written there.
+- `-speech <folder>` lets it hear files instead of the microphone. Not tried: the real microphone and a real voice, because macOS asks the user first.

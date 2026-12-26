@@ -36,6 +36,10 @@ struct QuickEntryTests {
 
     @Test(arguments: [
         ("yarın 14:00 dişçi", "dişçi | 2026-12-26 14:00"), ("dişçi yarın 14.00", "dişçi | 2026-12-26 14:00"), ("tomorrow 2pm dentist", "dentist | 2026-12-26 14:00"),
+        // As it comes from the microphone.
+        ("Yarın saat 14:00'te dişçi", "dişçi | 2026-12-26 14:00"), ("Tomorrow at 2 PM dentist", "dentist | 2026-12-26 14:00"),
+        ("Call mom on Sunday at 3", "Call mom | 2026-12-27 15:00"), ("Yarım saat sonra fırını kapat", "fırını kapat | 2026-12-25 14:00"),
+        ("In 20 minutes take the cake out", "take the cake out | 2026-12-25 13:50"),
         ("call mom at 5", "call mom | 2026-12-25 17:00"), ("saat 3'te toplantı", "toplantı | 2026-12-25 15:00"), ("toplantı 15:00'te", "toplantı | 2026-12-25 15:00"),
         ("yarın 10’da sunum", "sunum | 2026-12-26 10:00"), ("yarın 05:30 uçak", "uçak | 2026-12-26 05:30"), ("akşam 8'de film", "film | 2026-12-25 20:00"),
         ("yarın sabah 9'da koşu", "koşu | 2026-12-26 09:00"), ("saat 3 buçukta çay", "çay | 2026-12-25 15:30"), ("tomorrow at noon lunch", "lunch | 2026-12-26 12:00"),

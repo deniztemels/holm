@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Holm writes down a reminder or a timer that you say. The words are recognized on this Mac, and the sound is never kept.</string>
 	<key>NSAudioCaptureUsageDescription</key>
 	<string>Holm lets the waves beside a song follow what you hear. The sound becomes five numbers and is never kept.</string>
 </dict>

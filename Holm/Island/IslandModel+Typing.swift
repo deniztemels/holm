@@ -19,6 +19,7 @@ extension IslandModel {
                 open(page)
                 return true
             }
+            dictation.cancel()
             return quickEntry.type(text)
         }
         guard isOpen, screen == .clipboard else { return beginEntry(with: text) }
@@ -62,7 +63,23 @@ extension IslandModel {
         }
     }
 
-    private func addEntry() {
+    /// Listens for a reminder or a timer, or stops doing so.
+    func speakEntry() {
+        guard !dictation.isOn else { return dictation.finish() }
+        Haptics.step()
+        if !isOpen || screen != .quickEntry { open(.quickEntry) }
+        Task {
+            let isAllowed = await dictation.askAccess()
+            // The question of macOS closes the island.
+            if !isOpen || screen != .quickEntry { open(.quickEntry) }
+            guard isAllowed else { return }
+            quickEntry.clear()
+            dictation.start()
+        }
+    }
+
+    func addEntry() {
+        dictation.cancel()
         // Return tries again after a failure.
         if quickEntry.state == .failed { quickEntry.change(to: .typing) }
         guard let entry = quickEntry.entry, canAdd(entry) else { return }
