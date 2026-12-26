@@ -13,6 +13,9 @@ struct ClosedSymbol: View {
             TimerRing(start: start, deadline: deadline, color: activity.tint)
                 .frame(width: 15, height: 15)
                 .frame(width: 20, height: 20)
+        } else if activity.kind == .batteryCritical, let level = activity.progress {
+            BatteryGlyph(level: level, color: activity.tint, width: 19)
+                .frame(width: 20, height: 20)
         } else if let progress = activity.progress {
             // A paused timer is the running one standing still.
             RingArc(left: progress, color: activity.tint)

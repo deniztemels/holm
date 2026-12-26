@@ -22,6 +22,7 @@ public struct Activity: Identifiable, Equatable, Sendable {
         case awake
         // Short notices. They are shown once and never take a place among the others.
         case powerConnected
+        case batteryLow
         case outputConnected
         case screenshotTaken
         case downloadFinished
@@ -47,7 +48,7 @@ public struct Activity: Identifiable, Equatable, Sendable {
             switch self {
             case .agentWaiting, .timerFinished, .eventSoon, .reminderDue, .batteryCritical, .systemStrained, .agentFinished: true
             case .timerRunning, .breakRunning, .stopwatch, .microphone, .agentRunning, .downloading, .music, .awake: false
-            case .powerConnected, .outputConnected, .screenshotTaken, .downloadFinished, .connectionLost, .connectionBack, .diskConnected, .diskEjected: false
+            case .powerConnected, .batteryLow, .outputConnected, .screenshotTaken, .downloadFinished, .connectionLost, .connectionBack, .diskConnected, .diskEjected: false
             }
         }
 
@@ -61,7 +62,7 @@ public struct Activity: Identifiable, Equatable, Sendable {
 
         public var isNotice: Bool {
             switch self {
-            case .powerConnected, .outputConnected, .screenshotTaken, .downloadFinished, .connectionLost, .connectionBack, .diskConnected, .diskEjected: true
+            case .powerConnected, .batteryLow, .outputConnected, .screenshotTaken, .downloadFinished, .connectionLost, .connectionBack, .diskConnected, .diskEjected: true
             default: false
             }
         }

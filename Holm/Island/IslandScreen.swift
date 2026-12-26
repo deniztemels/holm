@@ -43,7 +43,7 @@ extension Activity.Kind {
         case .batteryCritical, .systemStrained: .controls
         case .music: .home
         case .eventSoon, .reminderDue: .calendar
-        case .powerConnected, .outputConnected: .controls
+        case .powerConnected, .batteryLow, .outputConnected: .controls
         case .screenshotTaken: .shelf
         case .agentWaiting, .agentRunning, .agentFinished, .microphone, .awake, .downloading, .downloadFinished, .connectionLost, .connectionBack, .diskConnected, .diskEjected: nil
         }

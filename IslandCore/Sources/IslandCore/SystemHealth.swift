@@ -2,6 +2,8 @@ import Foundation
 
 public struct BatteryState: Equatable, Sendable {
     public static let criticalLevel = 0.1
+    /// Where the first word about it comes, as on an iPhone.
+    public static let lowLevel = 0.2
 
     public var level: Double
     public var isPluggedIn: Bool
@@ -24,7 +26,7 @@ public struct BatteryState: Equatable, Sendable {
     public var activities: [Activity] {
         guard level <= Self.criticalLevel, !isPluggedIn else { return [] }
         let percent = "\(Int((level * 100).rounded()))%"
-        return [Activity(id: "battery", kind: .batteryCritical, title: "Battery is low", detail: "\(percent) left", badge: percent)]
+        return [Activity(id: "battery", kind: .batteryCritical, title: "Battery is low", detail: "\(percent) left", badge: percent, progress: level)]
     }
 }
 

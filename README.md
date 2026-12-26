@@ -29,7 +29,7 @@ Closed, it is only as wide as what it has to say. When two things happen at once
 
 ![Lyrics, calendar with reminders, shelf, clipboard, timer and controls](docs/pages.png)
 
-It greets you with a small lock that opens when you unlock the Mac. It also speaks up for a moment when the volume or the brightness changes, a screenshot is taken, or a charger, headphones or a disk connect. Headphones bring their battery, and a disk a button to eject it, which also stays in the menu of a right click. When the internet is gone, it says so, and again when it is back. Warnings appear only when there is a problem: battery at 10% or less, processor above 90% for two minutes, disk above 95%.
+It greets you with a small lock that opens when you unlock the Mac. It also speaks up for a moment when the volume or the brightness changes, a screenshot is taken, or a charger, headphones or a disk connect. Headphones bring their battery, and a disk a button to eject it, which also stays in the menu of a right click. When the internet is gone, it says so, and again when it is back. Warnings appear only when there is a problem: battery at 20% and again at 10%, processor above 90% for two minutes, disk above 95%.
 
 ![The volume and a finished download](docs/moments.png)
 
