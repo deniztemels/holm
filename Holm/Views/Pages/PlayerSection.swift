@@ -7,11 +7,17 @@ struct PlayerSection: View {
     private static let gap = 16.0
 
     var model: IslandModel
+    /// The song before this one had words.
+    @State private var hadLine = false
 
     var body: some View {
         let music = model.music
         if let state = music.state {
-            let lyrics = model.showsLyrics ? model.lyrics.lyrics(for: LyricsStore.track(of: state)) : nil
+            let track = LyricsStore.track(of: state)
+            let lyrics = model.showsLyrics ? model.lyrics.lyrics(for: track) : nil
+            // Between two songs nobody knows yet. The line keeps its place until then, or the island would jump twice.
+            let isWaiting = model.showsLyrics && track != nil && model.lyrics.answer(for: track) == nil && model.lyrics.unreachable != track
+            let showsLine = music.progress != nil && (lyrics != nil || (isWaiting && hadLine))
             VStack(spacing: 10) {
                 HStack(spacing: Self.gap) {
                     Button {
@@ -56,24 +62,16 @@ struct PlayerSection: View {
                         .frame(width: 28, height: 18)
                 }
                 .readableOnGlass()
-                if music.isBlocked, state.player != nil {
-                    Text("To control music, allow Holm in System Settings › Privacy & Security › Automation.")
-                        .font(.islandDetail)
-                        .foregroundStyle(Color.islandSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .readableOnGlass()
+                // Keeps its place for a stream without an end, so the buttons below stay where the hand expects them.
+                ZStack {
+                    if let progress = music.progress {
+                        TrackBar(progress: progress, seek: music.seek)
+                            .allowsHitTesting(state.canSeek)
+                            .readableOnGlass()
+                            .transition(.opacity)
+                    }
                 }
-                if let lyrics, let progress = music.progress {
-                    SungLine(lyrics: lyrics, progress: progress) { model.open(.lyrics) }
-                        .readableOnGlass()
-                        .transition(.blurReplace)
-                }
-                if let progress = music.progress {
-                    TrackBar(progress: progress, seek: music.seek)
-                        .allowsHitTesting(state.canSeek)
-                        .readableOnGlass()
-                }
+                .frame(height: TrackBar.height)
                 HStack(spacing: 34) {
                     GlyphButton(title: "Previous", symbol: "backward.fill", glyph: 25, size: 48) { music.send(.previous) }
                         .modifier(Unavailable(isActive: !state.canSkip))
@@ -98,7 +96,30 @@ struct PlayerSection: View {
                         .smoked(in: .circle)
                 }
                 .readableOnGlass()
+                // Whatever may be missing comes below the buttons.
+                if showsLine {
+                    ZStack {
+                        if let lyrics, let progress = music.progress {
+                            SungLine(lyrics: lyrics, progress: progress) { model.open(.lyrics) }
+                                .readableOnGlass()
+                                .transition(.blurReplace)
+                        }
+                    }
+                    .frame(height: SungLine.height)
+                    .transition(.blurReplace)
+                }
+                if music.isBlocked, state.player != nil {
+                    Text("To control music, allow Holm in System Settings › Privacy & Security › Automation.")
+                        .font(.islandDetail)
+                        .foregroundStyle(Color.islandSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .readableOnGlass()
+                }
             }
+            .onChange(of: isWaiting ? nil : lyrics != nil, initial: true) { _, hasLine in if let hasLine { hadLine = hasLine } }
+            .animation(IslandMotion.contentIn, value: showsLine)
+            .animation(IslandMotion.contentIn, value: music.progress == nil)
             .animation(IslandMotion.contentIn, value: state.title + state.artist)
             .animation(IslandMotion.contentIn, value: lyrics == nil)
             .animation(IslandMotion.contentIn, value: music.modes.isFavorite)
@@ -139,6 +160,8 @@ private struct NextSongLine<Content: View>: View {
 
 /// The words that are sung right now, in a line of their own. It keeps its height, so nothing moves when the singer rests.
 private struct SungLine: View {
+    static let height = 42.0
+
     var lyrics: Lyrics
     var progress: TrackProgress
     var open: () -> Void
@@ -168,7 +191,7 @@ private struct SungLine: View {
                     }
                 }
                 .font(.system(size: 22, weight: .bold))
-                .frame(maxWidth: .infinity, minHeight: 42, maxHeight: 42, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: Self.height, maxHeight: Self.height, alignment: .leading)
                 .contentShape(.rect)
             }
             .buttonStyle(PressableButtonStyle())

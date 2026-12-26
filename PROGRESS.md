@@ -473,3 +473,9 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - The button for the settings stands to the right of the tabs on every page. The one that edits the Now page moved to their left.
 - Left and right turn the pages. A slider that has the focus still takes them first, and below the pages, such as in the lyrics, they walk through the controls as before. Behind the last page the page gives way a little and comes back.
 - An island that only opened because the pointer rests on it still leaves the keyboard with the other app, so there the arrows work after a click. Taking them would move the cursor of whoever is writing.
+
+## Buttons that stay where they are
+
+- The line that is sung stands below the buttons of the player and no longer above them. A song without words, a stream without an end and a missing permission leave the buttons in the same place.
+- Between two songs nobody knows yet whether the next one has words. The line keeps its place until that is known, or the island would shrink and grow again with every song.
+- Words on the glass get the darker glass of the lyrics page.
