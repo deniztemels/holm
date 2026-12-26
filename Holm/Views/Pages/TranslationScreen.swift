@@ -51,7 +51,7 @@ struct TranslationScreen: View {
             // A long one scrolls instead of filling the screen.
             ViewThatFits(in: .vertical) {
                 words(text)
-                ScrollView { words(text) }
+                ScrollView { words(text).padding(.bottom, 18) }.modifier(FadesAtEnd(isLong: true))
             }
             .frame(maxHeight: 220)
             .fixedSize(horizontal: false, vertical: true)

@@ -411,6 +411,8 @@ struct SnapshotScene {
         }, state: .open(.timer), keys: [.tab, .tab, .tab, .tab, .tab, .tab, .space]),
         SnapshotScene(name: "stopwatch-new", setUp: { $0.timer.stop(); $0.timer.mode = .stopwatch }, state: .open(.timer)),
         SnapshotScene(name: "stopwatch-laps", setUp: { $0.timer.stop(); $0.timer.mode = .stopwatch; $0.stopwatch.show(MockData.watch(laps: 6)) }, state: .open(.timer)),
+        // Ten minutes need one more digit while nobody touches anything.
+        SnapshotScene(name: "stopwatch-grows", setUp: { $0.timer.stop(); $0.timer.mode = .stopwatch; $0.stopwatch.show(Stopwatch(startingAt: .now - 598)) }, state: .open(.timer), rest: 3.4),
         SnapshotScene(name: "stopwatch-paused", setUp: { $0.timer.stop(); $0.timer.mode = .stopwatch; $0.stopwatch.show(MockData.watch(laps: 2, isPaused: true)) }, state: .open(.timer)),
         SnapshotScene(name: "stopwatch-closed", setUp: { $0.timer.stop(); $0.stopwatch.show(MockData.watch()) }),
         SnapshotScene(name: "stopwatch-closed-paused", setUp: { $0.timer.stop(); $0.stopwatch.show(MockData.watch(isPaused: true)) }),
