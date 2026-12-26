@@ -43,6 +43,7 @@ struct ShelfScreen: View {
                 HStack(spacing: 8) {
                     TextButton(title: "Remove All", action: store.removeAll)
                     Spacer(minLength: 0)
+                    if store.present.count > 1 { ShelfStack(items: store.present, previews: store.previews) }
                     TextButton(title: store.hasCopied ? "Copied" : "Copy All") {
                         Haptics.step()
                         store.copyAll()
@@ -62,6 +63,49 @@ struct ShelfScreen: View {
                     try? await Task.sleep(for: .seconds(2))
                 }
             }
+        }
+    }
+}
+
+/// Everything on the shelf in one hand. The newest lies on top.
+private struct ShelfStack: View {
+    var items: [ShelfItem]
+    var previews: [URL: NSImage]
+    @State private var isHovered = false
+
+    var body: some View {
+        let top = Array(items.suffix(3))
+        ZStack {
+            ForEach(Array(top.enumerated()), id: \.element) { index, item in
+                let place = Double(index) - Double(top.count - 1) / 2
+                card(item)
+                    // The stack opens a little like a hand of cards.
+                    .rotationEffect(.degrees(place * (isHovered ? 13 : 7)))
+                    .offset(x: place * (isHovered ? 14 : 9), y: abs(place) * 1.5)
+            }
+        }
+        .frame(width: 58, height: 34)
+        .contentShape(.rect)
+        .animation(IslandMotion.reduceMotion ? nil : IslandMotion.control, value: isHovered)
+        .overlay { ShelfDragSource(items: items, previews: previews) }
+        .onHover { isHovered = $0 }
+        .help("Drag everything out at once")
+        .accessibilityElement()
+        .accessibilityLabel("Drag \(ShelfItem.count(items)) out at once")
+    }
+
+    /// Nothing shines through, so that three of them stay three.
+    @ViewBuilder private func card(_ item: ShelfItem) -> some View {
+        if let url = item.file {
+            FilePicture(url: url, preview: previews[url], size: 26)
+        } else {
+            Image(systemName: item.isLink ? "link" : "text.alignleft")
+                .symbolRenderingMode(.monochrome)
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(.black)
+                .frame(width: 23, height: 23)
+                .background(Color.islandShelf, in: .rect(cornerRadius: 6, style: .continuous))
+                .overlay { RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(.black.opacity(0.55), lineWidth: 1) }
         }
     }
 }
@@ -109,7 +153,7 @@ private struct ShelfRow: View {
             }
             .opacity(isMissing ? 0.45 : 1)
             .contentShape(.rect)
-            .overlay { if !isMissing { ShelfDragSource(item: item, preview: preview, onClick: look) } }
+            .overlay { if !isMissing { ShelfDragSource(items: [item], previews: store.previews, onClick: look) } }
             .modifier(Previewable(isOn: look != nil) { look?() })
             .onHover { isHovered in
                 guard let url = item.file, !isMissing else { return }

@@ -1,26 +1,26 @@
 import IslandCore
 import SwiftUI
 
-/// Lets something on the shelf be dragged to other apps. AppKit is used because SwiftUI cannot rule out a move.
+/// Lets one or all things on the shelf be dragged to other apps. AppKit is used because SwiftUI cannot rule out a move.
 struct ShelfDragSource: NSViewRepresentable {
-    var item: ShelfItem
-    /// The picture that follows the pointer. Without one it is the icon of the file.
-    var preview: NSImage?
+    var items: [ShelfItem]
+    /// The pictures that follow the pointer. Without one it is the icon of the file.
+    var previews: [URL: NSImage] = [:]
     var onClick: (() -> Void)?
 
     func makeNSView(context: Context) -> ShelfDragView { ShelfDragView() }
 
     func updateNSView(_ view: ShelfDragView, context: Context) {
-        view.item = item
-        if let url = item.file { ShelfPreview.shared.note(view, for: url) }
-        view.preview = preview
+        view.items = items
+        if items.count == 1, let url = items[0].file { ShelfPreview.shared.note(view, for: url) }
+        view.previews = previews
         view.onClick = onClick
     }
 }
 
 final class ShelfDragView: NSView, NSDraggingSource {
-    var item: ShelfItem?
-    var preview: NSImage?
+    var items: [ShelfItem] = []
+    var previews: [URL: NSImage] = [:]
     var onClick: (() -> Void)?
 
     override func mouseDown(with event: NSEvent) {}
@@ -29,18 +29,29 @@ final class ShelfDragView: NSView, NSDraggingSource {
     override func mouseUp(with event: NSEvent) { onClick?() }
 
     override func mouseDragged(with event: NSEvent) {
-        guard let item, let picture = picture(of: item) else { return }
-        let dragged = NSDraggingItem(pasteboardWriter: item.pasteboardWriter)
         let point = convert(event.locationInWindow, from: nil)
-        let size = preview.map { image in
-            let scale = 72 / max(image.size.width, image.size.height, 1)
-            return CGSize(width: image.size.width * scale, height: image.size.height * scale)
-        } ?? (item.file == nil ? picture.size : CGSize(width: 32, height: 32))
-        dragged.setDraggingFrame(CGRect(x: point.x - size.width / 2, y: point.y - size.height / 2, width: size.width, height: size.height), contents: picture)
-        beginDraggingSession(with: [dragged], event: event, source: self)
+        let dragged = draggedItems(at: point)
+        guard !dragged.isEmpty else { return }
+        let session = beginDraggingSession(with: dragged, event: event, source: self)
+        // macOS adds their number.
+        if dragged.count > 1 { session.draggingFormation = .pile }
     }
 
-    private func picture(of item: ShelfItem) -> NSImage? {
+    func draggedItems(at point: CGPoint) -> [NSDraggingItem] {
+        items.compactMap { item in
+            let preview = item.file.flatMap { previews[$0] }
+            guard let picture = picture(of: item, preview: preview) else { return nil }
+            let dragged = NSDraggingItem(pasteboardWriter: item.pasteboardWriter)
+            let size = preview.map { image in
+                let scale = 72 / max(image.size.width, image.size.height, 1)
+                return CGSize(width: image.size.width * scale, height: image.size.height * scale)
+            } ?? (item.file == nil ? picture.size : CGSize(width: 32, height: 32))
+            dragged.setDraggingFrame(CGRect(x: point.x - size.width / 2, y: point.y - size.height / 2, width: size.width, height: size.height), contents: picture)
+            return dragged
+        }
+    }
+
+    private func picture(of item: ShelfItem, preview: NSImage?) -> NSImage? {
         if let url = item.file { return preview ?? FileIcon.image(for: url) }
         let renderer = ImageRenderer(content: DragLabel(title: item.title))
         renderer.scale = window?.backingScaleFactor ?? 2

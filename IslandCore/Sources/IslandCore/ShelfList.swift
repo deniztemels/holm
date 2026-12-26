@@ -1,7 +1,7 @@
 import Foundation
 
 /// What the user parked for later. Of files it only knows where they are and never touches them.
-public struct ShelfList: Equatable, Sendable {
+public struct ShelfList: Equatable, Codable, Sendable {
     public static let limit = 20
 
     /// Screenshots come by themselves, so only this many of them stay.
@@ -41,6 +41,25 @@ public struct ShelfList: Equatable, Sendable {
     public mutating func remove(_ item: ShelfItem) {
         items.removeAll { $0 == item }
         screenshots.removeAll { .file($0) == item }
+    }
+
+    /// The same shelf after some files got another name or place. Two that turned out to be one stay one.
+    public func moved(_ places: [URL: URL]) -> ShelfList {
+        var new = ShelfList()
+        for item in items {
+            let item = item.file.flatMap { places[$0] }.map(ShelfItem.file) ?? item
+            if !new.items.contains(item) { new.items.append(item) }
+        }
+        new.screenshots = screenshots.map { places[$0] ?? $0 }.filter { new.items.contains(.file($0)) }
+        return new
+    }
+
+    /// What was there before comes first, and what came in the meantime follows.
+    public mutating func restore(_ old: ShelfList) {
+        let new = self
+        self = old
+        add(new.items.filter { $0.file.map { !new.screenshots.contains($0) } ?? true })
+        new.screenshots.forEach { _ = addScreenshot($0) }
     }
 
     public mutating func removeAll() { self = ShelfList() }

@@ -188,6 +188,7 @@ final class IslandModel {
         brightness.start()
         music.start()
         connection.start()
+        Task { await shelf.restore(readsScreenshots: preferences.collectsScreenshots) }
         keySounds.start()
         disks.start()
         locks.start()

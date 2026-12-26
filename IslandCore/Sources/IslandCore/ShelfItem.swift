@@ -1,7 +1,7 @@
 import Foundation
 
 /// Something the user parked for later: a reference to a file, or a link or a text that lives on the shelf itself.
-public enum ShelfItem: Hashable, Sendable {
+public enum ShelfItem: Hashable, Codable, Sendable {
     case file(URL)
     case link(URL, title: String?)
     case text(String)
@@ -27,6 +27,8 @@ public enum ShelfItem: Hashable, Sendable {
     private static func isWeb(_ url: URL) -> Bool { ["http", "https"].contains(url.scheme?.lowercased()) && url.host() != nil }
 
     public var file: URL? { if case .file(let url) = self { url } else { nil } }
+
+    public var isLink: Bool { if case .link = self { true } else { false } }
 
     public var title: String {
         switch self {

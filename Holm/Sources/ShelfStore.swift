@@ -3,7 +3,9 @@ import IslandCore
 
 @Observable
 final class ShelfStore {
-    private(set) var list = ShelfList()
+    private(set) var list = ShelfList() {
+        didSet { if list != oldValue, isRestored { saving.once(after: 1) { [weak self] in self?.save() } } }
+    }
     /// Files that were moved or deleted since they were put here.
     private(set) var missing: Set<URL> = []
     /// What a screenshot shows. A generic icon would make them all look the same.
@@ -28,11 +30,42 @@ final class ShelfStore {
     private(set) var hasCopied = false
     private let endOfCopy = Schedule()
 
-    init(board: NSPasteboard = .general) { self.board = board }
+    /// Nothing is written before the old content was read.
+    @ObservationIgnored private var isRestored = false
+    @ObservationIgnored private let file: ShelfFile?
+    private let saving = Schedule()
+
+    /// Without a file it forgets everything at the end.
+    init(board: NSPasteboard = .general, file: ShelfFile? = .standard) {
+        self.board = board
+        self.file = file
+    }
+
+    /// Brings back what was here when Holm was closed. The pictures of screenshots only if their folder may be read.
+    func restore(readsScreenshots: Bool) async {
+        guard let file, !isRestored else { return }
+        let old = await file.read()
+        list.restore(old)
+        isRestored = true
+        if list != old { save() }
+        NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { if let self { file.writeNow(self.list) } }
+        }
+        await FileIcon.prepare(files)
+        guard readsScreenshots else { return }
+        for url in list.screenshots where previews[url] == nil {
+            let preview = await Task.detached { Thumbnail.image(at: url).map(SendableImage.init) }.value
+            if list.files.contains(url) { previews[url] = preview?.image }
+        }
+    }
+
+    private func save() { file?.write(list) }
 
     var files: [URL] { list.files }
     var items: [ShelfItem] { list.items }
-    var canCopy: Bool { items.contains { $0.file.map { !missing.contains($0) } ?? true } }
+    /// Without the files that are gone.
+    var present: [ShelfItem] { items.filter { $0.file.map { !missing.contains($0) } ?? true } }
+    var canCopy: Bool { !present.isEmpty }
 
     /// What can be sent to another device.
     var available: [URL] {
