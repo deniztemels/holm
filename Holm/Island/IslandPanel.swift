@@ -7,6 +7,7 @@ final class IslandPanel: NSPanel {
     var onCancel: (() -> Void)?
     /// Text that no view wanted. Returns whether it was used.
     var onType: ((String) -> Bool)?
+    var onCopy: (() -> Bool)?
     var onSwipe: ((SwipeTracker.Turn) -> Void)?
     /// An arrow to the side that nothing on the page wanted. Returns whether it was used.
     var onArrow: ((SwipeTracker.Turn, _ isRepeat: Bool) -> Bool)?
@@ -141,6 +142,12 @@ final class IslandPanel: NSPanel {
         case nil: break
         }
         onClosedPull?(event.phase == .ended || event.phase == .cancelled ? 0 : closedGesture.pull)
+    }
+
+    /// Command-C, for a page that has something to copy.
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        let isCopy = event.modifierFlags.intersection([.command, .shift, .option, .control]) == .command && event.charactersIgnoringModifiers == "c"
+        return isCopy && onCopy?() == true || super.performKeyEquivalent(with: event)
     }
 
     /// Command-W closes the island like any window.

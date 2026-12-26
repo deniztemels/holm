@@ -479,3 +479,9 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - The line that is sung stands below the buttons of the player and no longer above them. A song without words, a stream without an end and a missing permission leave the buttons in the same place.
 - Between two songs nobody knows yet whether the next one has words. The line keeps its place until that is known, or the island would shrink and grow again with every song.
 - Words on the glass get the darker glass of the lyrics page.
+
+## Copy the whole shelf
+
+- "Copy All" and Command-C put the files on the clipboard for the Finder or a message, and the links and texts below each other as one text. Files that are gone are left out.
+- The button took the place of the hint about the space bar, which is now a help tag on every file.
+- Tried with a real key event and a pasteboard of its own, never with the real clipboard.

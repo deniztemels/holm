@@ -29,6 +29,14 @@ extension IslandModel {
         return clipboard.type(text)
     }
 
+    /// Command-C copies what lies on the shelf.
+    func copyPage() -> Bool {
+        guard isOpen, screen == .shelf, shelf.canCopy else { return false }
+        Haptics.step()
+        shelf.copyAll()
+        return true
+    }
+
     /// Escape first closes a preview or ends a search, and only then closes the island.
     func cancel() {
         if ShelfPreview.shared.close() { return }

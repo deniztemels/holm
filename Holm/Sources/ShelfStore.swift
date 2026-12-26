@@ -24,11 +24,16 @@ final class ShelfStore {
     @ObservationIgnored var hovered: URL?
     @ObservationIgnored private let board: NSPasteboard
     private let endOfNote = Schedule()
+    /// Everything was just copied.
+    private(set) var hasCopied = false
+    private let endOfCopy = Schedule()
 
     init(board: NSPasteboard = .general) { self.board = board }
 
     var files: [URL] { list.files }
     var items: [ShelfItem] { list.items }
+    var canCopy: Bool { items.contains { $0.file.map { !missing.contains($0) } ?? true } }
+
     /// What can be sent to another device.
     var available: [URL] {
         items.compactMap { item in
@@ -98,6 +103,17 @@ final class ShelfStore {
     func copy(_ text: String) {
         board.clearContents()
         board.setString(text, forType: .string)
+    }
+
+    /// Everything at once: the files for the Finder or a message, and the links and texts as one text.
+    func copyAll() {
+        let files = files.filter { !missing.contains($0) }
+        let text = ShelfItem.text(of: items)
+        guard !files.isEmpty || text != nil else { return }
+        board.clearContents()
+        board.writeObjects(files.map { $0 as NSURL } + (text.map { [$0 as NSString] } ?? []))
+        hasCopied = true
+        endOfCopy.once(after: 1.4) { [weak self] in self?.hasCopied = false }
     }
 
     /// The words in a picture.
