@@ -31,14 +31,28 @@ nonisolated struct IslandLayout: Equatable {
 
     /// One while a second activity has split off into a bubble of its own, zero while there is none.
     var split = 0.0
+    var bubble = Bubble.small
 
-    static let bubbleWidth = 36.0
-    /// The flares of both shapes nearly meet in it, which looks like a drop that just let go.
-    static let bubbleGap = 16.0
+    /// The second activity beside the closed island.
+    enum Bubble {
+        static let small = 36.0
+        /// A cover with its waves.
+        static let music = 62.0
+        /// From the center of the bubble to that of the cover.
+        static let coverOffset = 18 - music / 2
+        /// The flares of both shapes nearly meet in it, which looks like a drop that just let go.
+        static let gap = 16.0
 
-    /// Center of the bubble, measured from the center of the island. It slides out from behind the right end.
-    static func bubbleCenter(width: Double, split: Double) -> Double {
-        width / 2 - bubbleWidth / 2 + (bubbleGap + bubbleWidth) * split
+        /// Behind an island that is narrower than itself it would show on both sides, so it only grows on its way out.
+        static func width(_ bubble: Double, beside island: Double, split: Double) -> Double {
+            min(bubble, island) + max(bubble - island, 0) * split.clamped(to: 0...1)
+        }
+
+        /// Measured from the center of the island. It slides out from behind the right end.
+        static func center(_ bubble: Double, beside island: Double, split: Double) -> Double {
+            let width = width(bubble, beside: island, split: split)
+            return island / 2 - width / 2 + (gap + width) * split
+        }
     }
 
     static let panelSize = CGSize(width: 640, height: 900)
@@ -68,24 +82,22 @@ nonisolated struct IslandLayout: Equatable {
     }
 
     /// Without a side there is nothing to say, and the island hides behind the camera housing.
-    static func closed(around notch: NotchGeometry, side: Double?, hasCoverOnRight: Bool) -> IslandLayout {
+    static func closed(around notch: NotchGeometry, side: Double?) -> IslandLayout {
         let width = notch.width + (side ?? 0) * 2
-        var cover = CoverPlace(size: 20, inset: ((side ?? NotchGeometry.sideWidth) - 20) / 2, top: (notch.height - 20) / 2, in: width)
-        if hasCoverOnRight { cover.center = -cover.center }
+        let cover = CoverPlace(size: 20, inset: ((side ?? NotchGeometry.sideWidth) - 20) / 2, top: (notch.height - 20) / 2, in: width)
         return IslandLayout(width: width, height: notch.height, cornerRadius: 14, flare: side == nil ? 0 : 6, cover: cover)
     }
 
-    static func closed(isQuiet: Bool, width: Double = minimumTarget.width, hasSecond: Bool = false) -> IslandLayout {
-        let small = CoverPlace(size: 20, inset: ClosedMetrics.leading, top: 5, in: isQuiet ? 96 : width)
-        if isQuiet { return IslandLayout(width: 96, height: 18, cornerRadius: 9, flare: 6, cover: small) }
-        return IslandLayout(width: width, height: minimumTarget.height, cornerRadius: 15, flare: 7, cover: small, split: hasSecond ? 1 : 0)
-    }
-
-    /// The cover rests in the bubble while something more important has the island.
-    var withCoverInBubble: IslandLayout {
-        var layout = self
-        layout.cover.center = Self.bubbleCenter(width: width, split: split)
-        return layout
+    /// Without a width there is nothing to say.
+    static func closed(width: Double?, second: Activity.Kind?) -> IslandLayout {
+        var cover = CoverPlace(size: 20, inset: ClosedMetrics.leading, top: 5, in: width ?? 96)
+        guard let width else { return IslandLayout(width: 96, height: 18, cornerRadius: 9, flare: 6, cover: cover) }
+        let bubble = second == .music ? Bubble.music : Bubble.small
+        // The cover rests in the bubble while something more important has the island.
+        if second == .music { cover.center = Bubble.center(bubble, beside: width, split: 1) + Bubble.coverOffset }
+        return IslandLayout(
+            width: width, height: minimumTarget.height, cornerRadius: 15, flare: 7, cover: cover, split: second == nil ? 0 : 1, bubble: bubble
+        )
     }
 
     /// Where the cover lies while the island is only this wide. The content scales with the width, and the cover goes along.

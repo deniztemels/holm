@@ -11,6 +11,7 @@ final class FluidMotion: NSObject {
     private(set) var cornerRadius: SpringChannel
     /// In hundredths, because a channel settles at a twentieth of a point.
     private(set) var split: SpringChannel
+    private var bubble: SpringChannel
     private(set) var cover: CoverMotion
     /// How far a finger pushes the closed island in. In hundredths like the split, and never part of the layout, which decides about clicks.
     private(set) var press = SpringChannel(0)
@@ -47,7 +48,7 @@ final class FluidMotion: NSObject {
     @ObservationIgnored private var lastStep = 0.0
 
     private static let channels: [ReferenceWritableKeyPath<FluidMotion, SpringChannel>] = [
-        \.width, \.closedWidth, \.height, \.gap, \.topRadius, \.cornerRadius, \.split, \.press, \.page, \.pull
+        \.width, \.closedWidth, \.height, \.gap, \.topRadius, \.cornerRadius, \.split, \.bubble, \.press, \.page, \.pull
     ]
 
     init(layout: IslandLayout) {
@@ -60,18 +61,20 @@ final class FluidMotion: NSObject {
         cornerRadius = SpringChannel(layout.cornerRadius)
         cover = CoverMotion(layout.cover)
         split = SpringChannel(layout.split * 100)
+        bubble = SpringChannel(layout.bubble)
         super.init()
     }
 
     var shape: FluidIslandShape {
         FluidIslandShape(
             width: width.value * pressScale + abs(pull.value), height: height.value * (1 - 0.1 * press.value / 100), gap: max(gap.value, 0),
-            topRadius: topRadius.value, cornerRadius: cornerRadius.value, split: split.value / 100, bubbleCenter: bubbleCenter
+            topRadius: topRadius.value, cornerRadius: cornerRadius.value, split: split.value / 100, bubbleCenter: bubbleCenter,
+            bubbleWidth: IslandLayout.Bubble.width(bubble.value, beside: closedWidth.value, split: split.value / 100)
         )
     }
 
     /// Measured from the closed island. Tied to the moving edge, the bubble would stick out of a growing island like an ear.
-    var bubbleCenter: Double { IslandLayout.bubbleCenter(width: closedWidth.value, split: split.value / 100) }
+    var bubbleCenter: Double { IslandLayout.Bubble.center(bubble.value, beside: closedWidth.value, split: split.value / 100) }
 
     /// Lower edge of the island, measured from the top of the screen.
     var bottom: Double { max(gap.value, 0) + height.value }
@@ -157,7 +160,7 @@ final class FluidMotion: NSObject {
         case .travels:
             var place = layout.cover
             // Waits where the bubble will come out, and then leaves with it.
-            if waits, isInBubble { place.center = IslandLayout.bubbleCenter(width: layout.width, split: 0) }
+            if waits, isInBubble { place.center = IslandLayout.Bubble.center(layout.bubble, beside: layout.width, split: 0) }
             cover.move(to: place, spring: spring)
         case .appears where isInBubble: cover = CoverMotion(layout.cover, waitsForBubble: true)
         case .appears:
@@ -168,7 +171,13 @@ final class FluidMotion: NSObject {
         }
         if layout.split > 0 {
             // Without a bubble there is nothing to move, only a place to start from.
-            if split.value == 0 { closedWidth = SpringChannel(layout.width) } else { closedWidth.move(to: layout.width, spring: spring) }
+            if split.value == 0 {
+                closedWidth = SpringChannel(layout.width)
+                bubble = SpringChannel(layout.bubble)
+            } else {
+                closedWidth.move(to: layout.width, spring: spring)
+                bubble.move(to: layout.bubble, spring: spring)
+            }
         }
         destination = layout
         // The view that was pressed may be gone before it can let go.

@@ -19,6 +19,15 @@ public struct HomeList: Equatable, Sendable {
 
     public var names: [String] { shown.map(\.rawValue) }
 
+    /// What the page shows right now. A player that was called and a clock that runs are there even if nobody chose them,
+    /// the clock below the player, so the buttons of the player stay where they are.
+    public func modules(hasPlayer: Bool, hasClock: Bool) -> [Module] {
+        var modules = shown.filter { $0 != .music || hasPlayer }
+        if hasPlayer, !modules.contains(.music) { modules.insert(.music, at: 0) }
+        if hasClock, !modules.contains(.timer) { modules.insert(.timer, at: (modules.firstIndex(of: .music) ?? -1) + 1) }
+        return modules
+    }
+
     public var hidden: [Module] { Module.allCases.filter { !shown.contains($0) } }
 
     public mutating func toggle(_ module: Module) {

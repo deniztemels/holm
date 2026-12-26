@@ -9,7 +9,7 @@ struct IslandView: View {
             IslandGlass(
                 motion: model.motion, isSolid: model.notch != nil && (model.phase == .closed || model.shownLevel != nil),
                 topInset: model.layout.topInset,
-                isForReading: model.isOpen && [.lyrics, .calendar, .quickEntry].contains(model.screen)
+                isForReading: model.isOpen && ([.lyrics, .calendar, .quickEntry].contains(model.screen) || (model.screen == .home && (model.homeless != nil || model.timer.timer != nil)))
             )
             ZStack(alignment: .top) {
                 IslandContent(model: model)

@@ -32,4 +32,15 @@ struct HomeListTests {
     @Test func everythingCanBeRemoved() {
         #expect(HomeList(names: []).shown.isEmpty)
     }
+
+    @Test func aRunningClockIsThereWithoutBeingChosen() {
+        let list = HomeList([.event, .music, .system])
+        #expect(list.modules(hasPlayer: true, hasClock: true) == [.event, .music, .timer, .system])
+        #expect(list.modules(hasPlayer: false, hasClock: true) == [.timer, .event, .system])
+        #expect(list.modules(hasPlayer: true, hasClock: false) == list.shown)
+        // Somebody chose a place for it.
+        #expect(HomeList([.timer, .music]).modules(hasPlayer: true, hasClock: true) == [.timer, .music])
+        // The player was called although it is not on the page.
+        #expect(HomeList([.system]).modules(hasPlayer: true, hasClock: true) == [.music, .timer, .system])
+    }
 }

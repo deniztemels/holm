@@ -34,6 +34,13 @@ public struct Activity: Identifiable, Equatable, Sendable {
         /// A countdown that is not over yet.
         public var isCountdown: Bool { self == .timerRunning || self == .breakRunning }
 
+        /// A clock the user started, whether it still runs or calls.
+        public var isClock: Bool { isCountdown || self == .timerFinished }
+
+        /// Has its moment when it is announced and does not stay in the closed island after that.
+        /// The words of a calendar would take the place of a timer or a song for a quarter of an hour.
+        public var isOnlyAnnounced: Bool { self == .eventSoon || self == .reminderDue }
+
         /// Whether the island may open by itself when this appears.
         public var isAnnounced: Bool {
             switch self {

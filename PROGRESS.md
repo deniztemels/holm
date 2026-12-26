@@ -459,3 +459,11 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - The volume and the brightness no longer open the quick look. They stay as low as the closed island: a symbol on the left, a short white bar on the right, no number. Beside a camera housing the symbol and the bar stand on its two sides, and nothing grows downward.
 - It is smaller than the quick look it may replace, so a pointer that rests where the quick look was still counts as being there. Otherwise the island would close under two fingers. `-touch YES` tries that.
 - VoiceOver still reads the percentage.
+
+## The closed island makes room
+
+- An event or a reminder is announced as before, but does not stay in the closed island for the quarter of an hour around it. On the Now page it has a line with its button, and its tab keeps the dot. If nothing else goes on, the pointer still finds it in the quick look.
+- A timer that runs is on the Now page even if nobody chose it, below the player, so the buttons of the player stay where they are. Whoever hides timers in the settings does not get it there either.
+- The pointer on a timer opens the Now page and not the quick look. "Nothing" in the settings stays nothing.
+- The waves of a song stay beside a timer: in the bubble next to the cover, and beside a camera housing on the right side in place of the cover, where they always are. The bubble is as wide as what lies in it.
+- With a timer or an event on it the Now page has the darker glass of the calendar, because orange on a light window was hard to read.

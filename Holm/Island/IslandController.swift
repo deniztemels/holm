@@ -252,8 +252,8 @@ final class IslandController {
         let isClosed = model.phase == .closed
         if isClosed || !model.pointsAtSecond { bubble = .null }
         if layout.split > 0 {
-            let center = panel.frame.midX + IslandLayout.bubbleCenter(width: layout.width, split: layout.split)
-            let reach = IslandLayout.bubbleWidth / 2 + 4
+            let center = panel.frame.midX + IslandLayout.Bubble.center(layout.bubble, beside: layout.width, split: layout.split)
+            let reach = layout.bubble / 2 + 4
             bubble = CGRect(x: center - reach, y: shape.minY, width: reach * 2, height: shape.height)
         } else if isClosed, let notch = model.notch, model.second != nil {
             // The second activity has the side to the right of the camera.

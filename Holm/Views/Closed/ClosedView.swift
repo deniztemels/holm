@@ -8,8 +8,8 @@ struct ClosedView: View {
 
     var body: some View {
         // Not the width of the layout, which is already that of the open island while this one leaves.
-        let width = model.activities.first.map(ClosedMetrics.width) ?? 0
-        let isAlone = model.activities.first.map(ClosedMetrics.isAlone) ?? false
+        let width = model.resting.first.map(ClosedMetrics.width) ?? 0
+        let isAlone = model.resting.first.map(ClosedMetrics.isAlone) ?? false
         Button { model.open() } label: {
             ZStack {
                 if let lock = model.lock {
@@ -19,7 +19,7 @@ struct ClosedView: View {
                         .transition(.blurReplace)
                 } else {
                     HStack(spacing: 0) {
-                        if let activity = model.activities.first {
+                        if let activity = model.resting.first {
                             if let notch = model.notch {
                                 let side = ClosedMetrics.side(for: activity, hasSecond: model.second != nil)
                                 // The camera covers the middle.
@@ -28,7 +28,8 @@ struct ClosedView: View {
                                 Spacer(minLength: notch.width)
                                 Group {
                                     if let second = model.second {
-                                        ClosedSymbol(activity: second)
+                                        // A song has its waves on this side, whether it is the first or the second.
+                                        if second.kind == .music { waves } else { ClosedSymbol(activity: second) }
                                     } else {
                                         trailing(activity)
                                             .minimumScaleFactor(0.8)
@@ -55,7 +56,7 @@ struct ClosedView: View {
         }
         .buttonStyle(SquishyButtonStyle(motion: model.motion))
         .accessibilityLabel("Holm")
-        .accessibilityValue(model.activities.first.map { "\($0.title), \($0.detail)" } ?? "All clear")
+        .accessibilityValue(model.resting.first.map { "\($0.title), \($0.detail)" } ?? "All clear")
         .accessibilityHint("Opens the island")
         .accessibilityActions {
             if model.notch != nil, let second = model.second { Button(second.title, action: model.openSecond) }
@@ -68,11 +69,21 @@ struct ClosedView: View {
 
     @ViewBuilder private func trailing(_ activity: Activity) -> some View {
         if activity.kind == .music {
-            WaveformView(isPlaying: true, color: model.music.tint)
-                .frame(width: ClosedMetrics.waveform.width, height: ClosedMetrics.waveform.height)
+            waves
         } else {
             ClosedText(activity: activity, isNarrow: model.notch != nil)
         }
+    }
+
+    private var waves: some View { ClosedWaves(color: model.music.tint) }
+}
+
+private struct ClosedWaves: View {
+    var color: NSColor?
+
+    var body: some View {
+        WaveformView(isPlaying: true, color: color)
+            .frame(width: ClosedMetrics.waveform.width, height: ClosedMetrics.waveform.height)
     }
 }
 
@@ -93,12 +104,27 @@ struct ClosedBubble: View {
 
     var body: some View {
         Button(action: model.openSecond) {
-            ClosedSymbol(activity: activity)
-                .frame(width: IslandLayout.bubbleWidth, height: model.layout.height)
-                .contentShape(.rect)
+            HStack(spacing: ClosedMetrics.spacing) {
+                ClosedSymbol(activity: activity)
+                if activity.kind == .music {
+                    ClosedWaves(color: model.music.tint)
+                        .modifier(OnceSplit(motion: model.motion))
+                }
+            }
+            .frame(width: activity.kind == .music ? IslandLayout.Bubble.music : IslandLayout.Bubble.small, height: IslandLayout.minimumTarget.height)
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(activity.title)
         .accessibilityHint("Opens the island")
+    }
+}
+
+/// Comes when the bubble has nearly let go. Before that the cover is still on its way across this place.
+private struct OnceSplit: ViewModifier {
+    var motion: FluidMotion
+
+    func body(content: Content) -> some View {
+        content.opacity(((motion.split.value - 70) / 30).clamped(to: 0...1))
     }
 }
