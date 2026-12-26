@@ -495,6 +495,22 @@ final class IslandModel {
         open(next)
     }
 
+    /// An arrow key. Below the pages, such as in the lyrics, it has another use.
+    func turnPage(_ turn: SwipeTracker.Turn, isRepeat: Bool) -> Bool {
+        guard showsPages else { return false }
+        // A key that is held would rush to the end.
+        guard !isRepeat else { return true }
+        if let next = page(turn) { open(next) } else { bump(turn) }
+        return true
+    }
+
+    /// There is no page on that side. The one that is there gives way a little and comes back.
+    private func bump(_ turn: SwipeTracker.Turn) {
+        guard !isSwiping, !IslandMotion.reduceMotion else { return }
+        beginSwipe()
+        motion.release(shift: 0, velocity: turn == .next ? -420 : 420)
+    }
+
     // MARK: Two fingers on the closed island
 
     func perform(_ event: ClosedGesture.Event) {

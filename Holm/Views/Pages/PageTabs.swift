@@ -26,16 +26,17 @@ struct PageTabs: View {
                 .matchedGeometryEffect(id: model.page, in: places, isSource: false)
         }
         .frame(width: IslandLayout.openWidth, height: IslandLayout.tabHeight)
-        .overlay(alignment: .trailing) {
+        .overlay(alignment: .leading) {
             ZStack {
-                if model.page == .home {
-                    accessory("Edit this page", "slider.horizontal.3") { model.open(.edit) }
-                } else if model.page == .controls {
-                    accessory("Settings", "gearshape.fill", action: model.openSettings)
-                }
+                if model.page == .home { accessory("Edit this page", "slider.horizontal.3") { model.open(.edit) } }
             }
-            .padding(.trailing, 6)
+            .padding(.leading, 6)
             .modifier(Drop(isDown: isDown, delay: 0.24))
+        }
+        .overlay(alignment: .trailing) {
+            accessory("Settings", "gearshape.fill", action: model.openSettings)
+                .padding(.trailing, 6)
+                .modifier(Drop(isDown: isDown, delay: 0.24))
         }
         .animation(IslandMotion.tab, value: model.page)
         .onAppear { isDown = true }

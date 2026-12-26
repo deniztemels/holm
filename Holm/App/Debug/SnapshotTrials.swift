@@ -87,6 +87,27 @@ extension SnapshotRenderer {
         print("drop on open shelf:", drop([Bundle.main.bundleURL.appending(path: "Contents/MacOS", directoryHint: .isDirectory) as NSURL], on: window))
         print("shelf holds folders:", model.shelf.files.map(\.hasDirectoryPath), "still open:", model.isOpen)
 
+        func press(_ key: SnapshotScene.Key, times: Int = 1) async throws {
+            for _ in 0..<times {
+                type(key, into: window)
+                try await Task.sleep(for: .seconds(0.12))
+            }
+        }
+        model.open(.home)
+        try await Task.sleep(for: .seconds(0.8))
+        try await press(.right)
+        print("arrow right leads to", model.page)
+        try await press(.left, times: 2)
+        print("and back, one further than there is:", model.page, "gives way by", model.motion.page.value)
+        try await press(.right, times: 9)
+        print("to the end:", model.page)
+        try await Task.sleep(for: .seconds(0.8))
+        print("rests at", model.motion.page.value, "swiping:", model.isSwiping, "mounted:", model.mounted.count)
+        model.open(.quickEntry)
+        try await Task.sleep(for: .seconds(0.5))
+        try await press(.left)
+        print("in a line for something new it stays:", model.screen)
+
         // A level is smaller than the quick look, and the pointer that called it must not count as gone.
         controller.simulatedPointer = SnapshotScene.away
         model.close()
