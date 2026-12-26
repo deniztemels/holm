@@ -100,7 +100,7 @@ public struct CountdownTimer: Codable, Equatable, Sendable {
             activity.detail = "\(pomodoro.plan.minutes(for: pomodoro.next)) min"
             activity.action = isBreakNext ? .startBreak : .startFocus
             activity.badge = isBreakNext ? "Break" : "Focus"
-            activity.symbol = isBreakNext ? "cup.and.saucer.fill" : "timer"
+            activity.symbol = isBreakNext ? "cup.and.saucer.fill" : "bell.fill"
         }
         return activity
     }

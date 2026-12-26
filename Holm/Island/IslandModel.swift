@@ -136,6 +136,10 @@ final class IslandModel {
         shortcut.onPress = { [weak self] in self?.toggle() }
         levelKeys.onPress = { [weak self] in self?.press($0, isFine: $1) ?? false }
         timer.onChange = { [weak self] in self?.publish($0, from: "timer") }
+        timer.onStart = { [weak self] in
+            guard let self else { return }
+            shine(Glow(color: timer.color, strength: 0.3))
+        }
         stopwatch.onChange = { [weak self] in self?.publish($0, from: "stopwatch") }
         calendar.onChange = { [weak self] in self?.publish($0, from: "calendar") }
         reminders.onChange = { [weak self] in self?.publish($0, from: "reminders") }

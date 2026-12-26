@@ -170,6 +170,21 @@ extension SnapshotRenderer {
         }
     }
 
+    /// `-bell YES` films the end of a timer and of a focus. Without a sound.
+    static func tryBell(_ model: IslandModel, _ camera: Camera, _ folder: URL) async throws {
+        model.preferences.playsSound = false
+        for (name, pomodoro) in [("timer", nil), ("focus", Pomodoro(plan: .classic))] {
+            model.timer.show(CountdownTimer(minutes: 25, startingAt: .now - 1499), pomodoro)
+            try await Task.sleep(for: .seconds(1.1))
+            try await film("bell-\(name)", camera, folder, height: 130, seconds: 1.9, every: 4)
+            model.close()
+            try await Task.sleep(for: .seconds(0.2))
+            try await film("bell-\(name)-closed", camera, folder, height: 80, seconds: 1.5, every: 6)
+            model.timer.stop()
+            try await Task.sleep(for: .seconds(1))
+        }
+    }
+
     /// `-power YES` films the charger and the low battery.
     static func tryPower(_ model: IslandModel, _ camera: Camera, _ folder: URL) async throws {
         for (name, notice) in [
