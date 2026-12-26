@@ -3,6 +3,8 @@ import SwiftUI
 
 /// Elapsed time, a bar to drag, and the time left.
 struct TrackBar: View {
+    static let height = 28.0
+
     var progress: TrackProgress
     var seek: (Double) -> Void
     @State private var width = 1.0
@@ -47,7 +49,7 @@ struct TrackBar: View {
             .frame(height: height)
             // Another track or a jump. Counting on needs no animation.
             .animation(dragged == nil ? IslandMotion.contentIn : nil, value: progress)
-            .frame(height: 28)
+            .frame(height: Self.height)
             .contentShape(.rect)
             .onGeometryChange(for: Double.self) { $0.size.width } action: { width = $0 }
             .tracksHover($isHovered, animation: IslandMotion.control)

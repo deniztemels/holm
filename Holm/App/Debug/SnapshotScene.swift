@@ -63,6 +63,17 @@ struct SnapshotScene {
         model.music.show(song, image: MockData.covers[0])
     }
 
+    /// Another song after one with words. This one has none, or nobody knows yet.
+    private static func follow(_ model: IslandModel, knowsNext: Bool) {
+        sing(model, at: 13)
+        Task {
+            try? await Task.sleep(for: .seconds(0.6))
+            var song = MockData.nextSong
+            if knowsNext { model.lyrics.show(nil, for: song) } else { song.title = "Nobody Knows Yet" }
+            model.music.show(song, image: MockData.covers[1])
+        }
+    }
+
     private static func write(_ name: String, _ text: String, _ state: QuickEntryStore.State = .typing) -> SnapshotScene {
         SnapshotScene(name: name, setUp: { model in
             model.open(.quickEntry)
@@ -168,6 +179,15 @@ struct SnapshotScene {
             model.preferences.showsLyrics = false
             model.music.show(song, image: MockData.covers[0], modes: PlayerModes(isShuffling: false, repeats: .one, isFavorite: true))
         }, state: .open(.home)),
+        SnapshotScene(name: "music-endless", setUp: { model in
+            var song = MockData.song
+            song.duration = nil
+            model.preferences.showsLyrics = false
+            model.music.show(song, image: MockData.covers[0])
+        }, state: .open(.home)),
+        // One without words after one with them: the line leaves, the buttons stay.
+        SnapshotScene(name: "lyrics-gone", setUp: { follow($0, knowsNext: true) }, state: .open(.home), rest: 2),
+        SnapshotScene(name: "lyrics-awaited", setUp: { follow($0, knowsNext: false) }, state: .open(.home), rest: 2),
         // Set up shortly before the notice, so the picture also proves that it comes by itself.
         SnapshotScene(name: "next-song", setUp: { model in
             var song = MockData.song

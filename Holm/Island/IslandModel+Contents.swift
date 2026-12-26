@@ -40,6 +40,16 @@ extension IslandModel {
 
     var showsPlayer: Bool { music.state != nil && preferences.shows(.music) && (callsPlayer || preferences.home.shown.contains(.music)) }
 
+    /// Text that stands on the glass and not on the black above it needs glass that is a little darker.
+    var isForReading: Bool {
+        guard isOpen else { return false }
+        return switch screen {
+        case .lyrics, .calendar, .quickEntry: true
+        case .home: homeless != nil || timer.timer != nil || (showsPlayer && (music.isBlocked || lyrics.lyrics(for: trackForLyrics) != nil))
+        default: false
+        }
+    }
+
     var showsLyrics: Bool { preferences.showsLyrics && preferences.shows(.music) }
 
     /// The song whose words can be seen right now, and nothing while they cannot.
