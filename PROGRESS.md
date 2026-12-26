@@ -530,3 +530,12 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - Everything repeats for a while and then rests, so a timer that ended at night costs nothing until the morning.
 - A start of a timer or a phase lets the edge glow once in its color, and the symbol of everything that announces itself hops once.
 - `-bell YES` films it without a sound.
+
+## Waves that follow the sound
+
+- `SoundBands` turns sound into five heights with five narrow filters, thirty times a second. Quiet songs dance as high as loud ones.
+- `SoundTap` listens with a tap of CoreAudio to everything but Holm itself. Off until somebody turns it on, and only while the waves are on the screen and the screen is awake.
+- Without a sound for two seconds, or without the permission, the waves dance on their own as before. Settings say so when nothing can be heard.
+- Measured with a made-up beat (`-pretendSound YES`): 1.3 % of a core with the closed island and 2 % on the Now page, against almost nothing and 0.7 % without it.
+- A song that plays now keeps its waves beside a timer even when a stopwatch or a download goes on as well.
+- Not tried: the real tap, because macOS asks the user first. What it costs on top is not measured.

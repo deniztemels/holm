@@ -7,6 +7,8 @@ final class WaveformLayerView: NSView {
     private var isPlaying = false
     private var tint: NSColor?
     private var isAnimated = false
+    /// The real sound moves the bars and not the animation.
+    private var isFollowing = false
     /// Bars and color ease into a change. Only a new size takes effect at once.
     private var eases = false
     private static let settling = 0.35
@@ -38,7 +40,40 @@ final class WaveformLayerView: NSView {
         }
         self.isPlaying = isPlaying
         self.isAnimated = isAnimated
+        if !isAnimated { isFollowing = false }
         needsLayout = true
+        listen()
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        listen()
+    }
+
+    private func listen() {
+        if isAnimated, window != nil { SoundLevels.shared.add(self) } else { SoundLevels.shared.remove(self) }
+    }
+
+    /// Shows how loud the parts of the sound are. Without heights the bars go back to dancing on their own.
+    func follow(_ heights: [Double]?) {
+        guard isAnimated, let heights, heights.count == bars.count else {
+            guard isFollowing else { return }
+            isFollowing = false
+            eases = window != nil
+            needsLayout = true
+            return
+        }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        let scale = window?.backingScaleFactor ?? 2
+        for (bar, height) in zip(bars, heights) {
+            if !isFollowing { bar.removeAllAnimations() }
+            // A change that is smaller than a pixel would only cost something.
+            let height = max((height * bounds.height * scale).rounded() / scale, bar.bounds.width)
+            if height != bar.bounds.height { bar.bounds.size.height = height }
+        }
+        isFollowing = true
+        CATransaction.commit()
     }
 
     override func layout() {
@@ -51,7 +86,7 @@ final class WaveformLayerView: NSView {
         let beginning = CACurrentMediaTime() + Self.settling
         for (index, bar) in bars.enumerated() {
             let current = bar.presentation()?.bounds.height ?? bar.bounds.height
-            let resting = isPlaying ? bounds.height * Waveform.start[index] : barWidth
+            let resting = isFollowing ? min(current, bounds.height) : isPlaying ? bounds.height * Waveform.start[index] : barWidth
             bar.cornerRadius = barWidth / 2
             bar.position = CGPoint(x: (Double(index * 2) + 0.5) * barWidth, y: bounds.midY)
             bar.bounds = CGRect(x: 0, y: 0, width: barWidth, height: resting)
@@ -65,7 +100,7 @@ final class WaveformLayerView: NSView {
                 settle.timingFunction = CAMediaTimingFunction(name: .easeOut)
                 bar.add(settle, forKey: "settle")
             }
-            if isAnimated {
+            if isAnimated, !isFollowing {
                 let wave = animation(of: Waveform.rounds[index])
                 if eases { wave.beginTime = bar.convertTime(beginning, from: nil) }
                 bar.add(wave, forKey: "wave")

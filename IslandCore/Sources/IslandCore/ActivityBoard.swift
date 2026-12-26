@@ -19,10 +19,12 @@ public struct ActivityBoard: Sendable {
     }
 
     /// What the closed island has room for, out of everything there is: one thing, and beside it a second one.
-    /// That the Mac stays awake is not worth a second place.
+    /// That the Mac stays awake is not worth a second place, and a song is worth more than what only goes on quietly.
     public static func resting(_ ranked: [Activity]) -> [Activity] {
         let staying = ranked.filter { !$0.kind.isOnlyAnnounced }
-        return Array(staying.prefix(staying.dropFirst().first?.kind == .awake ? 1 : 2))
+        guard let first = staying.first, let second = staying.dropFirst().first, second.kind != .awake else { return Array(staying.prefix(1)) }
+        if second.kind.givesWayToMusic, let song = staying.dropFirst().first(where: { $0.kind == .music }) { return [first, song] }
+        return [first, second]
     }
 
     /// The next moment the order can change without a source publishing again.

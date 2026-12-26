@@ -57,6 +57,8 @@ enum SnapshotRenderer {
                 // Glass takes a moment to follow a new appearance.
                 try await Task.sleep(for: .seconds(2))
                 model.timer.stop()
+                // Never the real thing: macOS would ask the user.
+                SoundLevels.shared.turn(DebugOptions.pretendsSound)
                 for scene in scenes {
                     model.stopwatch.show(nil)
                     model.timer.stop()

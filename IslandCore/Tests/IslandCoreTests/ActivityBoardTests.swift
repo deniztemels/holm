@@ -99,4 +99,15 @@ struct NotchGeometryTests {
         #expect(ActivityBoard.resting([event, awake]) == [awake])
         #expect(event.kind.isAnnounced)
     }
+
+    @Test func aSongKeepsItsWavesBesideAClock() {
+        func one(_ kind: Activity.Kind) -> Activity { Activity(id: "\(kind)", kind: kind, title: "") }
+        let song = one(.music)
+        #expect(ActivityBoard.resting([one(.timerRunning), one(.stopwatch), song]).map(\.kind) == [.timerRunning, .music])
+        #expect(ActivityBoard.resting([one(.stopwatch), one(.downloading), song]).map(\.kind) == [.stopwatch, .music])
+        // Somebody who is being listened to should see that, and a question is not hidden by a song.
+        #expect(ActivityBoard.resting([one(.timerRunning), one(.microphone), song]).map(\.kind) == [.timerRunning, .microphone])
+        #expect(ActivityBoard.resting([one(.agentWaiting), one(.timerFinished), song]).map(\.kind) == [.agentWaiting, .timerFinished])
+        #expect(ActivityBoard.resting([one(.timerRunning), one(.stopwatch)]).count == 2)
+    }
 }

@@ -66,6 +66,10 @@ final class Preferences {
     var showsLyrics: Bool {
         didSet { defaults.set(showsLyrics, forKey: Key.showsLyrics) }
     }
+    /// The waves move with the real sound. macOS asks for it, so somebody has to want it.
+    var followsSound: Bool {
+        didSet { defaults.set(followsSound, forKey: Key.followsSound) }
+    }
     /// What was copied is kept for a while.
     var keepsClipboard: Bool {
         didSet { defaults.set(keepsClipboard, forKey: Key.keepsClipboard) }
@@ -103,6 +107,7 @@ final class Preferences {
         static let showsBrightness = "showsBrightness"
         static let showsUnlocking = "showsUnlocking"
         static let showsLyrics = "showsLyrics"
+        static let followsSound = "followsSound"
         static let showsLockScreenPlayer = "showsLockScreenPlayer"
         static let keepsClipboard = "keepsClipboard"
         static let collectsScreenshots = "collectsScreenshots"
@@ -126,6 +131,7 @@ final class Preferences {
         hidesSystemLevels = defaults.bool(forKey: Key.hidesSystemLevels)
         showsUnlocking = defaults.object(forKey: Key.showsUnlocking) as? Bool ?? true
         showsLyrics = defaults.bool(forKey: Key.showsLyrics)
+        followsSound = defaults.bool(forKey: Key.followsSound)
         showsLockScreenPlayer = defaults.bool(forKey: Key.showsLockScreenPlayer)
         keepsClipboard = defaults.bool(forKey: Key.keepsClipboard)
         collectsScreenshots = defaults.bool(forKey: Key.collectsScreenshots)
