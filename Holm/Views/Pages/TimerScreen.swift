@@ -67,7 +67,7 @@ private struct RunningTimer: View {
     private var label: String {
         if timer.isPaused { return "Paused" }
         guard let pomodoro = store.pomodoro else { return "Timer" }
-        return pomodoro.phase.isBreak ? pomodoro.phase.name : "Focus \(pomodoro.round) of \(Pomodoro.rounds)"
+        return pomodoro.phase.isBreak ? pomodoro.phase.name : "Focus \(pomodoro.round) of \(pomodoro.plan.rounds)"
     }
 }
 

@@ -64,7 +64,7 @@ public struct CountdownTimer: Codable, Equatable, Sendable {
         case .longBreak: "Long break"
         case nil: "\(Int((duration / 60).rounded())) min timer"
         }
-        let round = pomodoro.map { "Round \($0.round) of \(Pomodoro.rounds)" }
+        let round = pomodoro.map { "Round \($0.round) of \($0.plan.rounds)" }
         switch state {
         case .running(let end):
             return [

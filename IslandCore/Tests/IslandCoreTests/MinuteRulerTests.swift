@@ -35,6 +35,7 @@ struct MinuteRulerTests {
     @Test func linesLightUpAtTheMark() {
         #expect(MinuteRuler.light(of: 14, at: 15) == 1)
         #expect(MinuteRuler.light(of: 16, at: 15) == 0)
-        #expect(MinuteRuler.light(of: 15, at: 15) == 0.5)
+        #expect(MinuteRuler.light(of: 16, at: 15.25) == 0.25)
+        #expect(MinuteRuler.light(of: 15, at: 15) == 1)
     }
 }

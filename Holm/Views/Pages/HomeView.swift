@@ -75,7 +75,7 @@ private struct TimerModule: View {
                 Spacer(minLength: 0)
                 TextButton(title: "5 min") { store.start(minutes: 5) }
                 TextButton(title: "25 min") { store.start(minutes: 25) }
-                TextButton(title: "Pomodoro", isMain: true, color: .islandTimer) { store.start(.classic) }
+                TextButton(title: "Pomodoro", isMain: true, color: .islandTimer) { store.startPomodoro() }
             }
         } else {
             TimerScreen(store: store)
