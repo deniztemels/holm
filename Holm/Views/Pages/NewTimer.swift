@@ -1,7 +1,7 @@
 import IslandCore
 import SwiftUI
 
-/// Minutes to choose from, or the rounds of a pomodoro.
+/// A ruler to choose the minutes from, or the rounds of a pomodoro.
 struct NewTimer: View {
     private enum Mode: String, CaseIterable { case timer = "Timer", pomodoro = "Pomodoro" }
 
@@ -40,32 +40,23 @@ struct NewTimer: View {
         }
         .animation(IslandMotion.page, value: mode)
         .animation(IslandMotion.control, value: plan)
-        .animation(IslandMotion.control, value: store.customMinutes)
     }
 
     private var minutes: some View {
-        VStack(spacing: 16) {
-            HStack(spacing: 0) {
-                ForEach(TimerStore.presets, id: \.self) { minutes in
-                    if minutes != TimerStore.presets.first { Spacer(minLength: 0) }
-                    MinutesButton(minutes: minutes) { store.start(minutes: minutes) }
-                }
+        TimeRuler(minutes: Bindable(store).customMinutes) { minutes in
+            HStack {
+                SoftButton(title: "Start Timer", color: .islandTimer) { store.start(minutes: store.customMinutes) }
+                Spacer(minLength: 8)
+                Text(RemainingTime.clock(Double(minutes) * 60))
+                    .font(.system(size: 48, weight: .light))
+                    .monospacedDigit()
+                    .kerning(-0.5)
+                    .foregroundStyle(Color.islandTimer)
+                    .lineLimit(1)
+                    .frame(height: 46)
+                    .accessibilityHidden(true)
             }
-            .padding(.horizontal, 10)
-            HStack(spacing: 8) {
-                HStack(spacing: 8) {
-                    CircleButton(title: "Less", symbol: "minus", size: 34) { store.customMinutes -= 5 }
-                    Text("\(store.customMinutes) min")
-                        .font(.islandTitle)
-                        .monospacedDigit()
-                        .contentTransition(.numericText(value: Double(store.customMinutes)))
-                        .frame(minWidth: 60)
-                    CircleButton(title: "More", symbol: "plus", size: 34) { store.customMinutes += 5 }
-                }
-                .smoked(in: .capsule)
-                Spacer()
-                TextButton(title: "Start", isMain: true, color: .islandTimer) { store.start(minutes: store.customMinutes) }
-            }
+            .padding(.top, 6)
         }
     }
 
@@ -84,35 +75,6 @@ struct NewTimer: View {
                 TextButton(title: "Start", isMain: true, color: .islandTimer) { store.start(plan) }
             }
         }
-    }
-}
-
-private struct MinutesButton: View {
-    var minutes: Int
-    var action: () -> Void
-    @State private var isHovered = false
-
-    var body: some View {
-        Button(action: action) {
-            VStack(spacing: -2) {
-                Text("\(minutes)")
-                    .font(.system(size: 26, weight: .semibold, design: .rounded))
-                Text("min")
-                    .font(.system(size: 11, weight: .semibold))
-                    .opacity(0.75)
-            }
-            .foregroundStyle(Color.islandTimer)
-            .frame(width: 72, height: 72)
-            .background(Color.islandTimer.opacity(isHovered ? 0.32 : 0.18), in: .circle)
-            .overlay {
-                // An hour is the whole circle.
-                ProgressRing(value: Double(minutes) / 60, color: .islandTimer, lineWidth: 3)
-            }
-        }
-        .buttonStyle(PressableButtonStyle())
-        .tracksHover($isHovered)
-        .keyboardReachable(in: .circle, action: action)
-        .accessibilityLabel("Start \(minutes) minutes")
     }
 }
 

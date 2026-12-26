@@ -4,18 +4,22 @@ import SwiftUI
 struct ScrollWheelReader: NSViewRepresentable {
     /// Content goes where macOS moves it. A level instead rises with the fingers.
     var followsContent = false
+    /// The content lies on its side, so two fingers to the left and right move it and not the page.
+    var isSideways = false
     var onScroll: (Double) -> Void
 
     func makeNSView(context: Context) -> ScrollWheelView { ScrollWheelView() }
 
     func updateNSView(_ view: ScrollWheelView, context: Context) {
         view.followsContent = followsContent
+        view.isSideways = isSideways
         view.onScroll = onScroll
     }
 }
 
 final class ScrollWheelView: NSView {
     var followsContent = false
+    var isSideways = false
     var onScroll: ((Double) -> Void)?
 
     override func hitTest(_ point: NSPoint) -> NSView? {
@@ -23,6 +27,13 @@ final class ScrollWheelView: NSView {
     }
 
     override func scrollWheel(with event: NSEvent) {
+        if isSideways {
+            let delta = abs(event.scrollingDeltaX) >= abs(event.scrollingDeltaY) ? event.scrollingDeltaX : event.scrollingDeltaY
+            // A line of a wheel is one step.
+            let points = event.hasPreciseScrollingDeltas ? delta : delta * 11.5
+            if points != 0 { onScroll?(points) }
+            return
+        }
         if followsContent {
             let points = event.hasPreciseScrollingDeltas ? event.scrollingDeltaY : event.scrollingDeltaY * 16
             if points != 0 { onScroll?(points) }

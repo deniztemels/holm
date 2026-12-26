@@ -4,9 +4,9 @@ import SwiftUI
 
 @Observable
 final class TimerStore {
-    static let presets = [5, 10, 25, 50]
     private static let key = "timer"
     private static let pomodoroKey = "pomodoro"
+    private static let minutesKey = "timerMinutes"
 
     private(set) var timer: CountdownTimer? {
         didSet {
@@ -16,10 +16,12 @@ final class TimerStore {
     }
     /// Set while the timer belongs to a pomodoro. Always changed before `timer`, which publishes both.
     private(set) var pomodoro: Pomodoro?
+    /// Chosen on the ruler. It is there again the next time.
     var customMinutes = 15 {
         didSet {
             let allowed = customMinutes.clamped(to: CountdownTimer.allowedMinutes)
-            if allowed != customMinutes { customMinutes = allowed }
+            if allowed != customMinutes { return customMinutes = allowed }
+            if customMinutes != oldValue { defaults.set(customMinutes, forKey: Self.minutesKey) }
         }
     }
     @ObservationIgnored var onChange: (([Activity]) -> Void)?
@@ -27,6 +29,7 @@ final class TimerStore {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        if let minutes = defaults.object(forKey: Self.minutesKey) as? Int { customMinutes = minutes.clamped(to: CountdownTimer.allowedMinutes) }
         guard let data = defaults.data(forKey: Self.key),
               let saved = try? JSONDecoder().decode(CountdownTimer.self, from: data) else { return }
         // First, because setting the timer saves both, even here. The other way around the rounds are lost with every launch.

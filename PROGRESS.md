@@ -485,3 +485,11 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - "Copy All" and Command-C put the files on the clipboard for the Finder or a message, and the links and texts below each other as one text. Files that are gone are left out.
 - The button took the place of the hint about the space bar, which is now a help tag on every file.
 - Tried with a real key event and a pasteboard of its own, never with the real clipboard.
+
+## The ruler of the timer
+
+- A new timer is chosen like on an iPhone: a line for every minute slides below a mark, the time stands large beside "Start Timer". It can be dragged, thrown, clicked, scrolled with two fingers and moved with the arrow keys, by five with Shift. The minutes are remembered.
+- Two fingers on the ruler move the ruler, everywhere else on the page they still turn the page.
+- The ruler is one drawing. Its ends fade by the opacity of the lines, not by a blur, which would cost something in every frame.
+- The island stays open while a control is held, even if the pointer leaves it. This also helps the volume. Something dragged from the shelf is left out, because the island would be in its way.
+- `-ruler YES` tries all of it with events. Not tried: a real trackpad.
