@@ -255,13 +255,18 @@ struct SnapshotScene {
             model.calendar.show(MockData.week, access: .allowed)
             model.reminders.show(MockData.reminders, access: .allowed)
             model.calendar.show([1, 12, 124].map { MockData.exam("Exam \($0)", in: $0, .systemBlue) })
-        }, state: .open(.calendar), keys: [.tab, .space]),
+        }, state: .open(.calendar)),
         SnapshotScene(name: "countdown-empty", setUp: { model in
             model.calendar.show([], access: .allowed)
             model.calendar.show([MockData.exam("MATH 201 final", in: 0, .systemBlue)])
         }, state: .open(.calendar)),
         SnapshotScene(name: "calendar-empty", setUp: { $0.calendar.show([], access: .allowed) }, state: .open(.calendar)),
-        SnapshotScene(name: "calendar-month", setUp: { $0.calendar.show(MockData.week, access: .allowed) }, state: .open(.calendar), keys: [.tab, .space]),
+        SnapshotScene(name: "calendar-week", setUp: { $0.calendar.show(MockData.week, access: .allowed); $0.calendar.prefersMonth(false) }, state: .open(.calendar)),
+        SnapshotScene(name: "event-detail", setUp: { model in
+            model.calendar.show(MockData.week, access: .allowed)
+            model.calendar.look(at: MockData.week[0])
+        }, state: .open(.calendar)),
+        SnapshotScene(name: "calendar-other-day", setUp: { $0.calendar.show(MockData.week, access: .allowed) }, state: .open(.calendar), keys: Array(repeating: .tab, count: 32) + [.space]),
         SnapshotScene(name: "entry-empty", state: .open(.quickEntry)),
         write("entry", "yarın 14:00 dişçi"),
         write("entry-timer", "25 min"),
@@ -388,8 +393,8 @@ struct SnapshotScene {
         SnapshotScene(name: "clocks-closed", setUp: { $0.timer.show(MockData.countdown(25, left: 1072)); $0.stopwatch.show(MockData.watch()) }),
         SnapshotScene(name: "clocks-home", setUp: { $0.timer.show(MockData.countdown(25, left: 1072)); $0.stopwatch.show(MockData.watch(laps: 1)) }, state: .open(.home)),
         SnapshotScene(name: "timer-running", setUp: { $0.timer.show(MockData.countdown(25, left: 1072)) }, state: .open(.timer)),
-        SnapshotScene(name: "timer-running-peek", state: .peek),
-        SnapshotScene(name: "timer-running-closed"),
+        SnapshotScene(name: "timer-running-peek", setUp: { $0.timer.show(MockData.countdown(25, left: 1072)) }, state: .peek),
+        SnapshotScene(name: "timer-running-closed", setUp: { $0.timer.show(MockData.countdown(25, left: 1072)) }),
         SnapshotScene(name: "timer-long", setUp: { $0.timer.show(MockData.countdown(180, left: 9000)) }, state: .open(.timer)),
         SnapshotScene(name: "timer-long-closed"),
         SnapshotScene(name: "timer-paused", setUp: { model in

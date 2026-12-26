@@ -21,6 +21,7 @@ public struct AnnouncementLimiter: Sendable {
     private func isAllowed(_ activity: Activity, at now: Date) -> Bool {
         guard activity.kind.isAnnounced else { return false }
         guard !activity.kind.ignoresRepeatLimit, let last = lastAnnouncement[activity.kind] else { return true }
-        return now.timeIntervalSince(last) >= Self.quietPeriod
+        // Both moments come from timers, which are never exact. An event speaks again ten minutes later, when it begins.
+        return now.timeIntervalSince(last) >= Self.quietPeriod - 0.9
     }
 }

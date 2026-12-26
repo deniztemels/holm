@@ -41,6 +41,7 @@ extension IslandModel {
     func cancel() {
         if ShelfPreview.shared.close() { return }
         if isOpen, screen == .clipboard, clipboard.endSearch() { return }
+        if isOpen, screen == .calendar, calendar.leaveDetail() { return }
         // One step back, unless it is already saved.
         if isOpen, screen == .quickEntry, quickEntry.state != .done { return open(page) }
         close()
