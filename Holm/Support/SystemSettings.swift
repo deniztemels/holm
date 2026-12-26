@@ -7,6 +7,7 @@ enum SystemSettings {
         case reminders = "Privacy_Reminders"
         case automation = "Privacy_Automation"
         case filesAndFolders = "Privacy_FilesAndFolders"
+        case inputMonitoring = "Privacy_ListenEvent"
         case pasteboard = "Privacy_Pasteboard"
     }
 

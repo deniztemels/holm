@@ -41,6 +41,7 @@ struct SettingsView: View {
             PlacementSection(preferences: model.preferences)
             LevelSection(model: model)
             LyricsSection(model: model)
+            KeySoundSection(store: model.keySounds)
             CollectSection(model: model)
             PermissionSection(calendar: model.calendar, reminders: model.reminders)
         }

@@ -30,7 +30,7 @@ enum SnapshotRenderer {
             music: MusicStore(isLive: isLive), lyrics: LyricsStore(isLive: false), preferences: Preferences(defaults: defaults),
             shortcut: ShortcutStore(defaults: defaults, isLive: isLive), clipboard: ClipboardStore(board: clipboardBoard, pins: nil),
             downloads: DownloadStore(folder: UserDefaults.standard.string(forKey: "downloads").map { URL(filePath: $0) } ?? folder),
-            disks: DiskStore(isLive: false), connection: ConnectionStore(isLive: false), locks: LockStore(isLive: false)
+            disks: DiskStore(isLive: false), connection: ConnectionStore(isLive: false), locks: LockStore(isLive: false), keySounds: KeySoundStore(defaults: defaults)
         )
         if UserDefaults.standard.bool(forKey: "clipboard") {
             await weighClipboard(model)
@@ -99,6 +99,13 @@ enum SnapshotRenderer {
             if UserDefaults.standard.bool(forKey: "settings") { try await photographSettings(model, folder) }
             if UserDefaults.standard.bool(forKey: "touch") { try await tryGestures(model, controller, camera, folder) }
             if UserDefaults.standard.bool(forKey: "ruler") { try await tryRuler(model, controller, camera, folder) }
+            if UserDefaults.standard.bool(forKey: "keys") {
+                print("keys:", await model.keySounds.measure(), "allowed:", CGPreflightListenEventAccess())
+                var sounds = KeySoundSettings()
+                sounds.isOn = true
+                model.keySounds.show(sounds, isAllowed: false)
+                try await photographSettings(model, folder)
+            }
             if UserDefaults.standard.bool(forKey: "bell") { try await tryBell(model, camera, folder) }
             if UserDefaults.standard.bool(forKey: "power") { try await tryPower(model, camera, folder) }
             if UserDefaults.standard.bool(forKey: "month") { try await tryMonth(model, controller, camera, folder) }
@@ -204,16 +211,29 @@ enum SnapshotRenderer {
             let configuration = SCStreamConfiguration()
             configuration.width = Int(target.frame.width) * 2
             configuration.height = Int(target.frame.height) * 2
-            let image = try await SCScreenshotManager.captureImage(
-                contentFilter: SCContentFilter(desktopIndependentWindow: target), configuration: configuration
-            )
-            try write(image, "settings-\(name == .aqua ? "light" : "dark")", folder)
+            // Page by page, because the window scrolls.
+            let list = scrollView(in: window.contentView)
+            let height = list?.documentView?.bounds.height ?? 0, page = (list?.contentView.bounds.height ?? 1) - 90
+            for (index, top) in stride(from: 0, to: max(height - 90, 1), by: page).enumerated() {
+                list?.contentView.scroll(to: CGPoint(x: 0, y: min(top, max(height - page - 90, 0))))
+                try await Task.sleep(for: .seconds(0.4))
+                let image = try await SCScreenshotManager.captureImage(
+                    contentFilter: SCContentFilter(desktopIndependentWindow: target), configuration: configuration
+                )
+                try write(image, "settings-\(name == .aqua ? "light" : "dark")-\(index)", folder)
+            }
         }
         for item in NSApp.mainMenu?.items ?? [] {
             print("menu:", item.submenu?.items.map { "\($0.title) \($0.keyEquivalent)" } ?? [])
         }
         print("settings key=\(window.isKeyWindow) shortcut=\(model.shortcut.isActive)")
         window.close()
+    }
+
+    private static func scrollView(in view: NSView?) -> NSScrollView? {
+        guard let view else { return nil }
+        if let list = view as? NSScrollView { return list }
+        return view.subviews.lazy.compactMap { scrollView(in: $0) }.first
     }
 
     static func drop(_ objects: [any NSPasteboardWriting], on window: NSWindow) -> Bool {
