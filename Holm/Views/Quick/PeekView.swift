@@ -68,7 +68,7 @@ private struct ScreenshotPeek: View {
                 .contentTransition(.opacity)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .overlay { ShelfDragSource(item: .file(url), preview: preview, onClick: open) }
+        .overlay { ShelfDragSource(items: [.file(url)], previews: store.previews, onClick: open) }
         .accessibilityElement(children: .combine)
         CircleButton(title: "Copy Text", symbol: note?.isDone == true ? "checkmark" : "text.viewfinder", size: 36) { store.copyText(in: url) }
             .animation(IslandMotion.control, value: note)
@@ -90,7 +90,7 @@ private struct DownloadPeek: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .overlay {
-            ShelfDragSource(item: .file(url), preview: nil) {
+            ShelfDragSource(items: [.file(url)]) {
                 model.shelf.showInFinder(url)
                 model.close()
             }

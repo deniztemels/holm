@@ -547,3 +547,10 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - `KeyPlayer` has all sounds ready before the first key. It needs 0.01 ms for a stroke and 20 ms after a rest, costs 3.5 % of a core at ten keys a second, and lets the engine rest after twenty seconds without a key.
 - Quiet while the microphone is in use, unless somebody wants it otherwise.
 - `-keys YES` measures it at a volume that nobody can hear. The sounds were judged by their numbers only: nobody has listened to them yet. Not tried: real keys, because macOS asks the user for Input Monitoring first.
+
+## A shelf that lasts
+
+- The shelf survives a restart of Holm. `ShelfFile` writes references, links and texts to `Application Support/Holm/shelf.plist`, readable only for the user, on a queue of its own.
+- Bookmarks find a file again after it was renamed or moved. `-saved YES` proves it with real files in the folder of the pictures.
+- The small stack beside Copy All drags everything out at once. Every file, link and text goes in its own kind.
+- Not tried: dropping the stack into Finder or Mail with a real mouse.

@@ -25,7 +25,7 @@ enum SnapshotRenderer {
         // `-live YES` reads the real volume, battery and load. Reading needs no permission.
         let isLive = UserDefaults.standard.bool(forKey: "live")
         let model = IslandModel(
-            timer: TimerStore(defaults: defaults), stopwatch: StopwatchStore(defaults: defaults), calendar: CalendarStore(isLive: false, defaults: defaults), reminders: ReminderStore(isLive: false), shelf: ShelfStore(board: NSPasteboard(name: .init("\(ownName).copies"))), agents: AgentStore(folder: folder.appending(path: "agents")),
+            timer: TimerStore(defaults: defaults), stopwatch: StopwatchStore(defaults: defaults), calendar: CalendarStore(isLive: false, defaults: defaults), reminders: ReminderStore(isLive: false), shelf: ShelfStore(board: NSPasteboard(name: .init("\(ownName).copies")), file: nil), agents: AgentStore(folder: folder.appending(path: "agents")),
             audio: AudioStore(isLive: isLive || UserDefaults.standard.bool(forKey: "sleep")), microphone: MicrophoneStore(isLive: false), brightness: BrightnessStore(isLive: isLive), awake: AwakeStore(isLive: isLive), system: SystemStore(isLive: isLive),
             music: MusicStore(isLive: isLive), lyrics: LyricsStore(isLive: false), preferences: Preferences(defaults: defaults),
             shortcut: ShortcutStore(defaults: defaults, isLive: isLive), clipboard: ClipboardStore(board: clipboardBoard, pins: nil),
@@ -106,6 +106,7 @@ enum SnapshotRenderer {
                 model.keySounds.show(sounds, isAllowed: false)
                 try await photographSettings(model, folder)
             }
+            if UserDefaults.standard.bool(forKey: "saved") { try await trySavedShelf(folder) }
             if UserDefaults.standard.bool(forKey: "bell") { try await tryBell(model, camera, folder) }
             if UserDefaults.standard.bool(forKey: "power") { try await tryPower(model, camera, folder) }
             if UserDefaults.standard.bool(forKey: "month") { try await tryMonth(model, controller, camera, folder) }

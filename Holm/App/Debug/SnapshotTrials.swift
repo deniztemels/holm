@@ -170,6 +170,36 @@ extension SnapshotRenderer {
         }
     }
 
+    /// `-saved YES` writes a shelf with real files, moves one of them and reads it again. Drags everything onto a board of its own.
+    static func trySavedShelf(_ folder: URL) async throws {
+        let place = folder.appending(path: "saved-\(UUID().uuidString)"), files = FileManager.default
+        try files.createDirectory(at: place.appending(path: "later"), withIntermediateDirectories: true)
+        let names = ["one.txt", "two.txt"], urls = names.map { place.appending(path: $0) }
+        for url in urls { try Data(url.lastPathComponent.utf8).write(to: url) }
+        let file = place.appending(path: "shelf.plist")
+        let store = ShelfStore(board: NSPasteboard(name: .init("saved")), file: ShelfFile(url: file))
+        await store.restore(readsScreenshots: false)
+        store.add(urls.map { .file($0.standardizedFileURL) } + [.text("words"), .link(URL(string: "https://example.com")!, title: nil)])
+        try await Task.sleep(for: .seconds(1.4))
+        try files.moveItem(at: urls[1], to: place.appending(path: "later/renamed.txt"))
+        try files.removeItem(at: urls[0])
+        let next = ShelfStore(board: NSPasteboard(name: .init("saved")), file: ShelfFile(url: file))
+        await next.restore(readsScreenshots: false)
+        await next.checkFiles()
+        let rights = try files.attributesOfItem(atPath: file.path)[.posixPermissions] as? Int ?? 0
+        print("saved:", next.items.map(\.title), "missing:", next.missing.map(\.lastPathComponent), "rights:", String(rights, radix: 8))
+        let view = ShelfDragView()
+        view.items = next.present
+        let board = NSPasteboard(name: .init("saved"))
+        board.clearContents()
+        board.writeObjects(view.draggedItems(at: .zero).compactMap { $0.item as? any NSPasteboardWriting })
+        print("dragged:", board.pasteboardItems?.map { $0.types.first?.rawValue ?? "-" } ?? [])
+        board.releaseGlobally()
+        next.removeAll()
+        try await Task.sleep(for: .seconds(1.4))
+        print("emptied:", !files.fileExists(atPath: file.path))
+    }
+
     /// `-bell YES` films the end of a timer and of a focus. Without a sound.
     static func tryBell(_ model: IslandModel, _ camera: Camera, _ folder: URL) async throws {
         model.preferences.playsSound = false
