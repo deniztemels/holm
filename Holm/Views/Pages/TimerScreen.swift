@@ -93,7 +93,8 @@ private struct FinishedTimer: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            RowSymbol(symbol: "bell.fill", tint: store.color, size: 64, isCalling: true)
+            let isBreakNext = store.pomodoro?.next.isBreak == true
+            RowSymbol(symbol: isBreakNext ? "cup.and.saucer.fill" : "bell.fill", tint: isBreakNext ? .islandBreak : store.color, size: 64, isCalling: true)
             Text(store.pomodoro.map { $0.phase.isBreak ? "Break is over" : "Round \($0.round) done" } ?? "Time is up")
                 .font(.islandHeadline)
                 .lineLimit(1)

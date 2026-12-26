@@ -26,6 +26,12 @@ struct ClosedSymbol: View {
                         .foregroundStyle(activity.tint)
                 }
                 .frame(width: 20, height: 20)
+        } else if activity.kind == .timerFinished {
+            let isBreak = activity.action == .startBreak
+            Group {
+                if isBreak { SteamingCup(size: 13, color: activity.tint, times: 3) } else { RingingBell(size: 13, color: activity.tint, times: 4) }
+            }
+            .frame(width: 20, height: 20)
         } else {
             Image(systemName: activity.symbol ?? activity.kind.symbol)
                 .font(.islandBody)

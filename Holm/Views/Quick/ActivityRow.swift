@@ -7,6 +7,8 @@ struct ActivityRow: View {
     var perform: (Activity.Action) -> Void
     /// Set where a click on the text may open the matching screen.
     var open: ((IslandScreen) -> Void)?
+    /// Set where the row comes by itself.
+    var isNews = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -26,7 +28,7 @@ struct ActivityRow: View {
 
     private var summary: some View {
         HStack(spacing: 12) {
-            RowSymbol(symbol: activity.symbol ?? activity.kind.symbol, tint: activity.tint, isCalling: activity.kind.isCalling)
+            RowSymbol(symbol: activity.symbol ?? activity.kind.symbol, tint: activity.tint, isCalling: activity.kind.isCalling, isNews: isNews)
             ActivityText(activity: activity)
         }
         .contentShape(.rect)

@@ -37,6 +37,8 @@ final class TimerStore {
         didSet { if mode != oldValue { defaults.set(mode.rawValue, forKey: Self.modeKey) } }
     }
     @ObservationIgnored var onChange: (([Activity]) -> Void)?
+    /// The user started a timer or the next phase.
+    @ObservationIgnored var onStart: (() -> Void)?
     @ObservationIgnored private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
@@ -57,12 +59,14 @@ final class TimerStore {
     func start(minutes: Int) {
         pomodoro = nil
         timer = CountdownTimer(minutes: minutes, startingAt: .now)
+        onStart?()
     }
 
     func startPomodoro() {
         let pomodoro = Pomodoro(plan: plan)
         self.pomodoro = pomodoro
         timer = CountdownTimer(minutes: pomodoro.minutes, startingAt: .now)
+        onStart?()
     }
 
     /// Also skips the rest of a phase that still runs.
@@ -71,6 +75,7 @@ final class TimerStore {
         pomodoro.advance()
         self.pomodoro = pomodoro
         timer = CountdownTimer(minutes: pomodoro.minutes, startingAt: .now)
+        onStart?()
     }
 
     func toggle() { timer?.isPaused == true ? resume() : pause() }

@@ -523,3 +523,10 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - "Fully charged" is said once as well.
 - The closed island shows the battery itself and not only a symbol.
 - Every movement ends after about three seconds. `-power YES` films them. Not tried: a real charger, because nobody was there to plug it in.
+
+## A bell that rings and a cup that steams
+
+- The end of a timer swings a bell from its top, with an arc of sound on both sides. The end of a focus shows a cup with three wisps of steam, because what follows is a break. Both also move in the closed island, three or four times.
+- Everything repeats for a while and then rests, so a timer that ended at night costs nothing until the morning.
+- A start of a timer or a phase lets the edge glow once in its color, and the symbol of everything that announces itself hops once.
+- `-bell YES` films it without a sound.

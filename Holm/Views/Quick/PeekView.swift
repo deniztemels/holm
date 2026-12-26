@@ -28,7 +28,7 @@ struct PeekView: View {
                     } else if activity.kind.isNotice || activity.kind == .downloading {
                         NoticePeek(activity: activity, perform: model.perform)
                     } else {
-                        ActivityRow(activity: activity, perform: model.perform)
+                        ActivityRow(activity: activity, perform: model.perform, isNews: true)
                     }
                 }
                 .id(activity.id)
@@ -104,12 +104,9 @@ private struct DownloadPeek: View {
 private struct NoticePeek: View {
     var activity: Activity
     var perform: (Activity.Action) -> Void
-    @State private var hasAppeared = false
 
     var body: some View {
-        RowSymbol(symbol: activity.symbol ?? activity.kind.symbol, tint: activity.kind.tint)
-            .symbolEffect(.bounce, options: .speed(0.8), value: hasAppeared)
-            .onAppear { hasAppeared = !IslandMotion.reduceMotion }
+        RowSymbol(symbol: activity.symbol ?? activity.kind.symbol, tint: activity.kind.tint, isNews: true)
         TextPair(title: activity.title, detail: activity.detail)
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
