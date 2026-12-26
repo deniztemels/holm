@@ -86,6 +86,30 @@ extension SnapshotRenderer {
         try await Task.sleep(for: .seconds(1))
         print("drop on open shelf:", drop([Bundle.main.bundleURL.appending(path: "Contents/MacOS", directoryHint: .isDirectory) as NSURL], on: window))
         print("shelf holds folders:", model.shelf.files.map(\.hasDirectoryPath), "still open:", model.isOpen)
+
+        // A level is smaller than the quick look, and the pointer that called it must not count as gone.
+        controller.simulatedPointer = SnapshotScene.away
+        model.close()
+        model.audio.show(MockData.outputs, volume: 0.4)
+        model.timer.stop()
+        model.preferences.hoverAction = .peek
+        try await Task.sleep(for: .seconds(0.7))
+        controller.simulatedPointer = CGPoint(x: window.frame.midX - 20, y: window.frame.maxY - 20)
+        try await Task.sleep(for: .seconds(0.7))
+        print("quick look before the level:", model.phase, model.preferences.hoverAction)
+        controller.simulatedPointer = CGPoint(x: window.frame.midX - 130, y: window.frame.maxY - 40)
+        for step in 0..<4 {
+            model.perform(ClosedGesture.Event.level(6))
+            try await Task.sleep(for: .seconds(0.1))
+            controller.simulatedPointer = CGPoint(x: window.frame.midX - 130 - Double(step), y: window.frame.maxY - 40)
+        }
+        try await Task.sleep(for: .seconds(0.3))
+        print("level under a pointer:", model.phase, model.shownLevel as Any, "takes scrolling:", !window.ignoresMouseEvents)
+        try await Task.sleep(for: .seconds(1.6))
+        print("after it:", model.phase, model.shownLevel as Any)
+        controller.simulatedPointer = SnapshotScene.away
+        try await Task.sleep(for: .seconds(0.6))
+        print("pointer gone:", model.phase)
     }
 
     static func firstScrollView(in view: NSView) -> NSScrollView? {

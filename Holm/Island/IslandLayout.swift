@@ -102,6 +102,17 @@ nonisolated struct IslandLayout: Equatable {
         floating(width: 300, height: 60, cornerRadius: 30, coverSize: 40, coverInset: 10, spareTop: 4, notch: notch)
     }
 
+    /// The volume or the brightness while it changes: as low as the closed island, a symbol on the left and a short bar on the right.
+    static func level(notch: NotchGeometry?) -> IslandLayout {
+        // Neither has a cover. It fades where it was.
+        let height = notch?.height ?? 32
+        let width = notch.map { $0.width + LevelView.side * 2 } ?? LevelView.width
+        return IslandLayout(
+            width: width, height: height, cornerRadius: notch == nil ? 16 : 15, flare: notch == nil ? 7 : 6,
+            cover: CoverPlace(size: 20, inset: ClosedMetrics.leading, top: (height - 20) / 2, in: width)
+        )
+    }
+
     /// A larger target than the peek, because aiming while dragging is harder.
     static func receiving(notch: NotchGeometry?) -> IslandLayout {
         floating(width: 320, height: 76, cornerRadius: 34, coverSize: 40, coverInset: 10, spareTop: 4, notch: notch)

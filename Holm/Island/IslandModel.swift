@@ -20,7 +20,7 @@ final class IslandModel {
     private(set) var callsPlayer = false
     private(set) var announced: Activity?
     enum Level { case volume, brightness }
-    /// Stands in the quick look while two fingers or the keys change it.
+    /// Takes the place of everything else for a moment while two fingers or the keys change it.
     private(set) var shownLevel: Level? {
         didSet { if (shownLevel == nil) != (oldValue == nil) { moveOutline() } }
     }
@@ -246,6 +246,7 @@ final class IslandModel {
             let width = activities.first.map(ClosedMetrics.width) ?? 0
             let closed = IslandLayout.closed(isQuiet: activities.isEmpty, width: width, hasSecond: second != nil)
             return second?.kind == .music ? closed.withCoverInBubble : closed
+        case .announcement where shownLevel != nil, .peek where shownLevel != nil: return .level(notch: notch)
         case .announcement, .peek: return .peek(notch: notch)
         case .receiving: return .receiving(notch: notch)
         case .open where screen == .lyrics:

@@ -17,7 +17,7 @@ final class IslandController {
     private let log = Logger(subsystem: "com.deniztemel.Lately", category: "drag")
     /// Where the bubble last was, or the right side of a camera housing. Resting there keeps the quick look open even where that does not reach as far.
     private var bubble = CGRect.null
-    /// The open island as the pointer last found it. A click on a tab can lead to a lower page, whose edge and tabs
+    /// The island as the pointer last found it. A click on a tab can lead to a lower page, whose edge and tabs
     /// move up and away from the pointer. That must not count as leaving.
     private var reached = CGRect.null
     var closesOnOutsideClick = true
@@ -261,15 +261,14 @@ final class IslandController {
         }
         let isOnBubble = NSMouseInRect(pointer, bubble, false)
         if isClosed { model.pointsAtSecond = isOnBubble }
-        if !model.isOpen {
-            reached = .null
-        } else if NSMouseInRect(pointer, shape, false) {
-            reached = shape
-        }
-        let position: HoverMachine.Pointer = if NSMouseInRect(pointer, shape, false) || (isClosed && isOnBubble) {
+        let isInside = NSMouseInRect(pointer, shape, false)
+        if isInside { reached = shape } else if isClosed { reached = .null }
+        let isInReach = NSMouseInRect(pointer, reached, false)
+        // A level is smaller than the quick look it replaces, and the fingers that change it stay where they are.
+        let position: HoverMachine.Pointer = if isInside || (isClosed && isOnBubble) || (model.shownLevel != nil && isInReach) {
             .over
         } else if NSMouseInRect(pointer, shape.insetBy(dx: -Self.exitMargin, dy: -Self.exitMargin), false)
-            || (model.phase == .peek && isOnBubble) || NSMouseInRect(pointer, reached, false)
+            || (model.phase == .peek && isOnBubble) || (model.isOpen && isInReach)
             || (model.isOpen && ShelfPreview.shared.isVisible) {
             .near
         } else {
