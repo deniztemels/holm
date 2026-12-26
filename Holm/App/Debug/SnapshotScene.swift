@@ -95,6 +95,10 @@ struct SnapshotScene {
             model.audio.show(MockData.outputs, volume: 0.5)
             model.perform(ClosedGesture.Event.level(20))
         }, state: .announcement, rest: 0.8),
+        SnapshotScene(name: "volume-muted", setUp: { model in
+            model.audio.show(MockData.outputs, volume: 0.05)
+            model.perform(ClosedGesture.Event.level(-20))
+        }, state: .announcement, rest: 0.8),
         SnapshotScene(name: "brightness", setUp: { $0.brightness.show(0.81) }, state: .announcement, rest: 0.8),
         SnapshotScene(name: "brightness-low", setUp: { $0.brightness.show(0.19) }, state: .announcement, rest: 0.8),
         SnapshotScene(name: "long-title", setUp: { model in

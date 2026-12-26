@@ -453,3 +453,9 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - Small pictures of copied images are made in the background.
 - Tried and not kept: a lazy stack. It opened just as fast, but built each row while the list was moving, which dropped a frame each time.
 - `-clipboard YES` measures all of this in an invisible window with a clipboard of its own. Nothing was tried on the screen itself.
+
+## A smaller volume and brightness
+
+- The volume and the brightness no longer open the quick look. They stay as low as the closed island: a symbol on the left, a short white bar on the right, no number. Beside a camera housing the symbol and the bar stand on its two sides, and nothing grows downward.
+- It is smaller than the quick look it may replace, so a pointer that rests where the quick look was still counts as being there. Otherwise the island would close under two fingers. `-touch YES` tries that.
+- VoiceOver still reads the percentage.

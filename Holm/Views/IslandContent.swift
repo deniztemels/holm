@@ -15,6 +15,11 @@ struct IslandContent: View {
                         .readableOnGlass()
                         .frame(width: layout.target.width, height: layout.target.height)
                         .transition(.liquid)
+                case .announcement where model.shownLevel != nil, .peek where model.shownLevel != nil:
+                    LevelView(model: model)
+                        .readableOnGlass()
+                        .modifier(InsideLayout(layout: layout, height: layout.height, motion: model.motion))
+                        .transition(.liquid)
                 case .announcement, .peek:
                     PeekView(model: model)
                         .readableOnGlass()
@@ -51,6 +56,7 @@ struct IslandContent: View {
         .animation(IslandMotion.contentIn, value: model.activities)
         .animation(IslandMotion.contentIn, value: model.announced)
         .animation(IslandMotion.contentIn, value: model.lock == nil)
+        .animation(IslandMotion.contentIn, value: model.shownLevel == nil)
         .animation(IslandMotion.contentIn, value: ObjectIdentifier(model.motion.cover))
     }
 }
