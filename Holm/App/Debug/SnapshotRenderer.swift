@@ -26,7 +26,7 @@ enum SnapshotRenderer {
         let isLive = UserDefaults.standard.bool(forKey: "live")
         let model = IslandModel(
             timer: TimerStore(defaults: defaults), stopwatch: StopwatchStore(defaults: defaults), calendar: CalendarStore(isLive: false, defaults: defaults), reminders: ReminderStore(isLive: false), shelf: ShelfStore(board: NSPasteboard(name: .init("\(ownName).copies")), file: nil), agents: AgentStore(folder: folder.appending(path: "agents")),
-            audio: AudioStore(isLive: isLive || UserDefaults.standard.bool(forKey: "sleep")), microphone: MicrophoneStore(isLive: false), brightness: BrightnessStore(isLive: isLive), awake: AwakeStore(isLive: isLive), system: SystemStore(isLive: isLive),
+            audio: AudioStore(isLive: isLive || UserDefaults.standard.bool(forKey: "sleep")), microphone: MicrophoneStore(isLive: false), camera: CameraStore(isLive: isLive), brightness: BrightnessStore(isLive: isLive), awake: AwakeStore(isLive: isLive), system: SystemStore(isLive: isLive),
             music: MusicStore(isLive: isLive), lyrics: LyricsStore(isLive: false), preferences: Preferences(defaults: defaults),
             shortcut: ShortcutStore(defaults: defaults, isLive: isLive), clipboard: ClipboardStore(board: clipboardBoard, pins: nil),
             downloads: DownloadStore(folder: UserDefaults.standard.string(forKey: "downloads").map { URL(filePath: $0) } ?? folder),

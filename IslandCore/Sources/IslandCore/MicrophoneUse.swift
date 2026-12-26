@@ -16,12 +16,18 @@ public enum MicrophoneUse {
         return String(app.dropLast(4))
     }
 
-    public static func activities(for programs: [String], isMuted: Bool) -> [Activity] {
-        guard let first = programs.first else { return [] }
+    /// A camera shows more than a microphone hears, so it gives the symbol and the color. macOS does not tell who uses it,
+    /// but whoever listens at the same time is most likely the one.
+    public static func activities(for programs: [String], isMuted: Bool, cameras: [String] = []) -> [Activity] {
+        guard let first = programs.first else {
+            guard let camera = cameras.first else { return [] }
+            return [Activity(id: "camera", kind: .camera, title: "Camera is on", detail: cameras.count == 1 ? camera : "\(camera) and \(cameras.count - 1) more")]
+        }
+        let hasCamera = !cameras.isEmpty
         return [Activity(
-            id: "microphone", kind: .microphone, title: programs.count == 1 ? first : "\(first) and \(programs.count - 1) more",
-            detail: isMuted ? "Microphone is muted" : "Uses the microphone", action: isMuted ? .unmuteMicrophone : .muteMicrophone,
-            symbol: isMuted ? "mic.slash.fill" : nil
+            id: "microphone", kind: hasCamera ? .camera : .microphone, title: programs.count == 1 ? first : "\(first) and \(programs.count - 1) more",
+            detail: isMuted ? hasCamera ? "Camera, mic is muted" : "Microphone is muted" : hasCamera ? "Camera and microphone" : "Uses the microphone",
+            action: isMuted ? .unmuteMicrophone : .muteMicrophone, symbol: isMuted && !hasCamera ? "mic.slash.fill" : nil
         )]
     }
 }

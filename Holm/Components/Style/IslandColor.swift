@@ -13,6 +13,8 @@ extension Color {
     static let islandClipboard = Color(red: 0.42, green: 0.86, blue: 0.86)
     static let islandSound = Color.white
     /// The orange that macOS and iPhones use for it.
+    /// The green of the light beside the camera.
+    static let islandCamera = Color(red: 0.24, green: 0.86, blue: 0.36)
     static let islandMicrophone = Color(red: 1, green: 0.58, blue: 0.1)
     static let islandWarning = Color(red: 1, green: 0.85, blue: 0.3)
 

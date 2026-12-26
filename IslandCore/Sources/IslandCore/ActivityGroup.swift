@@ -8,7 +8,7 @@ public enum ActivityGroup: String, CaseIterable, Codable, Sendable {
         case .timerFinished, .timerRunning, .breakRunning, .stopwatch: .timer
         case .eventSoon, .reminderDue: .calendar
         case .batteryCritical, .batteryLow, .systemStrained, .awake: .system
-        case .microphone: .microphone
+        case .camera, .microphone: .microphone
         case .music: .music
         case .powerConnected, .outputConnected, .screenshotTaken, .diskConnected, .diskEjected: .devices
         case .connectionLost, .connectionBack: .internet

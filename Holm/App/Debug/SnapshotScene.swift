@@ -373,6 +373,11 @@ struct SnapshotScene {
         SnapshotScene(
             name: "battery-peek", activities: BatteryState(level: 0.08, isPluggedIn: false).activities, state: .peek
         ),
+        SnapshotScene(name: "camera", activities: MicrophoneUse.activities(for: [], isMuted: false, cameras: ["FaceTime HD Camera"])),
+        SnapshotScene(name: "camera-peek", activities: MicrophoneUse.activities(for: [], isMuted: false, cameras: ["FaceTime HD Camera"]), state: .peek),
+        SnapshotScene(name: "camera-call", activities: MicrophoneUse.activities(for: ["Zoom"], isMuted: false, cameras: ["FaceTime HD Camera"]), state: .peek),
+        SnapshotScene(name: "camera-muted", activities: MicrophoneUse.activities(for: ["Zoom"], isMuted: true, cameras: ["FaceTime HD Camera"]), state: .peek),
+        SnapshotScene(name: "camera-timer", activities: [MockData.timer] + MicrophoneUse.activities(for: ["Zoom"], isMuted: false, cameras: ["FaceTime HD Camera"])),
         SnapshotScene(name: "microphone", activities: MicrophoneUse.activities(for: ["Zoom"], isMuted: false)),
         SnapshotScene(name: "microphone-peek", activities: MicrophoneUse.activities(for: ["Zoom"], isMuted: false), state: .peek),
         SnapshotScene(name: "microphone-muted", activities: MicrophoneUse.activities(for: ["Google Chrome"], isMuted: true), state: .peek),
