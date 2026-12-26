@@ -63,6 +63,7 @@ final class IslandModel {
     let shortcut: ShortcutStore
     let levelKeys = LevelKeys()
     let quickEntry = QuickEntryStore()
+    let dictation = DictationStore()
     let keySounds: KeySoundStore
     let sleepTimer: SleepTimerStore
     private let agents: AgentStore
@@ -151,6 +152,7 @@ final class IslandModel {
             self?.publishCapture()
             self?.keySounds.isInCall = self?.microphone.programs.isEmpty == false
         }
+        dictation.onText = { [weak self] in self?.quickEntry.write($0) }
         camera.onChange = { [weak self] in
             guard let self else { return }
             publishCapture()

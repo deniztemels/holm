@@ -278,7 +278,9 @@ struct SnapshotScene {
             model.calendar.look(at: MockData.week[0])
         }, state: .open(.calendar)),
         SnapshotScene(name: "calendar-other-day", setUp: { $0.calendar.show(MockData.week, access: .allowed) }, state: .open(.calendar), keys: Array(repeating: .tab, count: 32) + [.space]),
-        SnapshotScene(name: "entry-empty", state: .open(.quickEntry)),
+        SnapshotScene(name: "entry-empty", setUp: { $0.dictation.show(.off) }, state: .open(.quickEntry)),
+        SnapshotScene(name: "entry-listening", setUp: { $0.dictation.show(.listening, level: 0.7) }, state: .open(.quickEntry)),
+        SnapshotScene(name: "entry-blocked", setUp: { $0.dictation.show(.blocked) }, state: .open(.quickEntry)),
         write("entry", "yarın 14:00 dişçi"),
         write("entry-timer", "25 min"),
         write("entry-long", "cuma 10'da Introduction to Algorithms final sınavı için sınıfa git"),

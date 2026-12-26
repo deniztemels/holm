@@ -22,7 +22,7 @@ Closed, it is only as wide as what it has to say. When two things happen at once
 | **Shelf** | Drop files, folders, links or text on the island, drag them out later or send them with AirDrop. <kbd>Space</kbd> previews a file, and Copy All or <kbd>⌘C</kbd> copies everything at once. The little stack at the bottom drags all of it out in one go. What you put there is still there after a restart, even if a file was renamed or moved. Of files it keeps references, never copies. A right click on a file makes it smaller, turns a picture into a JPEG, copies its text, or combines PDFs. The original stays as it is. |
 | **Screenshots** | New ones land on the shelf and show up for a moment, ready to be dragged. A button copies the text in it, which is read on your Mac. *Off until you turn it on.* |
 | **Clipboard** | The last 20 copies, a click away. Type to search, and pin what you need again. Only pins are kept on disk, and what a password manager marks as secret is never read. *Off until you turn it on.* |
-| **Microphone and camera** | An orange symbol while an app listens, with its name and a button to mute, and a green one while a camera is on. The edge lights up green for a moment when that begins. Holm itself never listens or looks. |
+| **Microphone and camera** | An orange symbol while an app listens, with its name and a button to mute, and a green one while a camera is on. The edge lights up green for a moment when that begins. Holm itself never looks, and listens only when you say a reminder. |
 | **Downloads** | How far they are, and the finished file ready to be dragged. *Off until you turn it on.* |
 | **Controls** | Volume, output device, battery with the time it lasts, processor, memory and disk on one page. |
 | **Claude Code** | Working, needs you, done. It needs a small hook, see [Integrations](Integrations/README.md). |
@@ -30,6 +30,8 @@ Closed, it is only as wide as what it has to say. When two things happen at once
 ![Lyrics, calendar with reminders, shelf, clipboard, timer and controls](docs/pages.png)
 
 The waves beside a song dance on their own. In Settings they can follow the real sound instead: macOS asks once whether Holm may listen to what the Mac plays, and the sound becomes five numbers and is never kept.
+
+A reminder or a timer can also be said: "tomorrow at two dentist" or "yirmi beş dakika". The words are recognized on your Mac, in its first two languages at once, and Holm listens only from your click until you stop talking.
 
 Keyboard sounds are off until you turn them on in Settings. Then every key sounds like one of four keyboards: Walnut, Felt, Pebble or Brass. A key sounds from where it sits, going down and coming up, and never twice the same. A bell for Return and clicks for the mouse can be added, and everything stays quiet while the microphone is in use. macOS asks for Input Monitoring. Holm never stores or sends which key it was.
 

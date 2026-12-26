@@ -26,6 +26,13 @@ final class QuickEntryStore {
         return true
     }
 
+    /// Somebody said it instead of typing it.
+    func write(_ text: String) {
+        guard state == .typing || state == .failed else { return }
+        self.text = String(text.prefix(120))
+        state = .typing
+    }
+
     func change(to state: State) { self.state = state }
 
     /// Brings a line back after the island was closed.

@@ -200,6 +200,27 @@ extension SnapshotRenderer {
         print("emptied:", !files.fileExists(atPath: file.path))
     }
 
+    /// `-speech <folder>` listens to files instead of the microphone.
+    static func trySpeech(_ model: IslandModel, _ camera: Camera, _ folder: URL) async throws {
+        let place = URL(filePath: UserDefaults.standard.string(forKey: "speech") ?? "")
+        for file in try FileManager.default.contentsOfDirectory(at: place, includingPropertiesForKeys: nil).sorted(by: { $0.path < $1.path }) where file.pathExtension == "aiff" {
+            model.open(.quickEntry)
+            model.quickEntry.clear()
+            var steps: [String] = []
+            model.dictation.onText = { steps.append($0); model.quickEntry.write($0) }
+            let start = Date.now
+            model.dictation.hear(file)
+            while model.dictation.isOn, Date.now.timeIntervalSince(start) < 15 { try await Task.sleep(for: .seconds(0.05)) }
+            print("speech \(file.lastPathComponent): \(model.dictation.state) «\(model.quickEntry.text)» \(String(describing: model.quickEntry.entry?.meaning)) steps: \(steps)")
+            if steps.count > 2, model.canAdd(model.quickEntry.entry) {
+                try await Task.sleep(for: .seconds(0.5))
+                try write(try await capture(camera), "spoken-\(file.deletingPathExtension().lastPathComponent)", folder)
+            }
+            model.close()
+            try await Task.sleep(for: .seconds(0.4))
+        }
+    }
+
     /// `-bell YES` films the end of a timer and of a focus. Without a sound.
     static func tryBell(_ model: IslandModel, _ camera: Camera, _ folder: URL) async throws {
         model.preferences.playsSound = false

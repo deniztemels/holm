@@ -47,6 +47,7 @@ final class IslandMenu: NSObject {
             add("Start Stopwatch", "stopwatch", to: menu) { $0.stopwatch.toggle() }
         }
         add("New Reminder or Timer…", "square.and.pencil", to: menu) { $0.open(.quickEntry) }
+        add("Speak a Reminder or Timer", "mic", to: menu) { $0.speakEntry() }
         addModes(to: menu)
         addSleepTimer(to: menu)
         addDisks(to: menu)

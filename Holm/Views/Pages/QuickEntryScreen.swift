@@ -1,6 +1,28 @@
 import IslandCore
 import SwiftUI
 
+/// Listens while somebody talks. The light around it grows with the voice.
+private struct VoiceButton: View {
+    var model: IslandModel
+
+    var body: some View {
+        let dictation = model.dictation, isListening = dictation.state == .listening
+        CircleButton(title: isListening ? "Stop Listening" : "Say It", symbol: isListening ? "waveform" : "mic.fill", isOn: isListening) {
+            if dictation.state == .blocked { SystemSettings.open(.microphone) } else { model.speakEntry() }
+        }
+        .background {
+            if isListening {
+                Circle()
+                    .fill(.white.opacity(0.22))
+                    .scaleEffect(1 + 0.5 * dictation.level)
+                    .animation(IslandMotion.reduceMotion ? nil : .smooth(duration: 0.16), value: dictation.level)
+            }
+        }
+        .opacity(dictation.state == .preparing || dictation.state == .writing ? 0.5 : 1)
+        .animation(IslandMotion.control, value: dictation.state)
+    }
+}
+
 /// One line to type into, and below it what it means. Words that say when light up while they are typed.
 struct QuickEntryScreen: View {
     var model: IslandModel
@@ -21,22 +43,21 @@ struct QuickEntryScreen: View {
                             .foregroundStyle(store.state == .failed ? Color.red : .islandSecondary)
                             .contentTransition(.opacity)
                         Spacer(minLength: 8)
-                        if model.canAdd(entry) {
-                            Image(systemName: "return")
-                                .font(.system(size: 12, weight: .bold))
-                                .foregroundStyle(Color.islandSecondary)
-                                .transition(.opacity)
-                                .accessibilityLabel("Return adds it")
-                        }
                     }
                     .lineLimit(1)
                 }
+                if model.canAdd(entry), !model.dictation.isOn {
+                    CircleButton(title: "Add", symbol: "return", action: model.addEntry)
+                        .transition(.blurReplace)
+                }
+                if store.state == .typing || store.state == .failed { VoiceButton(model: model) }
             }
             .animation(IslandMotion.control, value: entry?.meaning)
             .animation(IslandMotion.control, value: store.state)
         }
         .frame(height: 52)
-        .accessibilityElement(children: .combine)
+        .onDisappear { model.dictation.cancel() }
+        .accessibilityElement(children: .contain)
         .accessibilityLabel("New reminder or timer")
         .accessibilityValue(store.text)
     }
@@ -89,6 +110,13 @@ struct QuickEntryScreen: View {
     }
 
     private func detail(for entry: QuickEntry?) -> String {
+        switch model.dictation.state {
+        case .preparing: return "One moment…"
+        case .listening where store.text.isEmpty: return "Say it, for example “25 minutes”"
+        case .blocked: return "The microphone is not allowed"
+        case .failed where store.text.isEmpty: return "Nothing understood. Try again or type it"
+        default: break
+        }
         switch store.state {
         case .failed: return model.reminders.access == .denied ? "Allow Reminders in System Settings › Privacy" : "Could not be saved"
         case .done, .saving, .typing: break
