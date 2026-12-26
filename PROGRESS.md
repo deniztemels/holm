@@ -505,3 +505,13 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - Third part of the timer page: start, pause, lap and reset, with hundredths. From three laps on the best one is green and the worst one red. Like the timer it stores when it began, so sleep and a relaunch do not disturb it.
 - It runs beside a timer. In the closed island it counts in seconds, around a camera housing in minutes, and as the second activity it is only its symbol. It also stands on Now while it is used, and in the right-click menu.
 - Cost: 0.3 % of a core closed, nothing while paused, about 16 % while its page is open. The ring and the digits are drawn on their own, which was 20 % before.
+
+## A calendar with the whole month
+
+- The page opens with the month. A click on the large date leaves only the next six days, and that choice is remembered.
+- Two fingers up and down turn the month, one at a time. The new one slides in from the side it lies on.
+- A click on an event shows all of it in the place of the plan: time and length, place (a click opens Maps), calendar, guests and notes, with "Open in Calendar", "Count Days" and "Join". Escape or the arrow goes back.
+- A day that is not today has its name and distance above the plan. The bar of an event that runs fills up.
+- An event speaks again when it begins, not only ten minutes ahead.
+- The month is read away from the main thread and kept until the calendar changes. All events are sorted into their days once and not once for every day.
+- `-month YES` tries it with events. Not tried: the real calendar with many entries, and the links to Calendar and Maps, because they would open apps.

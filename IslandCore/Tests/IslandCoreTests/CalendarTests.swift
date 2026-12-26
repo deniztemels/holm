@@ -48,6 +48,49 @@ struct CalendarEventTests {
         #expect(board.ranked(at: now + 35 * 60).isEmpty)
     }
 
+    @Test func speaksAgainWhenItBegins() {
+        var board = ActivityBoard(), limiter = AnnouncementLimiter()
+        board.publish(CalendarEvent.activities(for: [event("a", in: 30)]), from: "calendar")
+        let first = limiter.next(in: board.ranked(at: now + 20 * 60), at: now + 20 * 60 + 0.4)
+        #expect(first?.id.hasPrefix("event-a") == true)
+        #expect(limiter.next(in: board.ranked(at: now + 29 * 60), at: now + 29 * 60) == nil)
+        let second = limiter.next(in: board.ranked(at: now + 30 * 60), at: now + 30 * 60)
+        #expect(second?.id.hasPrefix("event-now-a") == true)
+    }
+
+    @Test func sortsAWholeMonthAtOnce() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "Europe/Istanbul"))
+        let start = try #require(calendar.date(from: DateComponents(year: 2026, month: 3, day: 1)))
+        let end = try #require(calendar.date(from: DateComponents(year: 2026, month: 4, day: 1)))
+        func day(_ number: Int) -> Date { calendar.date(byAdding: .day, value: number - 1, to: start)! }
+        let events = [
+            CalendarEvent(id: "trip", title: "", start: day(1) - 3 * 24 * 3600, end: day(3)),
+            CalendarEvent(id: "talk", title: "", start: day(5) + 3600, end: day(5) + 7200),
+            CalendarEvent(id: "night", title: "", start: day(5) + 23 * 3600, end: day(6) + 3600),
+            CalendarEvent(id: "moment", title: "", start: day(9), end: day(9)),
+            CalendarEvent(id: "off", title: "", start: day(5), end: day(6), isOff: true),
+            CalendarEvent(id: "april", title: "", start: end, end: end + 3600),
+            CalendarEvent(id: "last", title: "", start: day(31), end: end + 48 * 3600)
+        ]
+        let days = CalendarEvent.byDay(events, from: start, to: end, calendar: calendar).mapValues { $0.map(\.id) }
+        #expect(days == [day(1): ["trip"], day(2): ["trip"], day(5): ["talk", "night"], day(6): ["night"], day(9): ["moment"], day(31): ["last"]])
+    }
+
+    @Test func knowsHowMuchIsOver() {
+        let event = event("a", in: 0)
+        #expect(event.progress(at: now - 60) == 0)
+        #expect(event.progress(at: now + 1800) == 0.5)
+        #expect(event.progress(at: now + 9000) == 1)
+    }
+
+    @Test func notesLoseTheirSmallPrint() {
+        let details = CalendarEvent.Details(notes: "<p>Hello&nbsp;there</p><br>\n\n  -----  \nSecond line &amp; more\n")
+        #expect(details.notes == "Hello there\nSecond line & more")
+        #expect(CalendarEvent.Details(notes: " \n --- \n").notes == nil)
+        #expect(CalendarEvent.Details(notes: String(repeating: "a\n", count: 50)).notes?.split(separator: "\n").count == 12)
+    }
+
     @Test func allDayAndDeclinedEventsDoNotCount() {
         let events = [event("day", in: 5, isAllDay: true), event("declined", in: 5, isOff: true)]
         #expect(CalendarEvent.activities(for: events).isEmpty)

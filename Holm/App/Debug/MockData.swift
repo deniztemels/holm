@@ -23,15 +23,18 @@ enum MockData {
     static let reading = SystemReading(processor: 0.26, memory: 0.74, disk: 0.96)
     static let week: [CalendarEvent] = {
         let today = Calendar.current.startOfDay(for: .now)
-        func event(_ title: String, _ start: Date, _ hours: Double, _ color: NSColor, place: String? = nil, isAllDay: Bool = false, link: String? = nil) -> CalendarEvent {
+        func event(_ title: String, _ start: Date, _ hours: Double, _ color: NSColor, place: String? = nil, isAllDay: Bool = false, link: String? = nil, details: CalendarEvent.Details = .init()) -> CalendarEvent {
             let color = color.usingColorSpace(.sRGB)!
             return CalendarEvent(
                 id: title + "\(start)", title: title, location: place, start: start, end: start + hours * 3600, isAllDay: isAllDay,
-                meetingLink: link.flatMap(URL.init), color: .init(red: color.redComponent, green: color.greenComponent, blue: color.blueComponent)
+                meetingLink: link.flatMap(URL.init), color: .init(red: color.redComponent, green: color.greenComponent, blue: color.blueComponent), details: details
             )
         }
         return [
-            event("CS 300", .now - 1200, 1, .systemOrange, place: "FENS G077", link: "https://zoom.us/j/1"),
+            event(
+                "CS 300", .now - 1200, 1, .systemOrange, place: "FENS G077", link: "https://zoom.us/j/1",
+                details: .init(calendar: "University", notes: "Bring the printed homework.\n\nThe quiz covers chapters 4 to 6.", people: 24, repeats: true)
+            ),
             event("Gym", .now + 5400, 1, .systemGreen),
             event("Dinner", .now + 9000, 2, .systemPurple, place: "Karaköy"),
             event("MATH 201", today + 24 * 3600 + 32400, 2, .systemBlue, place: "FASS 1097"),

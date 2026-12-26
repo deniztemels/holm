@@ -59,9 +59,11 @@ enum SnapshotRenderer {
                 model.timer.stop()
                 for scene in scenes {
                     model.stopwatch.show(nil)
+                    model.timer.stop()
                     controller.simulatedPointer = SnapshotScene.away
                     if !isLive { model.music.show(nil) }
                     model.calendar.show([], access: .notAsked)
+                    model.calendar.prefersMonth(true)
                     model.reminders.show([], access: .denied)
                     model.shortcut.show(nil)
                     if model.isOpen {
@@ -95,6 +97,7 @@ enum SnapshotRenderer {
             if UserDefaults.standard.bool(forKey: "settings") { try await photographSettings(model, folder) }
             if UserDefaults.standard.bool(forKey: "touch") { try await tryGestures(model, controller, camera, folder) }
             if UserDefaults.standard.bool(forKey: "ruler") { try await tryRuler(model, controller, camera, folder) }
+            if UserDefaults.standard.bool(forKey: "month") { try await tryMonth(model, controller, camera, folder) }
             if UserDefaults.standard.bool(forKey: "menu") { describe(IslandMenu(model: model).makeMenu()) }
             if UserDefaults.standard.string(forKey: "downloads") != nil { try await followDownloads(model, camera, folder) }
             if UserDefaults.standard.bool(forKey: "sleep") { try await trySleepTimer(model) }

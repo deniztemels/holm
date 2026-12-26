@@ -148,6 +148,64 @@ extension SnapshotRenderer {
         print("pointer gone:", model.phase)
     }
 
+    /// Two fingers over a place of the island, five steps long. Through the queue, because some views ask which event is on its way.
+    static func scroll(_ step: CGSize, at place: CGPoint, in window: NSWindow) async throws {
+        // Events that were made here have no window, so somebody has to hand them over.
+        let watch = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { event in
+            guard event.window == nil else { return event }
+            window.sendEvent(event)
+            return nil
+        }
+        defer { watch.map(NSEvent.removeMonitor) }
+        for phase in [Int64(1), 2, 2, 2, 2, 4] {
+            guard let event = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: 0, wheel2: 0, wheel3: 0) else { continue }
+            // Without a window the place counts from the corner of the screen.
+            event.location = CGPoint(x: place.x, y: (NSScreen.screens.first?.frame.height ?? 0) - place.y)
+            event.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
+            event.setIntegerValueField(.scrollWheelEventScrollPhase, value: phase)
+            event.setDoubleValueField(.scrollWheelEventPointDeltaAxis1, value: phase == 4 ? 0 : step.height)
+            event.setDoubleValueField(.scrollWheelEventPointDeltaAxis2, value: phase == 4 ? 0 : step.width)
+            if let event = NSEvent(cgEvent: event) { NSApp.postEvent(event, atStart: false) }
+            try await Task.sleep(for: .seconds(0.03))
+        }
+    }
+
+    /// `-month YES` turns the month with two fingers, opens an event and goes back.
+    static func tryMonth(_ model: IslandModel, _ controller: IslandController, _ camera: Camera, _ folder: URL) async throws {
+        let window = controller.window
+        controller.simulatedPointer = CGPoint(x: window.frame.midX, y: window.frame.maxY - 100)
+        model.calendar.show(MockData.week, access: .allowed)
+        model.open(.calendar)
+        try await film("month-open", camera, folder, height: 640, seconds: 0.7, every: 3)
+        func tell(_ step: String) {
+            print("month \(step): \(model.calendar.month?.start.formatted(.iso8601.year().month()) ?? "none"), detail \(model.calendar.detail?.title ?? "none"), page \(model.page), open \(model.isOpen)")
+        }
+        tell("opened")
+        let grid = CGPoint(x: 380, y: window.frame.height - 130)
+        try await scroll(CGSize(width: 0, height: -20), at: grid, in: window)
+        try await film("month-later", camera, folder, height: 640, seconds: 0.5, every: 2)
+        tell("up with two fingers")
+        try await scroll(CGSize(width: 0, height: 20), at: grid, in: window)
+        try await Task.sleep(for: .seconds(0.8))
+        tell("down with two fingers")
+        for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            NSEvent.mouseEvent(
+                with: kind, location: CGPoint(x: 200, y: window.frame.height - 240), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+            ).map(window.sendEvent)
+        }
+        try await film("month-detail", camera, folder, height: 760, seconds: 0.6, every: 3)
+        tell("clicked an event")
+        try write(try await capture(camera), "month-detail", folder)
+        type(.escape, into: window)
+        try await Task.sleep(for: .seconds(0.6))
+        tell("escape")
+        try await scroll(CGSize(width: -40, height: 0), at: grid, in: window)
+        try await Task.sleep(for: .seconds(0.8))
+        tell("sideways")
+        type(.escape, into: window)
+    }
+
     /// `-ruler YES` drags, throws, clicks and scrolls the ruler of the timer and moves it with keys.
     static func tryRuler(_ model: IslandModel, _ controller: IslandController, _ camera: Camera, _ folder: URL) async throws {
         let window = controller.window
@@ -196,23 +254,7 @@ extension SnapshotRenderer {
         tell("keys: two up, one down, away")
         // Through the queue and with a place, because the ruler asks where the event on its way is.
         let from = model.timer.customMinutes
-        // Events that were made here have no window, so somebody has to hand them over.
-        let watch = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { event in
-            guard event.window == nil else { return event }
-            window.sendEvent(event)
-            return nil
-        }
-        defer { watch.map(NSEvent.removeMonitor) }
-        for phase in [Int64(1), 2, 2, 2, 2, 4] {
-            guard let event = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: 0, wheel2: 0, wheel3: 0) else { continue }
-            // Without a window the place counts from the corner of the screen.
-            event.location = CGPoint(x: 320, y: (NSScreen.screens.first?.frame.height ?? 0) - y)
-            event.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
-            event.setIntegerValueField(.scrollWheelEventScrollPhase, value: phase)
-            event.setDoubleValueField(.scrollWheelEventPointDeltaAxis2, value: phase == 4 ? 0 : -30)
-            if let event = NSEvent(cgEvent: event) { NSApp.postEvent(event, atStart: false) }
-            try await Task.sleep(for: .seconds(0.03))
-        }
+        try await scroll(CGSize(width: -30, height: 0), at: CGPoint(x: 320, y: y), in: window)
         try await Task.sleep(for: .seconds(0.8))
         tell("scrolled from \(from)")
         type(.escape, into: window)

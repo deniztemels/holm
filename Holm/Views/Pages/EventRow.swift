@@ -15,7 +15,16 @@ struct EventRow: View {
     var body: some View {
         HStack(spacing: 11) {
             Capsule()
-                .fill(event.tint)
+                .fill(event.tint.opacity(isRunning ? 0.35 : 1))
+                .overlay(alignment: .top) {
+                    // Fills up while the event runs.
+                    if isRunning {
+                        Rectangle()
+                            .fill(event.tint)
+                            .scaleEffect(y: event.progress(at: now), anchor: .top)
+                    }
+                }
+                .clipShape(.capsule)
                 .frame(width: 5, height: 36)
                 .frame(width: markWidth)
             VStack(alignment: .leading, spacing: 1) {
@@ -28,7 +37,7 @@ struct EventRow: View {
             .lineLimit(1)
             .accessibilityElement(children: .combine)
             Spacer(minLength: 0)
-            if let link = event.meetingLink, event.start - CalendarEvent.leadTime <= now, now < event.end {
+            if let link = event.meetingLink, event.canJoin(at: now) {
                 TextButton(title: "Join", isMain: true, color: .islandBreak) { NSWorkspace.shared.open(link) }
             }
         }
