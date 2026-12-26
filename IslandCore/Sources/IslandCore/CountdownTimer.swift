@@ -82,7 +82,7 @@ public struct CountdownTimer: Codable, Equatable, Sendable {
                     id: "timer", kind: kind, title: title, detail: "Paused, \(left) min left",
                     // The same clock as while it runs, only standing still.
                     badge: seconds < 3600 ? "\(seconds / 60):\(seconds % 60 < 10 ? "0" : "")\(seconds % 60)" : "\(left)m",
-                    action: .resumeTimer, progress: duration > 0 ? remaining / duration : 0
+                    action: .resumeTimer, progress: duration > 0 ? remaining / duration : 0, isPaused: true
                 )
             ]
         }

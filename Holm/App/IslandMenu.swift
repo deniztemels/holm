@@ -41,6 +41,11 @@ final class IslandMenu: NSObject {
             add("Start 25 Minutes", "timer", to: menu) { $0.timer.start(minutes: 25) }
             add("Start Pomodoro", "cup.and.saucer", to: menu) { $0.timer.startPomodoro() }
         }
+        if let watch = model.stopwatch.watch {
+            add(watch.isPaused ? "Resume Stopwatch" : "Pause Stopwatch", "stopwatch", to: menu) { $0.stopwatch.toggle() }
+        } else {
+            add("Start Stopwatch", "stopwatch", to: menu) { $0.stopwatch.toggle() }
+        }
         add("New Reminder or Timer…", "square.and.pencil", to: menu) { $0.open(.quickEntry) }
         addModes(to: menu)
         addSleepTimer(to: menu)

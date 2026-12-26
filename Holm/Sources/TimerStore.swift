@@ -11,7 +11,7 @@ final class TimerStore {
     private static let modeKey = "timerMode"
 
     /// What the page of a new timer shows.
-    enum Mode: String, CaseIterable { case timer = "Timer", pomodoro = "Pomodoro" }
+    enum Mode: String, CaseIterable { case timer = "Timer", pomodoro = "Pomodoro", stopwatch = "Stopwatch" }
 
     private(set) var timer: CountdownTimer? {
         didSet {

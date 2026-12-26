@@ -135,7 +135,7 @@ private struct TimerPeek: View {
     var body: some View {
         TimerTicker(timer: timer) { remaining in
             HStack(spacing: 12) {
-                TimerRingButton(timer: timer, remaining: remaining, color: store.color, size: 40, action: store.toggle)
+                RingButton(timer: timer, remaining: remaining, color: store.color, size: 40, action: store.toggle)
                 Text(store.pomodoro?.phase.name ?? "Timer")
                     .font(.islandTitle)
                     .lineLimit(1)

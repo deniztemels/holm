@@ -23,6 +23,7 @@ extension Activity.Kind {
         case .batteryCritical: "battery.0percent"
         case .systemStrained: "gauge.with.dots.needle.100percent"
         case .timerRunning: "timer"
+        case .stopwatch: "stopwatch.fill"
         case .breakRunning: "cup.and.saucer.fill"
         case .agentRunning: "terminal.fill"
         case .agentFinished: "checkmark.circle.fill"
@@ -42,7 +43,7 @@ extension Activity.Kind {
 
     var tint: Color {
         switch self {
-        case .timerRunning, .timerFinished: .islandTimer
+        case .timerRunning, .timerFinished, .stopwatch: .islandTimer
         case .breakRunning: .islandBreak
         case .eventSoon, .reminderDue: .islandCalendar
         case .agentWaiting, .agentRunning, .agentFinished: .islandAgent

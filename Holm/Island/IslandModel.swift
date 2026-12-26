@@ -43,6 +43,7 @@ final class IslandModel {
     let motion = FluidMotion(layout: .closed(width: nil, second: nil))
 
     let timer: TimerStore
+    let stopwatch: StopwatchStore
     let calendar: CalendarStore
     let reminders: ReminderStore
     let shelf: ShelfStore
@@ -91,13 +92,14 @@ final class IslandModel {
     let endOfEntry = Schedule()
 
     init(
-        timer: TimerStore = TimerStore(), calendar: CalendarStore = CalendarStore(), reminders: ReminderStore = ReminderStore(), shelf: ShelfStore = ShelfStore(), agents: AgentStore = AgentStore(),
+        timer: TimerStore = TimerStore(), stopwatch: StopwatchStore = StopwatchStore(), calendar: CalendarStore = CalendarStore(), reminders: ReminderStore = ReminderStore(), shelf: ShelfStore = ShelfStore(), agents: AgentStore = AgentStore(),
         audio: AudioStore = AudioStore(), microphone: MicrophoneStore = MicrophoneStore(), brightness: BrightnessStore = BrightnessStore(), awake: AwakeStore = AwakeStore(), system: SystemStore = SystemStore(),
         music: MusicStore = MusicStore(), lyrics: LyricsStore = LyricsStore(), preferences: Preferences = Preferences(), shortcut: ShortcutStore = ShortcutStore(),
         clipboard: ClipboardStore = ClipboardStore(), screenshots: ScreenshotStore = ScreenshotStore(), downloads: DownloadStore = DownloadStore(),
         disks: DiskStore = DiskStore(), connection: ConnectionStore = ConnectionStore(), locks: LockStore = LockStore()
     ) {
         self.timer = timer
+        self.stopwatch = stopwatch
         self.calendar = calendar
         self.reminders = reminders
         self.shelf = shelf
@@ -134,6 +136,7 @@ final class IslandModel {
         shortcut.onPress = { [weak self] in self?.toggle() }
         levelKeys.onPress = { [weak self] in self?.press($0, isFine: $1) ?? false }
         timer.onChange = { [weak self] in self?.publish($0, from: "timer") }
+        stopwatch.onChange = { [weak self] in self?.publish($0, from: "stopwatch") }
         calendar.onChange = { [weak self] in self?.publish($0, from: "calendar") }
         reminders.onChange = { [weak self] in self?.publish($0, from: "reminders") }
         microphone.onChange = { [weak self] in self?.publish($0, from: "microphone") }
@@ -166,6 +169,7 @@ final class IslandModel {
     private func startSources() {
         shortcut.start()
         publish(timer.activities, from: "timer")
+        publish(stopwatch.activities, from: "stopwatch")
         calendar.start()
         reminders.start()
         agents.start()

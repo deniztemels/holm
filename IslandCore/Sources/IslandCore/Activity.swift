@@ -12,6 +12,7 @@ public struct Activity: Identifiable, Equatable, Sendable {
         case systemStrained
         case timerRunning
         case breakRunning
+        case stopwatch
         case microphone
         case agentRunning
         case downloading
@@ -35,7 +36,7 @@ public struct Activity: Identifiable, Equatable, Sendable {
         public var isCountdown: Bool { self == .timerRunning || self == .breakRunning }
 
         /// A clock the user started, whether it still runs or calls.
-        public var isClock: Bool { isCountdown || self == .timerFinished }
+        public var isClock: Bool { isCountdown || self == .timerFinished || self == .stopwatch }
 
         /// Has its moment when it is announced and does not stay in the closed island after that.
         /// The words of a calendar would take the place of a timer or a song for a quarter of an hour.
@@ -45,7 +46,7 @@ public struct Activity: Identifiable, Equatable, Sendable {
         public var isAnnounced: Bool {
             switch self {
             case .agentWaiting, .timerFinished, .eventSoon, .reminderDue, .batteryCritical, .systemStrained, .agentFinished: true
-            case .timerRunning, .breakRunning, .microphone, .agentRunning, .downloading, .music, .awake: false
+            case .timerRunning, .breakRunning, .stopwatch, .microphone, .agentRunning, .downloading, .music, .awake: false
             case .powerConnected, .outputConnected, .screenshotTaken, .downloadFinished, .connectionLost, .connectionBack, .diskConnected, .diskEjected: false
             }
         }
@@ -100,12 +101,16 @@ public struct Activity: Identifiable, Equatable, Sendable {
     public var end: Date?
     /// The moment a countdown runs toward.
     public var deadline: Date?
+    /// The moment a stopwatch counts from.
+    public var since: Date?
+    /// A clock that stands still.
+    public var isPaused = false
     public var action: Action?
 
     public init(
         id: String, kind: Kind, title: String, detail: String = "", badge: String? = nil,
         start: Date? = nil, end: Date? = nil, deadline: Date? = nil, action: Action? = nil,
-        symbol: String? = nil, progress: Double? = nil
+        symbol: String? = nil, progress: Double? = nil, since: Date? = nil, isPaused: Bool = false
     ) {
         self.id = id
         self.kind = kind
@@ -118,6 +123,8 @@ public struct Activity: Identifiable, Equatable, Sendable {
         self.action = action
         self.symbol = symbol
         self.progress = progress
+        self.since = since
+        self.isPaused = isPaused
     }
 
     /// After a relaunch or a long sleep the beginning is no news anymore.

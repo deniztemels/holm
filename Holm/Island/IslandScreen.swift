@@ -39,7 +39,7 @@ extension Activity.Kind {
     /// The screen that explains an activity.
     var screen: IslandScreen? {
         switch self {
-        case .timerRunning, .breakRunning, .timerFinished: .timer
+        case .timerRunning, .breakRunning, .timerFinished, .stopwatch: .timer
         case .batteryCritical, .systemStrained: .controls
         case .music: .home
         case .eventSoon, .reminderDue: .calendar
