@@ -99,7 +99,7 @@ final class IslandPanel: NSPanel {
         if event.type == .leftMouseDown, !(contentView?.hitTest(event.locationInWindow) is ShelfDragView) { onHold?(true) }
         if event.type == .scrollWheel, event.momentumPhase.isEmpty {
             if event.phase == .began {
-                movesContent = (contentView?.hitTest(event.locationInWindow) as? ScrollWheelView)?.isSideways == true
+                movesContent = (contentView?.hitTest(event.locationInWindow) as? ScrollWheelView)?.sidewaysStep != nil
                 isTurningPages = turnsPages?() ?? true
                 pageDrag = pagesFollow?() == true ? PageDrag() : nil
                 dropsMomentum = false

@@ -493,3 +493,9 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - The ruler is one drawing. Its ends fade by the opacity of the lines, not by a blur, which would cost something in every frame.
 - The island stays open while a control is held, even if the pointer leaves it. This also helps the volume. Something dragged from the shelf is left out, because the island would be in its way.
 - `-ruler YES` tries all of it with events. Not tried: a real trackpad.
+
+## A pomodoro of one's own
+
+- Focus, break, long break and the number of rounds stand side by side, and the ruler changes the one that is chosen. The line below shows the whole cycle, and the time on the right says when the last focus would be over.
+- The lengths belong to the plan now, and so do the rounds. They are remembered, and the menu and the button on Now start the same plan. A pomodoro that an older version saved goes on with four rounds.
+- The page remembers whether it was a timer or a pomodoro.

@@ -11,8 +11,8 @@ struct PomodoroTrack: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let gap = 4.0
-            let steps = Pomodoro.steps
+            let steps = plan.steps
+            let gap = steps.count > 8 ? 3.0 : 4
             // Breaks would be too thin to see at their true length.
             let weights = steps.map { max(Double(plan.minutes(for: $0)), Double(plan.focus) * 0.3) }
             let unit = (geometry.size.width - gap * Double(steps.count - 1)) / weights.reduce(0, +)

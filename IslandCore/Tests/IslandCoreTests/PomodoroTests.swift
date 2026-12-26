@@ -46,4 +46,35 @@ struct PomodoroTests {
         pomodoro.advance()
         #expect(try JSONDecoder().decode(Pomodoro.self, from: JSONEncoder().encode(pomodoro)) == pomodoro)
     }
+
+    @Test func plansCanBeChosen() {
+        var plan = Pomodoro.Plan(focus: 40, shortBreak: 8, longBreak: 20, rounds: 2)
+        #expect(plan.steps == [.focus, .shortBreak, .focus, .longBreak])
+        #expect(plan.minutesOfWork == 88)
+        plan[.rounds] = 1
+        #expect(plan.steps == [.focus, .longBreak])
+        #expect(plan.minutesOfWork == 40)
+        plan[.rounds] = 99
+        plan[.shortBreak] = 0
+        #expect(plan.rounds == 8 && plan.shortBreak == 1)
+        #expect(plan.steps.count == 16)
+    }
+
+    @Test func aChosenPlanSaysItsRounds() {
+        let activity = CountdownTimer(minutes: 40, startingAt: now).activities(in: Pomodoro(plan: .init(focus: 40, shortBreak: 8, longBreak: 20, rounds: 2))).first
+        #expect(activity?.detail == "Round 1 of 2")
+    }
+
+    /// What versions before the choice of rounds have saved.
+    @Test func readsAnOldPomodoro() throws {
+        let old = Data(#"{"plan":{"focus":25,"shortBreak":5,"longBreak":15},"step":3}"#.utf8)
+        let pomodoro = try JSONDecoder().decode(Pomodoro.self, from: old)
+        #expect(pomodoro.plan == .classic)
+        #expect(pomodoro.step == 3 && pomodoro.phase == .shortBreak && pomodoro.round == 2)
+    }
+
+    @Test func aDamagedPlanStaysUsable() throws {
+        let plan = try JSONDecoder().decode(Pomodoro.Plan.self, from: Data(#"{"focus":0,"shortBreak":500,"longBreak":15,"rounds":0}"#.utf8))
+        #expect(plan == Pomodoro.Plan(focus: 1, shortBreak: 30, longBreak: 15, rounds: 1))
+    }
 }

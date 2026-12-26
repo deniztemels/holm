@@ -372,8 +372,13 @@ struct SnapshotScene {
         SnapshotScene(name: "awake-open", activities: [AwakeSpan.untilTurnedOff.activity(from: .now)], state: .open(.home)),
         SnapshotScene(name: "battery", activities: BatteryState(level: 0.08, isPluggedIn: false).activities),
         SnapshotScene(name: "disk", activities: MockData.reading.activities(processorIsStrained: false), state: .peek),
-        SnapshotScene(name: "timer-new", setUp: { $0.timer.stop() }, state: .open(.timer)),
-        SnapshotScene(name: "pomodoro-new", setUp: { $0.timer.stop() }, state: .open(.timer), keys: [.tab, .tab, .space]),
+        SnapshotScene(name: "timer-new", setUp: { $0.timer.stop(); $0.timer.mode = .timer }, state: .open(.timer)),
+        SnapshotScene(name: "pomodoro-new", setUp: { $0.timer.stop(); $0.timer.mode = .pomodoro }, state: .open(.timer)),
+        SnapshotScene(name: "pomodoro-rounds", setUp: {
+            $0.timer.stop()
+            $0.timer.mode = .pomodoro
+            $0.timer.plan = Pomodoro.Plan(focus: 45, shortBreak: 10, longBreak: 30, rounds: 6)
+        }, state: .open(.timer), keys: [.tab, .tab, .tab, .tab, .tab, .tab, .space]),
         SnapshotScene(name: "timer-running", setUp: { $0.timer.show(MockData.countdown(25, left: 1072)) }, state: .open(.timer)),
         SnapshotScene(name: "timer-running-peek", state: .peek),
         SnapshotScene(name: "timer-running-closed"),

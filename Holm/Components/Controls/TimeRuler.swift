@@ -1,14 +1,16 @@
 import IslandCore
 import SwiftUI
 
-/// Chooses minutes on a ruler that slides below a mark, like the timer in the Dynamic Island of an iPhone.
+/// Chooses a number, mostly minutes, on a ruler that slides below a mark, like the timer in the Dynamic Island of an iPhone.
 /// Can be dragged, thrown, scrolled, clicked and moved with the arrow keys.
 struct TimeRuler<Label: View>: View {
     @Binding var minutes: Int
+    private let name: String
+    private let color: Color
     /// Drawn below the ruler with the minute that is under the mark right now, also while the ruler is still sliding.
     @ViewBuilder var label: (Int) -> Label
 
-    private let ruler = MinuteRuler(spacing: 11.5, range: CountdownTimer.allowedMinutes)
+    private let ruler: MinuteRuler
     @State private var position: Double
     /// Where the ruler was when the finger touched it.
     @State private var start: Double?
@@ -17,20 +19,26 @@ struct TimeRuler<Label: View>: View {
     @State private var scrolls = 0
     @FocusState private var isFocused: Bool
 
-    init(minutes: Binding<Int>, @ViewBuilder label: @escaping (Int) -> Label) {
+    init(
+        _ name: String = "Minutes", minutes: Binding<Int>, in range: ClosedRange<Int>, spacing: Double = 11.5, color: Color = .islandTimer,
+        @ViewBuilder label: @escaping (Int) -> Label = { _ in EmptyView() }
+    ) {
         _minutes = minutes
+        self.name = name
+        self.color = color
+        ruler = MinuteRuler(spacing: spacing, range: range)
         self.label = label
         _position = State(initialValue: Double(minutes.wrappedValue))
     }
 
     var body: some View {
-        RulerFace(position: position, ruler: ruler) {
+        RulerFace(position: position, ruler: ruler, color: color) {
             // Lies over the ruler only, and not over the buttons below it.
             Color.clear
                 .contentShape(.rect)
                 .onGeometryChange(for: Double.self) { $0.size.width } action: { width = $0 }
                 .gesture(drag)
-                .overlay { ScrollWheelReader(followsContent: true, isSideways: true, onScroll: scroll) }
+                .overlay { ScrollWheelReader(followsContent: true, sidewaysStep: ruler.spacing, onScroll: scroll) }
                 .overlay { FocusRing(outline: .rect(cornerRadius: 12), isFocused: isFocused) }
                 .focusable(interactions: .edit)
                 .focused($isFocused)
@@ -41,8 +49,8 @@ struct TimeRuler<Label: View>: View {
                     return .handled
                 }
                 .accessibilityElement()
-                .accessibilityLabel("Minutes")
-                .accessibilityValue("\(minutes) minutes")
+                .accessibilityLabel(name)
+                .accessibilityValue("\(minutes)")
                 .accessibilityAdjustableAction { direction in
                     switch direction {
                     case .increment: glide(to: minutes + 1)
@@ -108,6 +116,7 @@ private struct RulerFace<Touch: View, Label: View>: View, Animatable {
 
     var position: Double
     var ruler: MinuteRuler
+    var color: Color
     @ViewBuilder var touch: Touch
     @ViewBuilder var label: (Int) -> Label
 
@@ -122,7 +131,7 @@ private struct RulerFace<Touch: View, Label: View>: View, Animatable {
                 .frame(height: Self.numbers + Self.lines)
                 .overlay { touch }
             Mark()
-                .fill(Color.islandTimer)
+                .fill(color)
                 .frame(width: 9, height: 7)
                 .padding(.top, 5)
                 .accessibilityHidden(true)
@@ -142,12 +151,12 @@ private struct RulerFace<Touch: View, Label: View>: View, Animatable {
             line.opacity = edge * (0.34 + 0.66 * light)
             let height = Self.lines * (0.62 + 0.38 * edge)
             let shape = CGRect(x: x - 1.75, y: Self.numbers + (Self.lines - height) / 2, width: 3.5, height: height)
-            line.fill(Path(roundedRect: shape, cornerRadius: 1.75), with: .color(.islandTimer))
-            guard minute.isMultiple(of: 5) else { continue }
+            line.fill(Path(roundedRect: shape, cornerRadius: 1.75), with: .color(color))
+            guard ruler.spacing > 20 ? minute > 0 : minute.isMultiple(of: 5) else { continue }
             var number = context
             number.opacity = edge * (0.5 + 0.5 * light)
             number.draw(
-                Text("\(minute)").font(.system(size: 11, weight: .semibold, design: .rounded)).foregroundStyle(Color.islandTimer),
+                Text("\(minute)").font(.system(size: 11, weight: .semibold, design: .rounded)).foregroundStyle(color),
                 at: CGPoint(x: x, y: 6)
             )
         }

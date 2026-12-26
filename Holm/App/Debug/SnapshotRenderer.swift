@@ -144,7 +144,7 @@ enum SnapshotRenderer {
                 model.timer.stop()
                 model.open(.timer)
                 try await Task.sleep(for: .seconds(1))
-                model.timer.start(.classic)
+                model.timer.startPomodoro()
                 try await film("8-start", camera, folder)
                 model.timer.pause()
                 try await film("9-pause", camera, folder)

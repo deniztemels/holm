@@ -7,6 +7,11 @@ final class TimerStore {
     private static let key = "timer"
     private static let pomodoroKey = "pomodoro"
     private static let minutesKey = "timerMinutes"
+    private static let planKey = "pomodoroPlan"
+    private static let modeKey = "timerMode"
+
+    /// What the page of a new timer shows.
+    enum Mode: String, CaseIterable { case timer = "Timer", pomodoro = "Pomodoro" }
 
     private(set) var timer: CountdownTimer? {
         didSet {
@@ -24,12 +29,21 @@ final class TimerStore {
             if customMinutes != oldValue { defaults.set(customMinutes, forKey: Self.minutesKey) }
         }
     }
+    /// The lengths for the next pomodoro.
+    var plan = Pomodoro.Plan.classic {
+        didSet { if plan != oldValue { defaults.set(try? JSONEncoder().encode(plan), forKey: Self.planKey) } }
+    }
+    var mode = Mode.timer {
+        didSet { if mode != oldValue { defaults.set(mode.rawValue, forKey: Self.modeKey) } }
+    }
     @ObservationIgnored var onChange: (([Activity]) -> Void)?
     @ObservationIgnored private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         if let minutes = defaults.object(forKey: Self.minutesKey) as? Int { customMinutes = minutes.clamped(to: CountdownTimer.allowedMinutes) }
+        if let saved = defaults.data(forKey: Self.planKey).flatMap({ try? JSONDecoder().decode(Pomodoro.Plan.self, from: $0) }) { plan = saved }
+        if let saved = defaults.string(forKey: Self.modeKey).flatMap(Mode.init) { mode = saved }
         guard let data = defaults.data(forKey: Self.key),
               let saved = try? JSONDecoder().decode(CountdownTimer.self, from: data) else { return }
         // First, because setting the timer saves both, even here. The other way around the rounds are lost with every launch.
@@ -45,7 +59,7 @@ final class TimerStore {
         timer = CountdownTimer(minutes: minutes, startingAt: .now)
     }
 
-    func start(_ plan: Pomodoro.Plan) {
+    func startPomodoro() {
         let pomodoro = Pomodoro(plan: plan)
         self.pomodoro = pomodoro
         timer = CountdownTimer(minutes: pomodoro.minutes, startingAt: .now)

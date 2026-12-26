@@ -34,6 +34,6 @@ public struct MinuteRuler: Equatable, Sendable {
         return first...max(Int((position + half).rounded(.up)).clamped(to: first...max(range.upperBound, first)), first)
     }
 
-    /// How bright a line is: one for the time that was chosen, zero for the rest, and in between while it passes the mark.
-    public static func light(of minute: Int, at position: Double) -> Double { (position - Double(minute) + 0.5).clamped(to: 0...1) }
+    /// How bright a line is: one up to the mark, zero behind it, and in between while it comes closer.
+    public static func light(of minute: Int, at position: Double) -> Double { (position - Double(minute) + 1).clamped(to: 0...1) }
 }
