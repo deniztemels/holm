@@ -19,6 +19,8 @@ struct PeekView: View {
                             .padding(.trailing, 10)
                     } else if activity.kind.isCountdown, let timer = model.timer.timer {
                         TimerPeek(store: model.timer, timer: timer, activity: activity)
+                    } else if [.powerConnected, .batteryLow, .batteryCritical].contains(activity.kind), let level = activity.progress {
+                        BatteryPeek(activity: activity, level: level, close: model.close)
                     } else if activity.kind == .screenshotTaken, let url = model.shelf.list.screenshots.last {
                         ScreenshotPeek(url: url, store: model.shelf) { model.open(.shelf) }
                     } else if case .addToShelf(let url) = activity.action {

@@ -31,6 +31,7 @@ extension Activity.Kind {
         case .music: "music.note"
         case .awake: "lightbulb.fill"
         case .powerConnected: "bolt.fill"
+        case .batteryLow: "battery.25percent"
         case .outputConnected: "headphones"
         case .screenshotTaken: "photo"
         case .connectionLost: "wifi.slash"
@@ -47,7 +48,7 @@ extension Activity.Kind {
         case .breakRunning: .islandBreak
         case .eventSoon, .reminderDue: .islandCalendar
         case .agentWaiting, .agentRunning, .agentFinished: .islandAgent
-        case .batteryCritical: .red
+        case .batteryCritical, .batteryLow: .red
         case .systemStrained, .awake: .islandWarning
         case .microphone: .islandMicrophone
         case .music: .primary

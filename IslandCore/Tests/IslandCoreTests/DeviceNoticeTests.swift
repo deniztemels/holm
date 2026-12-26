@@ -15,6 +15,32 @@ struct DeviceNoticeTests {
         #expect(watch.notice(for: battery(true)) == nil)
     }
 
+    @Test func aLowBatteryIsSaidOnce() {
+        func level(_ level: Double, _ isPluggedIn: Bool = false) -> BatteryState { BatteryState(level: level, isPluggedIn: isPluggedIn) }
+        var watch = PowerWatch()
+        #expect(watch.notice(for: level(0.21)) == nil)
+        let notice = watch.notice(for: level(0.2))
+        #expect(notice?.kind == .batteryLow && notice?.title == "20% Battery")
+        #expect(watch.notice(for: level(0.2)) == nil)
+        #expect(watch.notice(for: level(0.19)) == nil)
+        // Charged for a while, and on the way down again.
+        #expect(watch.notice(for: level(0.19, true))?.kind == .powerConnected)
+        #expect(watch.notice(for: level(0.25, true)) == nil)
+        #expect(watch.notice(for: level(0.25)) == nil)
+        #expect(watch.notice(for: level(0.18))?.title == "18% Battery")
+        // Low at launch is no news.
+        var late = PowerWatch()
+        #expect(late.notice(for: level(0.15)) == nil)
+        #expect(late.notice(for: level(0.14)) == nil)
+    }
+
+    @Test func aFullBatteryIsSaidOnce() {
+        var watch = PowerWatch()
+        #expect(watch.notice(for: BatteryState(level: 0.99, isPluggedIn: true)) == nil)
+        #expect(watch.notice(for: BatteryState(level: 1, isPluggedIn: true))?.title == "Fully charged")
+        #expect(watch.notice(for: BatteryState(level: 1, isPluggedIn: true)) == nil)
+    }
+
     @Test func onlyANewOutputOutsideTheMacIsNews() {
         var watch = OutputWatch()
         #expect(watch.notice(for: 1, name: "Speakers", symbol: "", isBuiltIn: true) == nil)

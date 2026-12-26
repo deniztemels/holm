@@ -91,8 +91,14 @@ struct SnapshotScene {
         SnapshotScene(name: "welcome", state: .open(.welcome)),
         SnapshotScene(name: "welcome-gestures", state: .open(.welcome), keys: [.tab, .space]),
         SnapshotScene(name: "charger", setUp: { model in
-            model.notify(Activity(id: "power", kind: .powerConnected, title: "Plugged in", badge: "68%"))
-        }, state: .announcement),
+            model.notify(Activity(id: "power", kind: .powerConnected, title: "Plugged in", badge: "68%", progress: 0.68))
+        }, state: .announcement, rest: 1.6),
+        SnapshotScene(name: "charged", setUp: { model in
+            model.notify(Activity(id: "power", kind: .powerConnected, title: "Fully charged", badge: "100%", progress: 1))
+        }, state: .announcement, rest: 1.6),
+        SnapshotScene(name: "battery-low", setUp: { model in
+            model.notify(Activity(id: "power", kind: .batteryLow, title: "20% Battery", badge: "20%", progress: 0.2))
+        }, state: .announcement, rest: 1.2),
         SnapshotScene(name: "headphones", setUp: { model in
             model.notify(Activity(id: "output", kind: .outputConnected, title: "AirPods Pro", badge: "52%", symbol: "airpods.pro", progress: 0.52))
         }, state: .announcement),
@@ -376,6 +382,7 @@ struct SnapshotScene {
         SnapshotScene(name: "awake-timer", activities: [MockData.timer, AwakeSpan.twoHours.activity(from: .now)]),
         SnapshotScene(name: "awake-open", activities: [AwakeSpan.untilTurnedOff.activity(from: .now)], state: .open(.home)),
         SnapshotScene(name: "battery", activities: BatteryState(level: 0.08, isPluggedIn: false).activities),
+        SnapshotScene(name: "battery-critical", activities: BatteryState(level: 0.08, isPluggedIn: false).activities, state: .peek, rest: 1.2),
         SnapshotScene(name: "disk", activities: MockData.reading.activities(processorIsStrained: false), state: .peek),
         SnapshotScene(name: "timer-new", setUp: { $0.timer.stop(); $0.timer.mode = .timer }, state: .open(.timer)),
         SnapshotScene(name: "pomodoro-new", setUp: { $0.timer.stop(); $0.timer.mode = .pomodoro }, state: .open(.timer)),
@@ -396,20 +403,20 @@ struct SnapshotScene {
         SnapshotScene(name: "timer-running-peek", setUp: { $0.timer.show(MockData.countdown(25, left: 1072)) }, state: .peek),
         SnapshotScene(name: "timer-running-closed", setUp: { $0.timer.show(MockData.countdown(25, left: 1072)) }),
         SnapshotScene(name: "timer-long", setUp: { $0.timer.show(MockData.countdown(180, left: 9000)) }, state: .open(.timer)),
-        SnapshotScene(name: "timer-long-closed"),
+        SnapshotScene(name: "timer-long-closed", setUp: { $0.timer.show(MockData.countdown(180, left: 9000)) }),
         SnapshotScene(name: "timer-paused", setUp: { model in
             model.timer.show(MockData.countdown(25, left: 1072))
             model.timer.pause()
         }, state: .open(.timer)),
-        SnapshotScene(name: "timer-paused-closed"),
+        SnapshotScene(name: "timer-paused-closed", setUp: { $0.timer.show(MockData.countdown(25, left: 1072)); $0.timer.pause() }),
         SnapshotScene(name: "timer-over", setUp: { $0.timer.show(MockData.countdown(25, left: 0)) }, state: .open(.timer)),
         SnapshotScene(name: "timer-ends-while-open", setUp: { $0.timer.show(MockData.countdown(25, left: 0.6)) }, state: .open(.timer)),
         SnapshotScene(name: "pomodoro-focus", setUp: { $0.timer.show(MockData.countdown(25, left: 610), MockData.pomodoro(step: 2)) }, state: .open(.timer)),
         SnapshotScene(name: "pomodoro-break", setUp: { $0.timer.show(MockData.countdown(5, left: 190), MockData.pomodoro(step: 3)) }, state: .open(.timer)),
-        SnapshotScene(name: "pomodoro-break-peek", state: .peek),
-        SnapshotScene(name: "pomodoro-break-closed"),
+        SnapshotScene(name: "pomodoro-break-peek", setUp: { $0.timer.show(MockData.countdown(5, left: 190), MockData.pomodoro(step: 3)) }, state: .peek),
+        SnapshotScene(name: "pomodoro-break-closed", setUp: { $0.timer.show(MockData.countdown(5, left: 190), MockData.pomodoro(step: 3)) }),
         SnapshotScene(name: "pomodoro-over", setUp: { $0.timer.show(MockData.countdown(25, left: 0), MockData.pomodoro(step: 2)) }, state: .open(.timer)),
-        SnapshotScene(name: "pomodoro-over-peek", state: .peek),
+        SnapshotScene(name: "pomodoro-over-peek", setUp: { $0.timer.show(MockData.countdown(25, left: 0), MockData.pomodoro(step: 2)) }, state: .peek),
         SnapshotScene(name: "timer-done", setUp: { $0.timer.stop() }, activities: [MockData.finished], state: .announcement),
         SnapshotScene(name: "key-tab", activities: [MockData.event, MockData.timer], state: .open(.home), keys: [.tab]),
         SnapshotScene(name: "key-down", activities: [MockData.event, MockData.timer], state: .open(.home), keys: [.tab, .down, .down]),

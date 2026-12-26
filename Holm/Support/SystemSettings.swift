@@ -14,4 +14,9 @@ enum SystemSettings {
         guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane.rawValue)") else { return }
         NSWorkspace.shared.open(url)
     }
+
+    /// The page with Low Power Mode.
+    static func openBattery() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.Battery-Settings.extension") { NSWorkspace.shared.open(url) }
+    }
 }

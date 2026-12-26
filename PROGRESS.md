@@ -515,3 +515,11 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - An event speaks again when it begins, not only ten minutes ahead.
 - The month is read away from the main thread and kept until the calendar changes. All events are sorted into their days once and not once for every day.
 - `-month YES` tries it with events. Not tried: the real calendar with many entries, and the links to Calendar and Maps, because they would open apps.
+
+## The battery, like on an iPhone
+
+- The charger: the charge flows into a green battery, the number runs along and the bolt strikes at the end.
+- 20 % on the way down is said once, with a red battery that calls with three rings. A click opens the Battery page of System Settings, because macOS lets no other app switch Low Power Mode. The activity at 10 % stays and looks the same.
+- "Fully charged" is said once as well.
+- The closed island shows the battery itself and not only a symbol.
+- Every movement ends after about three seconds. `-power YES` films them. Not tried: a real charger, because nobody was there to plug it in.

@@ -170,6 +170,20 @@ extension SnapshotRenderer {
         }
     }
 
+    /// `-power YES` films the charger and the low battery.
+    static func tryPower(_ model: IslandModel, _ camera: Camera, _ folder: URL) async throws {
+        for (name, notice) in [
+            ("charger", Activity(id: "power", kind: .powerConnected, title: "Plugged in", badge: "68%", progress: 0.68)),
+            ("low", Activity(id: "power-low", kind: .batteryLow, title: "20% Battery", badge: "20%", progress: 0.2))
+        ] {
+            model.close()
+            try await Task.sleep(for: .seconds(1))
+            model.notify(notice, for: 6)
+            try await film("power-\(name)", camera, folder, height: 130, seconds: 1.8, every: 4)
+            model.close()
+        }
+    }
+
     /// `-month YES` turns the month with two fingers, opens an event and goes back.
     static func tryMonth(_ model: IslandModel, _ controller: IslandController, _ camera: Camera, _ folder: URL) async throws {
         let window = controller.window
