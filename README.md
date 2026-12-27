@@ -37,7 +37,7 @@ A right click on a copied text, a text on the shelf or a picture with words tran
 
 Keyboard sounds are off until you turn them on in Settings. Then every key sounds like one of four keyboards: Walnut, Felt, Pebble or Brass. A key sounds from where it sits, going down and coming up, and never twice the same. A bell for Return and clicks for the mouse can be added, and everything stays quiet while the microphone is in use. macOS asks for Input Monitoring. Holm never stores or sends which key it was.
 
-It greets you with a small lock that opens when you unlock the Mac. It also speaks up for a moment when the volume or the brightness changes, a screenshot is taken, or a charger, headphones or a disk connect. Headphones bring their battery, and a disk a button to eject it, which also stays in the menu of a right click. When the internet is gone, it says so, and again when it is back. Warnings appear only when there is a problem: battery at 20% and again at 10%, processor above 90% for two minutes, disk above 95%.
+It greets you with a small lock that opens when you unlock the Mac. It also speaks up for a moment when the volume or the brightness changes, a screenshot is taken, or a charger, headphones or a disk connect. Headphones bring their battery, and a disk a button to eject it, which also stays in the menu of a right click. When the internet is gone, it says so, and again when it is back. Warnings appear only when there is a problem: battery at 20% and again at 10%, processor above 90% for two minutes, disk above 95%. The ones about the processor and the disk are said once and leave again.
 
 ![A charger, a low battery, a finished timer and the volume](docs/moments.png)
 

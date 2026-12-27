@@ -285,9 +285,15 @@ struct GalleryAnimation {
             model.downloadDidFinish(URL(filePath: "/System/Applications/Chess.app"))
             try await wait(5.4)
         },
-        .init(name: "Processor is busy", note: "Above 90% for two minutes.", group: .notices) { model in
-            publish(SystemReading(processor: 0.95, memory: 0.6, disk: 0.6).activities(processorIsStrained: true), on: model)
-            try await wait(5.4)
+        .init(name: "Processor is busy", note: "Above 90% for two minutes. Said once.", group: .notices) { model in
+            var watch = StrainWatch()
+            publish(watch.activities(for: SystemReading(processor: 0.95, memory: 0.6, disk: 0.6), processorIsStrained: true, at: .now), on: model)
+            try await wait(6)
+        },
+        .init(name: "Disk is almost full", note: "Said once, and then it leaves.", group: .notices) { model in
+            var watch = StrainWatch()
+            publish(watch.activities(for: MockData.reading, processorIsStrained: false, at: .now), on: model)
+            try await wait(6)
         },
 
         // MARK: Music
