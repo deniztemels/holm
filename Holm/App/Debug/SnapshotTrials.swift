@@ -599,11 +599,6 @@ extension SnapshotRenderer {
     static func weigh(_ name: String, _ controller: IslandController) async throws {
         let seconds = UserDefaults.standard.double(forKey: "cost")
         guard seconds > 0 else { return }
-        func processorTime() -> Double {
-            var usage = rusage()
-            getrusage(RUSAGE_SELF, &usage)
-            return Double(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec) + Double(usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1_000_000
-        }
         // The movement into the scene and its picture do not count.
         try await Task.sleep(for: .seconds(1.5))
         let start = processorTime()
@@ -856,7 +851,7 @@ extension SnapshotRenderer {
     }
 
     /// Opens the lyrics, waits for the next line, scrolls away by a click on another one, and goes back.
-    static func filmLyrics(_ model: IslandModel, _ camera: Camera, _ folder: URL) async throws {
+    static func filmLyrics(_ model: IslandModel, _ controller: IslandController, _ camera: Camera, _ folder: URL) async throws {
         SnapshotScene.all.first { $0.name == "lyrics-home" }?.prepare(model)
         try await Task.sleep(for: .seconds(1.5))
         model.open(.lyrics)
@@ -865,8 +860,94 @@ extension SnapshotRenderer {
         try await film("21-line", camera, folder)
         model.music.seek(to: 53)
         try await film("22-jump", camera, folder)
+
+        // Two fingers look around, and then a line down there is clicked.
+        model.music.seek(to: 8.2)
+        try await Task.sleep(for: .seconds(1.5))
+        let window = controller.window, place = CGPoint(x: 200, y: window.frame.height - 300)
+        try await scroll(CGSize(width: 0, height: -30), at: place, in: window)
+        try await Task.sleep(for: .seconds(0.3))
+        for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            NSEvent.mouseEvent(
+                with: kind, location: place, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+            ).map(window.sendEvent)
+        }
+        try await film("22-click", camera, folder)
+        print("clicked, plays from \(model.music.progress?.position(at: .now) ?? -1)")
+
+        // Without the camera, which costs more than the movement itself.
+        try await Task.sleep(for: .seconds(1.5))
+        for name in ["rest", "jumps"] {
+            let pulse = Pulse()
+            for position in [57.0, 8.2, 36.2, 12.1] {
+                if name == "jumps" { model.music.seek(to: position) }
+                try await Task.sleep(for: .seconds(0.9))
+            }
+            print("lyrics \(name): \(pulse.stop())")
+        }
         model.open(.home)
         try await film("23-lyrics-back", camera, folder)
+    }
+
+    /// `-live YES -seek YES` jumps twice in the song that really plays, right after each other, and goes back. The bar must never return to an old place.
+    static func trySeek(_ model: IslandModel) async throws {
+        let music = model.music
+        music.start()
+        for _ in 0..<40 where music.progress == nil { try await Task.sleep(for: .seconds(0.1)) }
+        guard let player = music.state?.player, music.state?.isPlaying == true, let start = music.progress?.position(at: .now) else { return print("seek: nothing plays") }
+        let began = Date.now, target = start < 100 ? start + 60 : start - 60
+        music.seek(to: target - 20)
+        try await Task.sleep(for: .seconds(0.02))
+        music.seek(to: target)
+        var worst = 0.0, sought = Date.now
+        for _ in 0..<40 {
+            try await Task.sleep(for: .seconds(0.1))
+            guard let shown = music.progress?.position(at: .now) else { continue }
+            worst = max(worst, abs(shown - target - Date.now.timeIntervalSince(sought)))
+        }
+        let heard = await PlayerRemote.position(of: player) ?? -1, shown = music.progress?.position(at: .now) ?? -1
+        print("seek: the bar was never more than \(String(format: "%.2f", worst)) s off, at the end it is \(String(format: "%.2f", shown - heard)) s ahead of the player")
+        sought = .now
+        music.seek(to: start + sought.timeIntervalSince(began))
+        try await Task.sleep(for: .seconds(1))
+    }
+
+    /// Counts the frames of the display that the main thread missed, and what it worked meanwhile.
+    final class Pulse: NSObject {
+        private var link: CADisplayLink?
+        private var last: Double?
+        private var frames = 0, missed = 0, longest = 0.0
+        private let start = CACurrentMediaTime(), work = processorTime()
+
+        override init() {
+            super.init()
+            link = NSScreen.screens.first?.displayLink(target: self, selector: #selector(beat))
+            link?.add(to: .main, forMode: .common)
+        }
+
+        @objc private func beat(_ link: CADisplayLink) {
+            let now = CACurrentMediaTime()
+            if let last {
+                longest = max(longest, now - last)
+                missed += max(Int(((now - last) / link.duration).rounded()) - 1, 0)
+            }
+            last = now
+            frames += 1
+        }
+
+        func stop() -> String {
+            link?.invalidate()
+            let load = (processorTime() - work) / (CACurrentMediaTime() - start) * 100
+            return "\(frames) frames, \(missed) missed, longest wait \(Int(longest * 1000)) ms, \(String(format: "%.1f", load)) % of a core"
+        }
+    }
+
+    /// Of this process so far, in seconds.
+    static func processorTime() -> Double {
+        var usage = rusage()
+        getrusage(RUSAGE_SELF, &usage)
+        return Double(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec) + Double(usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1_000_000
     }
 
     /// The bars dance, settle for a pause and dance again.

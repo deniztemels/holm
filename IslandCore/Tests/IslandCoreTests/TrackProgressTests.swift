@@ -56,6 +56,21 @@ struct TrackProgressTests {
         #expect(progress.corrected(by: song(), current: song(), at: now + 5) == nil)
     }
 
+    @Test func anOldReportDoesNotUndoASeek() {
+        var progress = TrackProgress(position: 10, duration: 200, isPlaying: true, at: now)
+        progress.seek(to: 100, at: now)
+        // The player still names the old place, also in a message of its own.
+        #expect(progress.corrected(by: song(position: 10.5), current: song(), at: now + 0.5) == nil)
+        let paused = TrackProgress.next(after: progress, from: song(), to: song(plays: false, position: 10.5), at: now + 0.5)
+        #expect(paused?.position(at: now + 9) == 100.5)
+        #expect(paused?.isAhead(of: 10.6, at: now + 0.6) == true)
+        // The new place counts at once, and after a while the player is right again.
+        #expect(!progress.isAhead(of: 101, at: now + 0.5))
+        #expect(progress.corrected(by: song(position: 12.5), current: song(), at: now + 2.5)?.position(at: now + 2.5) == 12.5)
+        // Another song has nothing to do with it.
+        #expect(TrackProgress.next(after: progress, from: song(), to: song("B", position: 3), at: now + 0.5)?.position(at: now + 0.5) == 3)
+    }
+
     @Test func writesTimes() {
         #expect(TrackProgress.clock(26.9) == "0:26")
         #expect(TrackProgress.clock(3727) == "1:02:07")

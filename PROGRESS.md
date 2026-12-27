@@ -610,3 +610,13 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - With a second activity the island moves to the left while the bubble leaves to the right. The gap between them is exactly below the camera, so both are equally far away from it. Before, the first one stayed in the middle and only the right side grew.
 - The gap belongs to both for the pointer, one half each, because that is where it goes first.
 - Beside a camera housing nothing changes, there both sides were equal already.
+
+## Lyrics that glide
+
+- A click on a line further down looked broken: the lines from below stood at their final place at once, and the others slid through them. Now the lines of both places are there first, and all of them move in the next frame. A line that leaves stays until it is out of sight.
+- One line after another still pull each other along. A jump to another part moves all lines as one, without a delay.
+- A place that was chosen while another command was still on its way never reached the player, although the words jumped there. Now the last one always arrives.
+- A player goes on naming the old place for a moment. Such words are ignored for two seconds, and then the player is asked once.
+- The lines are measured once for every song and not with every line that begins.
+- Tried with real events: two fingers, then a click on a line. 2 of 225 frames were missed in a debug build during four jumps in a row.
+- Pictures and trials now happen behind the picture of the desktop, where they disturb nobody. `-seen YES` shows them.

@@ -21,7 +21,12 @@ extension SnapshotRenderer {
     }
 
     static func capture(_ camera: Camera) async throws -> CGImage {
-        try await SCScreenshotManager.captureImage(contentFilter: camera.filter, configuration: camera.configuration)
+        // Nothing can be captured while the display sleeps, and it may only do so for a moment.
+        for _ in 0..<20 {
+            if let picture = try? await SCScreenshotManager.captureImage(contentFilter: camera.filter, configuration: camera.configuration) { return picture }
+            try await Task.sleep(for: .seconds(3))
+        }
+        return try await SCScreenshotManager.captureImage(contentFilter: camera.filter, configuration: camera.configuration)
     }
 
     static func film(_ name: String, _ camera: Camera, _ folder: URL, height: Int = 560, seconds: Double = 0.9, every step: Int = 3) async throws {

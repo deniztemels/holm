@@ -57,6 +57,9 @@ final class MusicStore {
     @ObservationIgnored var onProgress: (() -> Void)?
     @ObservationIgnored private var artworkTask: Task<Void, Never>?
     @ObservationIgnored private var isSending = false
+    /// Chosen while another command was still on its way. Only the last place counts.
+    @ObservationIgnored private var nextSeek: (position: Double, state: PlayerState)?
+    private let checking = Schedule()
     @ObservationIgnored private var isGoingBack = false
     /// Something else came than the playlist said, such as a song from the queue, which Music does not tell about.
     @ObservationIgnored private var hasSurprised = false
@@ -142,7 +145,10 @@ final class MusicStore {
             isSending = false
             isBlocked = failure == .notAllowed
             if failure == .notRunning { quit(player.rawValue) }
+            let seek = nextSeek
+            nextSeek = nil
             guard failure == nil else { return }
+            if let seek, self.state?.isSameTrack(as: seek.state) == true { return send(.seek(seek.position)) }
             // The first answer may only now come with the permission to read more.
             if cover?.image == nil { loadCover() }
             if progress == nil { readPosition() }
@@ -187,9 +193,11 @@ final class MusicStore {
     }
 
     func seek(to position: Double) {
-        guard progress != nil else { return }
-        progress?.move(to: position, at: .now)
-        send(.seek(position))
+        guard progress != nil, let state else { return }
+        progress?.seek(to: position, at: .now)
+        if isSending { nextSeek = (position, state) } else { send(.seek(position)) }
+        // Whatever the player did with it, from then on its own word counts.
+        checking.once(after: 2.2) { [weak self] in self?.readPosition() }
     }
 
     // MARK: Modes
@@ -242,7 +250,8 @@ final class MusicStore {
             // Nobody but macOS knows it, and its helper rests while the screen is dark.
             return system.look()
         }
-        guard let duration = state.duration, let current = self.state, current.isSameTrack(as: state) else { return }
+        guard let duration = state.duration, let current = self.state, current.isSameTrack(as: state),
+              progress?.isAhead(of: position, at: .now) != true else { return }
         progress = TrackProgress(position: position, duration: duration, isPlaying: current.isPlaying, at: .now)
     }
 
