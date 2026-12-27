@@ -590,3 +590,11 @@ Holm was in use while this was written, so the app itself was never started. Vie
 ## The first row of a day
 
 - When events arrived after the reminders, the list of the calendar now and then opened half a row too far down and cut its first event. It was there before this night's work too. The list is no longer lazy. The same scene, 48 times: always at the top, where 11 of 48 were cut before.
+
+## The battery in one line
+
+- The colored pane, the ring that was cut off at its edge, the bolt and the number that counted up from zero are gone. They looked cheap. Now it is as on an iPhone: the closed island gets wider and says "Low Battery" on the left and the charge on the right.
+- The number stands still. Charging fills the battery once, and a low one dims three times and rests.
+- Headphones, the closed island and the output on Controls use the same battery and the same digits.
+- A debug build whose bundle identifier ends in `.gallery` opens a window that plays every animation with sample data. `-film <folder>` puts them on sheets without showing anything.
+- Not tried: a real charger and a real camera housing.

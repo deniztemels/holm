@@ -18,7 +18,10 @@ final class IslandModel {
     @ObservationIgnored private(set) var isTurningPage = false
     /// The island was opened from the music, so its player shows even if the Now page goes without it.
     private(set) var callsPlayer = false
-    private(set) var announced: Activity?
+    private(set) var announced: Activity? {
+        // One notice may follow another without closing, and a battery needs less room than the others.
+        didSet { if announced?.kind.isBattery != oldValue?.kind.isBattery { moveOutline() } }
+    }
     enum Level { case volume, brightness }
     /// Takes the place of everything else for a moment while two fingers or the keys change it.
     private(set) var shownLevel: Level? {
@@ -300,6 +303,7 @@ final class IslandModel {
             }
             return .closed(width: resting.first.map(ClosedMetrics.width), second: second?.kind)
         case .announcement where shownLevel != nil, .peek where shownLevel != nil: return .level(notch: notch)
+        case .announcement where showsBattery, .peek where showsBattery: return .battery(notch: notch)
         case .announcement, .peek: return .peek(notch: notch)
         case .receiving: return .receiving(notch: notch)
         case .open where screen == .lyrics:

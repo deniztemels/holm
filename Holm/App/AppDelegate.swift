@@ -7,11 +7,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusMenu: StatusMenuController?
     private lazy var lockScreenPlayer = LockScreenPlayer(model: model)
     private lazy var settings = SettingsWindow(model: model)
+    #if DEBUG
+    private var gallery: AnimationGallery?
+    #endif
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         #if DEBUG
         if let folder = SnapshotRenderer.outputFolder {
             Task { await SnapshotRenderer.run(in: folder) }
+            return
+        }
+        if AnimationGallery.isWanted {
+            if let folder = AnimationGallery.filmFolder {
+                Task { await AnimationGallery.film(in: folder) }
+                return
+            }
+            gallery = AnimationGallery()
+            gallery?.show()
             return
         }
         #endif
@@ -28,5 +40,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if island != nil { model.sleepTimer.stop() }
     }
 
-    func openSettings() { model.openSettings() }
+    func openSettings() {
+        // Without an island there is only the made-up one, and the real sources stay untouched.
+        guard island != nil else { return }
+        model.openSettings()
+    }
 }

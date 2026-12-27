@@ -19,8 +19,8 @@ struct PeekView: View {
                             .padding(.trailing, 10)
                     } else if activity.kind.isCountdown, let timer = model.timer.timer {
                         TimerPeek(store: model.timer, timer: timer, activity: activity)
-                    } else if [.powerConnected, .batteryLow, .batteryCritical].contains(activity.kind), let level = activity.progress {
-                        BatteryPeek(activity: activity, level: level, close: model.close)
+                    } else if activity.kind.isBattery, let level = activity.progress {
+                        BatteryPeek(activity: activity, level: level, notch: model.notch, close: model.close)
                     } else if activity.kind == .screenshotTaken, let url = model.shelf.list.screenshots.last {
                         ScreenshotPeek(url: url, store: model.shelf) { model.open(.shelf) }
                     } else if case .addToShelf(let url) = activity.action {
@@ -111,11 +111,15 @@ private struct NoticePeek: View {
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
-        if let badge = activity.badge {
+        if let level = activity.progress {
+            BatteryCharge(level: level, color: .battery(level), motion: .fills)
+                .padding(.trailing, 10)
+                .transition(.blurReplace)
+        } else if let badge = activity.badge {
             Text(badge)
                 .font(.system(size: 26, weight: .medium, design: .rounded))
                 .monospacedDigit()
-                .foregroundStyle(activity.progress.map(Color.battery) ?? activity.kind.tint)
+                .foregroundStyle(activity.kind.tint)
                 .padding(.trailing, 8)
                 .transition(.blurReplace)
         }

@@ -7,5 +7,7 @@ extension Font {
     static let islandBody = Font.system(size: 13, weight: .semibold)
     /// Numbers of the closed island, round like the large ones inside.
     static let islandClock = Font.system(size: ClosedMetrics.clockSize, weight: .semibold, design: .rounded)
+    /// The charge of a battery and the words beside it. Not round, like the status bar of an iPhone.
+    static let islandCharge = Font.system(size: 14, weight: .semibold)
     static let islandDetail = Font.system(size: 13, weight: .medium)
 }
