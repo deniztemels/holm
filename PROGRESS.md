@@ -604,3 +604,9 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - "Disk is almost full" and "Processor is busy" stood in the closed island as long as they were true, which can be weeks. Now they are said once, for four seconds.
 - The disk speaks up again only after there was clearly more space in between, and the processor after ten minutes at the earliest. The Controls page still shows both in red.
 - The battery below 10 % still stays, because there is something to do about it now.
+
+## Two things around the camera
+
+- With a second activity the island moves to the left while the bubble leaves to the right. The gap between them is exactly below the camera, so both are equally far away from it. Before, the first one stayed in the middle and only the right side grew.
+- The gap belongs to both for the pointer, one half each, because that is where it goes first.
+- Beside a camera housing nothing changes, there both sides were equal already.

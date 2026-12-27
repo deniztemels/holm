@@ -76,6 +76,9 @@ final class FluidMotion: NSObject {
     /// Measured from the closed island. Tied to the moving edge, the bubble would stick out of a growing island like an ear.
     var bubbleCenter: Double { IslandLayout.Bubble.center(bubble.value, beside: closedWidth.value, split: split.value / 100) }
 
+    /// Center of the island, measured from the middle of the screen. Goes along with the bubble that lets go.
+    var shift: Double { IslandLayout.Bubble.shift(beside: closedWidth.value, split: split.value / 100) }
+
     /// Lower edge of the island, measured from the top of the screen.
     var bottom: Double { max(gap.value, 0) + height.value }
 

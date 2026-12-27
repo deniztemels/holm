@@ -241,10 +241,12 @@ final class IslandController {
     private var outline: CGRect { outline(of: model.layout) }
 
     private func outline(of layout: IslandLayout) -> CGRect {
-        let width = layout.target.width
+        // The gap below the camera belongs to the island up to its middle, because that is where a pointer goes first.
+        let gap = layout.split > 0 ? IslandLayout.Bubble.gap / 2 : 0
+        let width = layout.target.width + gap
         let height = layout.gap + layout.target.height + (model.showsPages ? IslandLayout.tabReach : 0)
         // The pointer can rest on the very top row of the screen.
-        return CGRect(x: panel.frame.midX - width / 2, y: panel.frame.maxY - height, width: width, height: height + 1)
+        return CGRect(x: panel.frame.midX + layout.shift - layout.target.width / 2, y: panel.frame.maxY - height, width: width, height: height + 1)
     }
 
     private func updateHitTesting() {
@@ -261,9 +263,7 @@ final class IslandController {
         let isClosed = model.phase == .closed
         if isClosed || !model.pointsAtSecond { bubble = .null }
         if layout.split > 0 {
-            let center = panel.frame.midX + IslandLayout.Bubble.center(layout.bubble, beside: layout.width, split: layout.split)
-            let reach = layout.bubble / 2 + 4
-            bubble = CGRect(x: center - reach, y: shape.minY, width: reach * 2, height: shape.height)
+            bubble = CGRect(x: shape.maxX, y: shape.minY, width: IslandLayout.Bubble.gap / 2 + layout.bubble + 4, height: shape.height)
         } else if isClosed, let notch = model.notch, model.second != nil {
             // The second activity has the side to the right of the camera.
             bubble = CGRect(x: panel.frame.midX + notch.width / 2, y: shape.minY, width: (shape.width - notch.width) / 2, height: shape.height)

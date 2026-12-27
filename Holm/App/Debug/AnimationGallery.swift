@@ -321,6 +321,23 @@ struct GalleryAnimation {
             model.timer.stop()
             try await wait(1.6)
         },
+        .init(name: "Opening two at once", note: "From both sides of the camera into one, and back.", group: .music) { model in
+            MockData.play(on: model)
+            model.timer.show(MockData.countdown(25, left: 1072))
+            try await wait(1.6)
+            model.open(.home)
+            try await wait(1.6)
+            model.close()
+            try await wait(2)
+        },
+        .init(name: "Camera beside a timer", note: "The same with a small bubble.", group: .devices) { model in
+            model.timer.show(MockData.countdown(25, left: 1072))
+            try await wait(1.4)
+            publish(MicrophoneUse.activities(for: [], isMuted: false, cameras: ["FaceTime HD Camera"]), on: model)
+            try await wait(2)
+            publish([], on: model)
+            try await wait(1.4)
+        },
         .init(name: "Lyrics", note: "One line follows the other.", group: .music) { model in
             SnapshotScene.all.first { $0.name == "lyrics-page-turn" }?.prepare(model)
             try await wait(8)

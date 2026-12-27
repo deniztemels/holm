@@ -38,7 +38,7 @@ struct IslandView: View {
                     .allowsHitTesting(false)
             }
         }
-        .modifier(Pulled(motion: model.motion))
+        .modifier(Placed(motion: model.motion))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .ignoresSafeArea()
         // The interface is English only, so numbers follow the same convention.
@@ -49,11 +49,12 @@ struct IslandView: View {
     }
 }
 
+/// Beside a bubble the island stands left of the camera.
 /// The outline grows by the pull, so half of it to the side leaves the other end where it was.
-private struct Pulled: ViewModifier {
+private struct Placed: ViewModifier {
     var motion: FluidMotion
 
     func body(content: Content) -> some View {
-        content.offset(x: motion.pull.value / 2)
+        content.offset(x: motion.shift + motion.pull.value / 2)
     }
 }
