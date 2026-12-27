@@ -19,6 +19,7 @@ final class SystemStore {
     @ObservationIgnored var onNotice: ((Activity) -> Void)?
     @ObservationIgnored private var power = PowerWatch()
     @ObservationIgnored private var watch = LoadWatch(threshold: SystemReading.processorLimit, duration: 120)
+    @ObservationIgnored private var strain = StrainWatch()
     @ObservationIgnored private var lastTicks: ProcessorTicks?
     @ObservationIgnored private var lastActivities: [Activity] = []
     @ObservationIgnored private var processorIsStrained = false
@@ -82,7 +83,7 @@ final class SystemStore {
     }
 
     private func publish() {
-        let list = (battery?.activities ?? []) + reading.activities(processorIsStrained: processorIsStrained)
+        let list = (battery?.activities ?? []) + strain.activities(for: reading, processorIsStrained: processorIsStrained, at: .now)
         guard list != lastActivities else { return }
         lastActivities = list
         onChange?(list)

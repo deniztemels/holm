@@ -37,6 +37,30 @@ struct SystemTests {
         #expect(SystemReading(processor: 1, memory: 0, disk: 0.1).activities(processorIsStrained: true).map(\.id) == ["processor"])
     }
 
+    @Test func aWarningLeavesAndDoesNotComeBackByItself() {
+        var watch = StrainWatch()
+        func isSeen(disk: Double = 0, processor: Bool = false, _ second: Double) -> Bool {
+            watch.activities(for: SystemReading(processor: 0, memory: 0, disk: disk), processorIsStrained: processor, at: now + second)
+                .contains { $0.isVisible(at: now + second) }
+        }
+        #expect(isSeen(disk: 0.96, 0))
+        #expect(isSeen(disk: 0.96, 3))
+        #expect(!isSeen(disk: 0.96, 5))
+        #expect(!isSeen(disk: 0.97, 90_000))
+        // A little space more and less is no news.
+        #expect(!isSeen(disk: 0.94, 90_100))
+        #expect(!isSeen(disk: 0.96, 90_200))
+        #expect(!isSeen(disk: 0.8, 90_300))
+        #expect(isSeen(disk: 0.96, 90_400))
+
+        #expect(isSeen(processor: true, 100_000))
+        #expect(!isSeen(processor: true, 100_030))
+        #expect(!isSeen(100_060))
+        #expect(!isSeen(processor: true, 100_300))
+        #expect(!isSeen(101_000))
+        #expect(isSeen(processor: true, 101_300))
+    }
+
     @Test func loadIsTheShareOfBusyTicks() {
         let first = ProcessorTicks(busy: 100, total: 1000)
         #expect(ProcessorTicks(busy: 150, total: 1100).load(since: first) == 0.5)

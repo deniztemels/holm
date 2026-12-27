@@ -598,3 +598,9 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - Headphones, the closed island and the output on Controls use the same battery and the same digits.
 - A debug build whose bundle identifier ends in `.gallery` opens a window that plays every animation with sample data. `-film <folder>` puts them on sheets without showing anything.
 - Not tried: a real charger and a real camera housing.
+
+## Warnings that leave again
+
+- "Disk is almost full" and "Processor is busy" stood in the closed island as long as they were true, which can be weeks. Now they are said once, for four seconds.
+- The disk speaks up again only after there was clearly more space in between, and the processor after ten minutes at the earliest. The Controls page still shows both in red.
+- The battery below 10 % still stays, because there is something to do about it now.
