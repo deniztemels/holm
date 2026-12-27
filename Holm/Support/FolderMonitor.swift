@@ -14,9 +14,19 @@ final class FolderMonitor {
 
     func stop() { source.cancel() }
 
+    /// Opens a folder and follows it. Returns nothing if that is not possible, or if nobody waits for it anymore.
+    static func follow(_ folder: URL, onChange: @escaping () -> Void) async -> (monitor: FolderMonitor, names: [String])? {
+        guard let (descriptor, names) = await open(folder) else { return nil }
+        guard !Task.isCancelled else {
+            close(descriptor)
+            return nil
+        }
+        return (FolderMonitor(descriptor: descriptor, onChange: onChange), names)
+    }
+
     /// macOS may ask the user first, and opening waits for the answer.
     /// Returns nothing for a folder that cannot be read. It must not look empty, or all of its files would be new once it opens.
-    @concurrent nonisolated static func open(_ folder: URL) async -> (descriptor: Int32, names: [String])? {
+    @concurrent private nonisolated static func open(_ folder: URL) async -> (descriptor: Int32, names: [String])? {
         let path = folder.path(percentEncoded: false)
         let descriptor = Darwin.open(path, O_EVTONLY)
         guard descriptor >= 0 else { return nil }

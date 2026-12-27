@@ -64,7 +64,7 @@ final class IslandMenu: NSObject {
         addSleepTimer(to: menu)
         addDisks(to: menu)
         menu.addItem(.separator())
-        menu.addItem(makeAwakeItem())
+        addAwake(to: menu)
         add("Hide for 1 Hour", "eye.slash", to: menu) { $0.hide() }
         add("Settings…", "gearshape", to: menu) { $0.openSettings() }
         return menu
@@ -106,14 +106,10 @@ final class IslandMenu: NSObject {
         guard let player = state.player else { return }
         if let isShuffling = modes.isShuffling { add("Shuffle", "shuffle", to: menu) { $0.music.toggleShuffle() }.state = isShuffling ? .on : .off }
         guard let current = modes.repeats else { return }
-        let item = menu.addItem(withTitle: "Repeat", action: nil, keyEquivalent: "")
-        item.image = NSImage(systemSymbolName: "repeat", accessibilityDescription: nil)
-        item.state = current == .off ? .off : .on
-        let choices = NSMenu()
+        let choices = addChoices("Repeat", "repeat", isOn: current != .off, to: menu)
         for mode in PlayerModes.Repeat.choices(for: player) {
             add(mode.title, nil, to: choices) { $0.music.setRepeat(mode) }.state = mode == current ? .on : .off
         }
-        item.submenu = choices
     }
 
     /// Beside shuffle and repeat, because it is about the same music.
@@ -125,10 +121,7 @@ final class IslandMenu: NSObject {
         case .endOfSong: "Music Stops After This Song"
         case .minutes: "Music Stops at \((sleep.end ?? .now).formatted(date: .omitted, time: .shortened))"
         }
-        let item = menu.addItem(withTitle: title, action: nil, keyEquivalent: "")
-        item.image = NSImage(systemSymbolName: "moon.zzz", accessibilityDescription: nil)
-        item.state = sleep.choice == nil ? .off : .on
-        let choices = NSMenu()
+        let choices = addChoices(title, "moon.zzz", isOn: sleep.choice != nil, to: menu)
         for choice in SleepChoice.all where choice != .endOfSong || sleep.canWaitForSong || sleep.choice == .endOfSong {
             let isChosen = sleep.choice == choice
             // The one with the check mark turns it off again.
@@ -138,7 +131,6 @@ final class IslandMenu: NSObject {
             choices.addItem(.separator())
             add("Turn Off", nil, to: choices) { $0.sleepTimer.stop() }
         }
-        item.submenu = choices
     }
 
     /// The button beside a new disk is gone after a moment, but the disk is needed for longer.
@@ -150,18 +142,12 @@ final class IslandMenu: NSObject {
             add("Eject \(disks[0].name)", "eject", to: menu) { $0.disks.eject(disks[0].url) }
             return
         }
-        let item = menu.addItem(withTitle: "Eject", action: nil, keyEquivalent: "")
-        item.image = NSImage(systemSymbolName: "eject", accessibilityDescription: nil)
-        let choices = NSMenu()
+        let choices = addChoices("Eject", "eject", isOn: false, to: menu)
         for disk in disks { add(disk.name, nil, to: choices) { $0.disks.eject(disk.url) } }
-        item.submenu = choices
     }
 
-    private func makeAwakeItem() -> NSMenuItem {
-        let item = NSMenuItem(title: "Keep the Mac Awake", action: nil, keyEquivalent: "")
-        item.image = NSImage(systemSymbolName: "lightbulb", accessibilityDescription: nil)
-        item.state = model.awake.span == nil ? .off : .on
-        let choices = NSMenu()
+    private func addAwake(to menu: NSMenu) {
+        let choices = addChoices("Keep the Mac Awake", "lightbulb", isOn: model.awake.span != nil, to: menu)
         for span in AwakeSpan.allCases {
             let isChosen = model.awake.span == span
             // The one with the check mark turns it off again.
@@ -171,8 +157,16 @@ final class IslandMenu: NSObject {
             choices.addItem(.separator())
             add("Turn Off", nil, to: choices) { $0.awake.stop() }
         }
+    }
+
+    /// A line that opens a menu of its own.
+    private func addChoices(_ title: String, _ symbol: String, isOn: Bool, to menu: NSMenu) -> NSMenu {
+        let item = menu.addItem(withTitle: title, action: nil, keyEquivalent: "")
+        item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        item.state = isOn ? .on : .off
+        let choices = NSMenu()
         item.submenu = choices
-        return item
+        return choices
     }
 
     @discardableResult

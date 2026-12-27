@@ -625,3 +625,9 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - The keyboard order of the buttons costs macOS a tenth of a page turn and a fifth of the lyrics page. Without it the first press of Tab would be lost, so it stays.
 - The calendar begins to move about 70 ms after the click and the Now page after 50 ms, the others after 10 to 40. No single part of a day in the month is to blame. Building the month at once instead of after the week saved too little to be sure of.
 - `-motion YES` opens, turns pages and closes, and says for every step how long it took to begin and how many frames were missed.
+
+## Tidier files again
+
+- `IslandModel+Sources` holds where the activities come from, what can be done with them and what the user turns on. The model itself keeps what it alone may change: opening and closing, pages, notices and the outline.
+- Screenshots and downloads begin to follow their folders in one place, `FolderMonitor.follow`.
+- The four menus inside the menu of the island are made in one place, and `SoundTap` reads CoreAudio with `AudioProperty` like everything else.
