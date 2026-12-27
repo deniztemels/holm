@@ -146,7 +146,7 @@ enum SnapshotRenderer {
                 try await film("4-close", camera, folder)
                 model.timer.start(minutes: 25)
                 try await film("7-split", camera, folder)
-                let bubble = IslandLayout.Bubble.center(model.layout.bubble, beside: model.layout.width, split: 1)
+                let bubble = IslandLayout.Bubble.center(model.layout.bubble, beside: model.layout.width, split: 1) + model.layout.shift
                 controller.simulatedPointer = CGPoint(x: frame.midX + bubble, y: frame.maxY - 6)
                 try await Task.sleep(for: .seconds(1))
                 print("bubble shows \(model.focus?.kind as Any) in \(model.phase)")

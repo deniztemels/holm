@@ -53,6 +53,9 @@ nonisolated struct IslandLayout: Equatable {
             let width = width(bubble, beside: island, split: split)
             return island / 2 - width / 2 + (gap + width) * split
         }
+
+        /// How far both move to the left, so the camera has the middle of the gap above it and either side is equally far away.
+        static func shift(beside island: Double, split: Double) -> Double { -(island + gap) / 2 * split }
     }
 
     static let panelSize = CGSize(width: 640, height: 900)
@@ -73,6 +76,8 @@ nonisolated struct IslandLayout: Equatable {
 
     var topRadius: Double { gap > 0 ? cornerRadius : -flare }
     var bottom: Double { gap + height }
+    /// Center of the island, measured from the middle of the screen.
+    var shift: Double { Bubble.shift(beside: width, split: split) }
 
     /// Where a click reaches the island. The empty one is too low to hit.
     var target: CGSize {
