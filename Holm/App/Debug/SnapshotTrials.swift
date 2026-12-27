@@ -916,8 +916,8 @@ extension SnapshotRenderer {
     /// Counts the frames of the display that the main thread missed, and what it worked meanwhile.
     final class Pulse: NSObject {
         private var link: CADisplayLink?
-        private var last: Double?
-        private var frames = 0, missed = 0, longest = 0.0
+        private var last = CACurrentMediaTime()
+        private var frames = 0, missed = 0, longest = 0.0, first: Double?
         private let start = CACurrentMediaTime(), work = processorTime()
 
         override init() {
@@ -928,7 +928,10 @@ extension SnapshotRenderer {
 
         @objc private func beat(_ link: CADisplayLink) {
             let now = CACurrentMediaTime()
-            if let last {
+            // The first one says how long a click takes to be seen.
+            if first == nil {
+                first = now - last
+            } else {
                 longest = max(longest, now - last)
                 missed += max(Int(((now - last) / link.duration).rounded()) - 1, 0)
             }
@@ -939,7 +942,27 @@ extension SnapshotRenderer {
         func stop() -> String {
             link?.invalidate()
             let load = (processorTime() - work) / (CACurrentMediaTime() - start) * 100
-            return "\(frames) frames, \(missed) missed, longest wait \(Int(longest * 1000)) ms, \(String(format: "%.1f", load)) % of a core"
+            return "begins after \(Int((first ?? 0) * 1000)) ms, \(frames) frames, \(missed) missed, longest wait \(Int(longest * 1000)) ms, \(String(format: "%.1f", load)) % of a core"
+        }
+    }
+
+    /// `-motion YES` opens, turns pages and closes again and again, without the camera. `-part open` does only one of it.
+    static func weighMotion(_ model: IslandModel) async throws {
+        MockData.play(on: model)
+        model.timer.start(minutes: 25)
+        let only = UserDefaults.standard.string(forKey: "part")
+        let parts: [(String, [IslandScreen?])] = [
+            ("open", [.home, nil]), ("pages", [.home, .timer, .calendar, .shelf]), ("controls", [.controls, nil]), ("lyrics", [.home, .lyrics]), ("calendar", [.timer, .calendar])
+        ]
+        for (name, screens) in parts where only == nil || only == name {
+            model.close()
+            try await Task.sleep(for: .seconds(1.2))
+            for step in 0..<8 {
+                let screen = screens[step % screens.count], pulse = Pulse()
+                if let screen { model.open(screen) } else { model.close() }
+                try await Task.sleep(for: .seconds(0.8))
+                print("motion \(name) \(step) \(screen?.title ?? "closed"): \(pulse.stop())")
+            }
         }
     }
 
