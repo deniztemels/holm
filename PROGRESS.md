@@ -542,11 +542,7 @@ Holm was in use while this was written, so the app itself was never started. Vie
 
 ## Sounds for the keyboard
 
-- Four keyboards that exist only as numbers. `KeyVoice` makes every sound from a click, a few ringing tones and a little noise, so there are no recordings and nothing to license. Down and up differ, five variations each, and wide keys, the space bar and the mouse sound heavier or lighter.
-- `KeyListener` may only listen, has a thread of its own, ignores the repeats of a held key and forgets a code when its key comes up. While a password is typed macOS sends it nothing.
-- `KeyPlayer` has all sounds ready before the first key. It needs 0.01 ms for a stroke and 20 ms after a rest, costs 3.5 % of a core at ten keys a second, and lets the engine rest after twenty seconds without a key.
-- Quiet while the microphone is in use, unless somebody wants it otherwise.
-- `-keys YES` measures it at a volume that nobody can hear. The sounds were judged by their numbers only: nobody has listened to them yet. Not tried: real keys, because macOS asks the user for Input Monitoring first.
+- Removed again on request: four made-up keyboards, their settings and the permission for Input Monitoring. Everything that works with the keys stayed.
 
 ## A shelf that lasts
 

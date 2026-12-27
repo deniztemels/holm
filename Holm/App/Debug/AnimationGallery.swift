@@ -101,7 +101,7 @@ final class AnimationGallery {
             music: MusicStore(isLive: false), lyrics: LyricsStore(isLive: false), preferences: Preferences(defaults: defaults),
             shortcut: ShortcutStore(defaults: defaults, isLive: false), clipboard: ClipboardStore(board: NSPasteboard(name: .init("\(name).clipboard")), pins: nil),
             screenshots: ScreenshotStore(folder: folder), downloads: DownloadStore(folder: folder), disks: DiskStore(isLive: false),
-            connection: ConnectionStore(isLive: false), locks: LockStore(isLive: false), keySounds: KeySoundStore(defaults: defaults)
+            connection: ConnectionStore(isLive: false), locks: LockStore(isLive: false)
         )
         model.notch = DebugOptions.simulatedNotch
         return model

@@ -65,10 +65,6 @@ final class IslandMenu: NSObject {
         addDisks(to: menu)
         menu.addItem(.separator())
         menu.addItem(makeAwakeItem())
-        if model.keySounds.wasEverOn {
-            let isOn = model.keySounds.settings.isOn
-            add("Keyboard Sounds", "keyboard", to: menu) { $0.keySounds.turn(!isOn) }.state = isOn ? .on : .off
-        }
         add("Hide for 1 Hour", "eye.slash", to: menu) { $0.hide() }
         add("Settings…", "gearshape", to: menu) { $0.openSettings() }
         return menu

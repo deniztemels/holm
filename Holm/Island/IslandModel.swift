@@ -68,7 +68,6 @@ final class IslandModel {
     let quickEntry = QuickEntryStore()
     let dictation = DictationStore()
     let translation = TranslationStore()
-    let keySounds: KeySoundStore
     let sleepTimer: SleepTimerStore
     private let agents: AgentStore
     private let locks: LockStore
@@ -103,7 +102,7 @@ final class IslandModel {
         audio: AudioStore = AudioStore(), microphone: MicrophoneStore = MicrophoneStore(), camera: CameraStore = CameraStore(), brightness: BrightnessStore = BrightnessStore(), awake: AwakeStore = AwakeStore(), system: SystemStore = SystemStore(),
         music: MusicStore = MusicStore(), lyrics: LyricsStore = LyricsStore(), preferences: Preferences = Preferences(), shortcut: ShortcutStore = ShortcutStore(),
         clipboard: ClipboardStore = ClipboardStore(), screenshots: ScreenshotStore = ScreenshotStore(), downloads: DownloadStore = DownloadStore(),
-        disks: DiskStore = DiskStore(), connection: ConnectionStore = ConnectionStore(), locks: LockStore = LockStore(), keySounds: KeySoundStore = KeySoundStore()
+        disks: DiskStore = DiskStore(), connection: ConnectionStore = ConnectionStore(), locks: LockStore = LockStore()
     ) {
         self.timer = timer
         self.stopwatch = stopwatch
@@ -128,7 +127,6 @@ final class IslandModel {
         self.disks = disks
         self.connection = connection
         self.locks = locks
-        self.keySounds = keySounds
         motion.onSettle = { [weak self] in self?.swipeDidSettle() }
         feed.onRefresh = { [weak self] in self?.feedDidRefresh(news: $0, at: $1) }
         preferences.onChange = { [weak self] in
@@ -152,10 +150,7 @@ final class IslandModel {
         stopwatch.onChange = { [weak self] in self?.publish($0, from: "stopwatch") }
         calendar.onChange = { [weak self] in self?.publish($0, from: "calendar") }
         reminders.onChange = { [weak self] in self?.publish($0, from: "reminders") }
-        microphone.onChange = { [weak self] in
-            self?.publishCapture()
-            self?.keySounds.isInCall = self?.microphone.programs.isEmpty == false
-        }
+        microphone.onChange = { [weak self] in self?.publishCapture() }
         dictation.onText = { [weak self] in self?.quickEntry.write($0) }
         camera.onChange = { [weak self] in
             guard let self else { return }
@@ -204,7 +199,6 @@ final class IslandModel {
         music.start()
         connection.start()
         Task { await shelf.restore(readsScreenshots: preferences.collectsScreenshots) }
-        keySounds.start()
         disks.start()
         locks.start()
         if preferences.keepsClipboard { clipboard.resume() }
