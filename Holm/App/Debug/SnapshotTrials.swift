@@ -890,13 +890,13 @@ extension SnapshotRenderer {
         try await film("23-lyrics-back", camera, folder)
     }
 
-    /// `-live YES -seek YES` jumps twice in the song that really plays, right after each other, and goes back. The bar must never return to an old place.
+    /// `-live YES -seek YES` jumps twice in the real song, right after each other, and goes back. Silent while it is paused. The bar must never return to an old place.
     static func trySeek(_ model: IslandModel) async throws {
         let music = model.music
         music.start()
         for _ in 0..<40 where music.progress == nil { try await Task.sleep(for: .seconds(0.1)) }
-        guard let player = music.state?.player, music.state?.isPlaying == true, let start = music.progress?.position(at: .now) else { return print("seek: nothing plays") }
-        let began = Date.now, target = start < 100 ? start + 60 : start - 60
+        guard let player = music.state?.player, let start = music.progress?.position(at: .now) else { return print("seek: nothing plays") }
+        let isPlaying = music.state?.isPlaying == true, began = Date.now, target = start < 100 ? start + 60 : start - 60
         music.seek(to: target - 20)
         try await Task.sleep(for: .seconds(0.02))
         music.seek(to: target)
@@ -904,12 +904,12 @@ extension SnapshotRenderer {
         for _ in 0..<40 {
             try await Task.sleep(for: .seconds(0.1))
             guard let shown = music.progress?.position(at: .now) else { continue }
-            worst = max(worst, abs(shown - target - Date.now.timeIntervalSince(sought)))
+            worst = max(worst, abs(shown - target - (isPlaying ? Date.now.timeIntervalSince(sought) : 0)))
         }
         let heard = await PlayerRemote.position(of: player) ?? -1, shown = music.progress?.position(at: .now) ?? -1
-        print("seek: the bar was never more than \(String(format: "%.2f", worst)) s off, at the end it is \(String(format: "%.2f", shown - heard)) s ahead of the player")
+        print("seek \(isPlaying ? "playing" : "paused"): from \(String(format: "%.1f", start)) to \(String(format: "%.1f", target)), the player is at \(String(format: "%.1f", heard)). The bar was never more than \(String(format: "%.2f", worst)) s off, at the end it is \(String(format: "%.2f", shown - heard)) s ahead of the player")
         sought = .now
-        music.seek(to: start + sought.timeIntervalSince(began))
+        music.seek(to: start + (isPlaying ? sought.timeIntervalSince(began) : 0))
         try await Task.sleep(for: .seconds(1))
     }
 

@@ -615,7 +615,7 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - A player goes on naming the old place for a moment. Such words are ignored for two seconds, and then the player is asked once.
 - The lines are measured once for every song and not with every line that begins.
 - Tried with real events: two fingers, then a click on a line. 2 of 225 frames were missed in a debug build during four jumps in a row.
-- Pictures and trials now happen behind the picture of the desktop, where they disturb nobody. `-seen YES` shows them.
+- Pictures and trials now happen right on the desktop, behind the windows of all apps, where they disturb nobody. `-seen YES` shows them in front.
 
 ## Less listening
 
@@ -631,3 +631,4 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - `IslandModel+Sources` holds where the activities come from, what can be done with them and what the user turns on. The model itself keeps what it alone may change: opening and closing, pages, notices and the outline.
 - Screenshots and downloads begin to follow their folders in one place, `FolderMonitor.follow`.
 - The four menus inside the menu of the island are made in one place, and `SoundTap` reads CoreAudio with `AudioProperty` like everything else.
+- `-seek YES` also works with a paused song and is silent then. Tried with Spotify: of two jumps right after each other the last one counted, the bar never left its place, and the song went back to where it was.

@@ -45,8 +45,9 @@ enum SnapshotRenderer {
         if !UserDefaults.standard.bool(forKey: "bare") { window.orderFrontRegardless() }
         if !UserDefaults.standard.bool(forKey: "seen") {
             let desktop = Int(CGWindowLevelForKey(.desktopWindow))
-            window.level = NSWindow.Level(desktop - 21)
-            controller.window.level = NSWindow.Level(desktop - 20)
+            // Behind the picture of the desktop macOS sometimes draws that picture over them, and then nothing else is caught.
+            window.level = NSWindow.Level(desktop)
+            controller.window.level = NSWindow.Level(desktop + 1)
         }
         controller.show()
         do {
