@@ -37,7 +37,7 @@ struct ClosedText: View {
                 .monospacedDigit()
                 .contentTransition(IslandMotion.reduceMotion ? .identity : .numericText())
                 .animation(IslandMotion.reduceMotion ? nil : .snappy(duration: 0.3), value: badge)
-                .font(ClosedMetrics.isNumber(badge) ? .islandClock : .islandBody)
+                .font(activity.kind.isBattery ? .islandCharge : ClosedMetrics.isNumber(badge) ? .islandClock : .islandBody)
                 // Words are plain, because the symbol beside them already has the color.
                 .foregroundStyle(ClosedMetrics.isNumber(badge) ? activity.tint : .white)
                 .opacity(activity.isPaused ? 0.6 : 1)

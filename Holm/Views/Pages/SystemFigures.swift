@@ -12,7 +12,7 @@ struct SystemFigures: View {
                 let isLow = !battery.activities.isEmpty
                 Figure(
                     title: "Battery", number: percent(battery.level), unit: "%",
-                    color: isLow ? .red : battery.isPluggedIn ? .islandBreak : .white,
+                    color: isLow ? .red : battery.isPluggedIn ? .islandBattery : .white,
                     note: battery.timeLeft, noteMeaning: battery.isPluggedIn ? "until full" : "left"
                 )
                 Spacer(minLength: 0)

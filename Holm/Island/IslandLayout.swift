@@ -125,6 +125,17 @@ nonisolated struct IslandLayout: Equatable {
         )
     }
 
+    /// The battery: hardly higher than the closed island, which only gets wider. Its corners belong to no other state.
+    static func battery(notch: NotchGeometry?) -> IslandLayout {
+        let height = notch?.height ?? 34
+        let width = notch.map { $0.width + BatteryPeek.side * 2 } ?? BatteryPeek.width
+        // It has no cover either.
+        return IslandLayout(
+            width: width, height: height, cornerRadius: notch == nil ? 17 : 16.5, flare: notch == nil ? 7 : 6,
+            cover: CoverPlace(size: 20, inset: ClosedMetrics.leading, top: (height - 20) / 2, in: width)
+        )
+    }
+
     /// A larger target than the peek, because aiming while dragging is harder.
     static func receiving(notch: NotchGeometry?) -> IslandLayout {
         floating(width: 320, height: 76, cornerRadius: 34, coverSize: 40, coverInset: 10, spareTop: 4, notch: notch)

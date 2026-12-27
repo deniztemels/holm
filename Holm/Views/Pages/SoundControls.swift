@@ -94,14 +94,15 @@ private struct BatteryLabel: View {
     var body: some View {
         HStack(spacing: 5) {
             Text(level, format: .percent.precision(.fractionLength(0)))
-                .font(.system(size: 15, weight: .medium, design: .rounded))
+                .font(.islandCharge)
                 .monospacedDigit()
                 .contentTransition(IslandMotion.reduceMotion ? .identity : .numericText())
-            Image(systemName: "battery.\(Int((level * 4).rounded()) * 25)percent")
-                .font(.system(size: 15))
+            BatteryGlyph(level: level, color: color, width: 22)
         }
-        .foregroundStyle(level <= HeadphoneBattery.low ? Color.red : .islandSecondary)
+        .foregroundStyle(color)
     }
+
+    private var color: Color { level <= HeadphoneBattery.low ? .red : .islandSecondary }
 }
 
 private struct VolumeSlider: View {

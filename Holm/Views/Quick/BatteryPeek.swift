@@ -1,28 +1,33 @@
 import IslandCore
 import SwiftUI
 
-/// The battery like in the Dynamic Island of an iPhone: words on the left, a colored pane with the battery on the right.
-/// It fills up when the charger is connected, and calls with a few rings when it gets low.
+/// The battery like on an iPhone: the island only gets wider and says it in one line, with words on the left and the charge on the right.
 struct BatteryPeek: View {
+    nonisolated static let width = 236.0
+    /// Room on each side of a camera housing, for the longest words.
+    nonisolated static let side = 112.0
+
     var activity: Activity
     var level: Double
+    /// The camera covers the middle.
+    var notch: NotchGeometry?
     var close: () -> Void
 
     private var isLow: Bool { activity.kind != .powerConnected }
 
     var body: some View {
-        TextPair(title: isLow ? "\(activity.badge ?? "") Battery" : activity.title, detail: detail)
-            .lineLimit(1)
-            .padding(.leading, 12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(.rect)
-            .modifier(OpensBatterySettings(isOn: isLow, close: close))
-        if isLow { LowBattery(level: level) } else { ChargingBattery(level: level) }
-    }
-
-    private var detail: String {
-        guard isLow else { return "" }
-        return ProcessInfo.processInfo.isLowPowerModeEnabled ? "Low Power Mode is on" : "Click for Battery settings"
+        HStack(spacing: 0) {
+            Text(isLow ? "Low Battery" : activity.title)
+                .font(.islandCharge)
+            Spacer(minLength: notch?.width ?? 12)
+            BatteryCharge(level: level, color: isLow ? .red : .islandBattery, motion: isLow ? .calls : .fills)
+        }
+        .lineLimit(1)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 6)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(.rect)
+        .modifier(OpensBatterySettings(isOn: isLow, close: close))
     }
 }
 
@@ -34,112 +39,59 @@ private struct OpensBatterySettings: ViewModifier {
     func body(content: Content) -> some View {
         if isOn {
             content
-                .onTapGesture {
-                    SystemSettings.openBattery()
-                    close()
-                }
+                .onTapGesture(perform: open)
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
-                .accessibilityAction {
-                    SystemSettings.openBattery()
-                    close()
-                }
+                .accessibilityHint("Opens Battery settings")
+                .accessibilityAction { open() }
         } else {
             content.accessibilityElement(children: .combine)
         }
     }
+
+    private func open() {
+        SystemSettings.openBattery()
+        close()
+    }
 }
 
-private struct BatteryPane<Content: View>: View {
+/// How full something is, as a number and a battery of the same height. The number stands still, only the battery moves.
+struct BatteryCharge: View {
+    enum Motion {
+        /// The charge flows in once.
+        case fills
+        /// What is left dims and comes back a few times.
+        case calls
+    }
+
+    var level: Double
     var color: Color
-    @ViewBuilder var content: Content
-
-    var body: some View {
-        content
-            .frame(width: 66, height: 40)
-            .background(color.opacity(0.26), in: .rect(cornerRadius: 20))
-            .background(.black.opacity(0.55), in: .rect(cornerRadius: 20))
-            .clipShape(.rect(cornerRadius: 20))
-            .accessibilityHidden(true)
-    }
-}
-
-/// The charge flows in, the number runs along and the bolt strikes at the end.
-private struct ChargingBattery: View {
-    var level: Double
+    var motion: Motion
     @State private var shown = 0.0
-    @State private var hasBolt = false
+    @State private var isDim = false
 
     var body: some View {
-        Text("\(Int((shown * 100).rounded()))%")
-            .font(.system(size: 22, weight: .medium, design: .rounded))
-            .monospacedDigit()
-            .foregroundStyle(Color.islandBreak)
-            .contentTransition(IslandMotion.reduceMotion ? .identity : .numericText(value: shown))
-            .accessibilityLabel("\(Int((level * 100).rounded())) percent")
-        BatteryPane(color: .islandBreak) {
-            BatteryGlyph(level: shown, color: .islandBreak, width: 34)
-                .overlay {
-                    Image(systemName: "bolt.fill")
-                        .font(.system(size: 15, weight: .black))
-                        .foregroundStyle(.white)
-                        .shadow(color: .black.opacity(0.6), radius: 1.5)
-                        .scaleEffect(hasBolt ? 1 : 0.2)
-                        .opacity(hasBolt ? 1 : 0)
-                }
-        }
-        .onAppear {
-            guard !IslandMotion.reduceMotion else { return (shown, hasBolt) = (level, true) }
-            withAnimation(.smooth(duration: 0.9).delay(0.25)) { shown = level }
-            withAnimation(.spring(duration: 0.5, bounce: 0.5).delay(0.85)) { hasBolt = true }
-        }
-        .onChange(of: level) { withAnimation(IslandMotion.contentIn) { shown = level } }
-    }
-}
-
-private struct LowBattery: View {
-    private static let width = 34.0
-    private static let calls = 3
-
-    var level: Double
-    @State private var shown = 0.5
-    @State private var call = 0
-
-    private struct Ring {
-        var scale = 0.3
-        var opacity = 0.0
-    }
-
-    var body: some View {
-        BatteryPane(color: .red) {
-            BatteryGlyph(level: shown, color: .red, width: Self.width)
-                .overlay(alignment: .leading) {
-                    // Around what is left. A few times and not forever, because the island may stay for a while.
-                    Circle()
-                        .stroke(.red, lineWidth: 2.5)
-                        .frame(width: 34, height: 34)
-                        .keyframeAnimator(initialValue: Ring(), trigger: call) { content, ring in
-                            content.scaleEffect(ring.scale).opacity(ring.opacity)
-                        } keyframes: { _ in
-                            KeyframeTrack(\.scale) { CubicKeyframe(1.35, duration: 1) }
-                            KeyframeTrack(\.opacity) {
-                                LinearKeyframe(1, duration: 0.2)
-                                CubicKeyframe(0, duration: 0.8)
-                            }
-                        }
-                        .offset(x: Self.width * max(level, 0.12) / 2 - 17)
-                }
+        HStack(spacing: 6) {
+            Text(level, format: .percent.precision(.fractionLength(0)))
+                .font(.islandCharge)
+                .monospacedDigit()
+                .foregroundStyle(color)
+            BatteryGlyph(level: shown, color: color, width: 25, chargeOpacity: isDim ? 0.3 : 1)
         }
         .task {
-            guard !IslandMotion.reduceMotion else { return shown = level }
-            // The rest runs out while one looks.
-            withAnimation(.smooth(duration: 0.7).delay(0.2)) { shown = level }
-            try? await Task.sleep(for: .seconds(0.5))
-            while !Task.isCancelled, call < Self.calls {
-                call += 1
-                try? await Task.sleep(for: .seconds(1.05))
-            }
+            guard !IslandMotion.reduceMotion, motion == .fills else { shown = level; return await call() }
+            withAnimation(.smooth(duration: 1.1).delay(0.2)) { shown = level }
         }
         .onChange(of: level) { withAnimation(IslandMotion.contentIn) { shown = level } }
+    }
+
+    private func call() async {
+        guard !IslandMotion.reduceMotion, motion == .calls else { return }
+        // The island opens first.
+        try? await Task.sleep(for: .seconds(0.6))
+        for _ in 0..<6 where !Task.isCancelled {
+            withAnimation(.easeInOut(duration: 0.55)) { isDim.toggle() }
+            try? await Task.sleep(for: .seconds(0.55))
+        }
     }
 }

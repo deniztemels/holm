@@ -56,7 +56,8 @@ extension Activity.Kind {
         case .music: .primary
         case .connectionLost: .islandWarning
         case .diskConnected, .diskEjected: .white
-        case .powerConnected, .connectionBack: .islandBreak
+        case .powerConnected: .islandBattery
+        case .connectionBack: .islandBreak
         case .outputConnected: .islandSound
         case .screenshotTaken, .downloading, .downloadFinished: .islandShelf
         }

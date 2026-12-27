@@ -5,6 +5,8 @@ import SwiftUI
 extension Color {
     static let islandTimer = Color(red: 1, green: 0.71, blue: 0.27)
     static let islandBreak = Color(red: 0.36, green: 0.87, blue: 0.5)
+    /// The green of a battery that charges on an iPhone.
+    static let islandBattery = Color(red: 0.19, green: 0.82, blue: 0.35)
     static let islandCalendar = Color(red: 1, green: 0.42, blue: 0.4)
     /// The system's own second level is too faint for clear glass.
     static let islandSecondary = Color.white.opacity(0.7)
@@ -19,7 +21,7 @@ extension Color {
     static let islandWarning = Color(red: 1, green: 0.85, blue: 0.3)
 
     /// Green like on an iPhone, and red once it has to be charged.
-    static func battery(_ level: Double) -> Color { level <= HeadphoneBattery.low ? .red : .islandBreak }
+    static func battery(_ level: Double) -> Color { level <= HeadphoneBattery.low ? .red : .islandBattery }
 
     init(_ color: CalendarEvent.RGB) {
         self.init(red: color.red, green: color.green, blue: color.blue)

@@ -40,6 +40,9 @@ public struct Activity: Identifiable, Equatable, Sendable {
         /// A clock the user started, whether it still runs or calls.
         public var isClock: Bool { isCountdown || self == .timerFinished || self == .stopwatch }
 
+        /// Says how full the battery of the Mac is.
+        public var isBattery: Bool { self == .powerConnected || self == .batteryLow || self == .batteryCritical }
+
         /// Has its moment when it is announced and does not stay in the closed island after that.
         /// The words of a calendar would take the place of a timer or a song for a quarter of an hour.
         public var isOnlyAnnounced: Bool { self == .eventSoon || self == .reminderDue }

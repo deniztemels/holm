@@ -11,6 +11,11 @@ extension IslandModel {
         }
     }
 
+    /// One line instead of a quick look.
+    var showsBattery: Bool {
+        (phase == .announcement || phase == .peek) && shownLevel == nil && focus?.kind.isBattery == true
+    }
+
     private var main: Activity? { resting.first ?? activities.first }
 
     /// What the closed island shows.
