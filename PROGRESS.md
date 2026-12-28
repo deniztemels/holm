@@ -643,3 +643,7 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - The open island catches light in the middle of its lower edge, as thick glass does: white where it is brightest, a little blue and orange at its ends, gone after some 30 points. It is the same on every page. The closed island and high contrast do without it.
 - It is one finished picture, drawn by code. With and without it, 16 openings and 16 page changes each: no more missed frames and no more work.
 - Tried and dropped: a stripe of all colors, a light that glides along with the tabs, and a line that rises through the glass. All of them asked for attention.
+
+## A new icon
+
+- The black island of glass lies across a line of light, which goes in white and comes out in its colors. It is a layered icon, so macOS draws the glass itself. The light in it was drawn by code.
