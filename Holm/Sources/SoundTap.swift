@@ -26,7 +26,8 @@ nonisolated final class SoundTap: @unchecked Sendable {
         let description = CATapDescription(monoGlobalTapButExcludeProcesses: own)
         description.isPrivate = true
         description.muteBehavior = .unmuted
-        guard AudioHardwareCreateProcessTap(description, &tap) == noErr, let format = format(of: tap),
+        guard AudioHardwareCreateProcessTap(description, &tap) == noErr,
+              let format = AudioProperty.value(of: tap, AudioProperty.address(kAudioTapPropertyFormat), initial: AudioStreamBasicDescription()),
               format.mFormatFlags & kAudioFormatFlagIsFloat != 0, format.mBitsPerChannel == 32, format.mSampleRate > 0 else { return end() }
         let settings: [String: Any] = [
             kAudioAggregateDeviceNameKey: "Holm",
@@ -69,17 +70,8 @@ nonisolated final class SoundTap: @unchecked Sendable {
         tap = AudioObjectID(kAudioObjectUnknown)
     }
 
-    private func format(of tap: AudioObjectID) -> AudioStreamBasicDescription? {
-        var address = AudioObjectPropertyAddress(mSelector: kAudioTapPropertyFormat, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
-        var format = AudioStreamBasicDescription()
-        var size = UInt32(MemoryLayout<AudioStreamBasicDescription>.size)
-        return AudioObjectGetPropertyData(tap, &address, 0, nil, &size, &format) == noErr ? format : nil
-    }
-
     private static func ownProcess() -> AudioObjectID? {
-        var address = AudioObjectPropertyAddress(
-            mSelector: kAudioHardwarePropertyTranslatePIDToProcessObject, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain
-        )
+        var address = AudioProperty.address(kAudioHardwarePropertyTranslatePIDToProcessObject)
         var id = getpid(), process = AudioObjectID(kAudioObjectUnknown)
         var size = UInt32(MemoryLayout<AudioObjectID>.size)
         let status = AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, UInt32(MemoryLayout<pid_t>.size), &id, &size, &process)

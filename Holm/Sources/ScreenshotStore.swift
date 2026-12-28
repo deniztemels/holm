@@ -24,16 +24,12 @@ final class ScreenshotStore {
         stop()
         self.folder = folder
         startTask = Task {
-            guard let (descriptor, names) = await FolderMonitor.open(folder) else {
+            guard let (monitor, names) = await FolderMonitor.follow(folder, onChange: { [weak self] in self?.look() }) else {
                 if !Task.isCancelled { state = .blocked }
                 return
             }
-            guard !Task.isCancelled else {
-                close(descriptor)
-                return
-            }
             watch = FolderWatch(names: names)
-            monitor = FolderMonitor(descriptor: descriptor) { [weak self] in self?.look() }
+            self.monitor = monitor
             state = .on
         }
     }
