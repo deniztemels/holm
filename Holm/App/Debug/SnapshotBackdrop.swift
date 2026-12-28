@@ -9,12 +9,15 @@ enum SnapshotBackdrop: String, CaseIterable {
     case colorLight
     /// For the pictures in the README, and only when it is asked for.
     case poster
+    /// The picture of `-wallpaper <file>`, where it lies on the real desktop. For the README as well.
+    case wallpaper
 
+    static let picture = UserDefaults.standard.string(forKey: "wallpaper").flatMap(NSImage.init(contentsOfFile:))
     static let forTests: [SnapshotBackdrop] = [.dark, .light, .color, .colorLight]
 
     var appearance: NSAppearance? {
         switch self {
-        case .dark, .color, .poster: NSAppearance(named: .darkAqua)
+        case .dark, .color, .poster, .wallpaper: NSAppearance(named: .darkAqua)
         case .light, .colorLight: NSAppearance(named: .aqua)
         }
     }
@@ -42,6 +45,12 @@ struct SnapshotBackdropView: View {
                         Color(red: 0.08, green: 0.55, blue: 0.66), Color(red: 0.5, green: 0.6, blue: 0.9), Color(red: 1, green: 0.75, blue: 0.5)
                     ]
                 )
+            case .wallpaper:
+                Color.black.overlay(alignment: .top) {
+                    if let picture = SnapshotBackdrop.picture, let screen = NSScreen.screens.first?.frame.size {
+                        Image(nsImage: picture).resizable().scaledToFill().frame(width: screen.width, height: screen.height).clipped()
+                    }
+                }
             }
         }
         .clipped()

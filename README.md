@@ -27,11 +27,11 @@ Closed, it is only as wide as what it has to say. When two things happen at once
 | **Controls** | Volume, output device, battery with the time it lasts, processor, memory and disk on one page. |
 | **Claude Code** | Working, needs you, done. It needs a small hook, see [Integrations](Integrations/README.md). |
 
-![Lyrics, calendar with reminders, stopwatch, clipboard, timer, shelf, pomodoro and controls](docs/pages.png)
+![Lyrics, calendar with reminders, clipboard, stopwatch, shelf, timer, controls and pomodoro](docs/pages.png)
 
 The waves beside a song dance on their own. In Settings they can follow the real sound instead: macOS asks once whether Holm may listen to what the Mac plays, and the sound becomes five numbers and is never kept.
 
-A reminder or a timer can also be said: "tomorrow at two dentist" or "yirmi beş dakika". The words are recognized on your Mac, in its first two languages at once, and Holm listens only from your click until you stop talking.
+A reminder or a timer can also be said: "tomorrow at two dentist" or "twenty five minutes". The words are recognized on your Mac, in its first two languages at once, and Holm listens only from your click until you stop talking.
 
 A right click on a copied text, a text on the shelf or a picture with words translates it, on your Mac and without the internet. The languages have to be loaded once under Translation Languages in System Settings.
 

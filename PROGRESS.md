@@ -632,3 +632,8 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - Screenshots and downloads begin to follow their folders in one place, `FolderMonitor.follow`.
 - The four menus inside the menu of the island are made in one place, and `SoundTap` reads CoreAudio with `AudioProperty` like everything else.
 - `-seek YES` also works with a paused song and is silent then. Tried with Spotify: of two jumps right after each other the last one counted, the bar never left its place, and the song went back to where it was.
+
+## Pictures on a real wallpaper
+
+- The pictures in the README show the island on a real desktop picture, with a real song, and everything in them is English. They are still photographs of the running app with sample data.
+- `-backdrops wallpaper -wallpaper <file> -cover <file> -lyrics <file>` takes them. The wallpaper, the album cover and the words of the song are not part of the project.

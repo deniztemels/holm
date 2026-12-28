@@ -11,10 +11,10 @@ extension SnapshotRenderer {
         guard let display = content.displays.first else { throw CocoaError(.featureUnsupported) }
         let size = IslandLayout.panelSize
         let configuration = SCStreamConfiguration()
-        configuration.sourceRect = CGRect(
-            x: Double(display.width) / 2 - size.width / 2, y: 0, width: size.width, height: size.height
-        )
-        configuration.width = Int(size.width) * 2
+        // A wallpaper is worth the whole width of the screen.
+        let width = SnapshotBackdrop.picture == nil ? size.width : Double(display.width)
+        configuration.sourceRect = CGRect(x: (Double(display.width) - width) / 2, y: 0, width: width, height: size.height)
+        configuration.width = Int(width) * 2
         configuration.height = Int(size.height) * 2
         configuration.showsCursor = false
         return (SCContentFilter(display: display, including: content.windows), configuration)
@@ -66,8 +66,8 @@ extension SnapshotRenderer {
     }
 
     static func makeBackdropWindow() -> NSWindow {
-        let size = CGSize(width: 800, height: 800)
         let screen = NSScreen.screens.first?.frame ?? .zero
+        let size = SnapshotBackdrop.picture == nil ? CGSize(width: 800, height: 800) : screen.size
         let frame = CGRect(x: screen.midX - size.width / 2, y: screen.maxY - size.height, width: size.width, height: size.height)
         let window = NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         window.level = .statusBar

@@ -324,9 +324,16 @@ struct SnapshotScene {
         SnapshotScene(name: "download-done", setUp: { $0.downloadDidFinish(URL(filePath: "/System/Applications/Chess.app")) }, state: .announcement),
         // Only for the README.
         SnapshotScene(name: "poster-hero", setUp: { model in
-            sing(model, at: 28)
+            MockData.playPoster(on: model)
             model.timer.show(MockData.countdown(25, left: 1072))
         }, state: .open(.home)),
+        SnapshotScene(name: "poster-two", setUp: { model in
+            MockData.playPoster(on: model)
+            model.timer.show(MockData.countdown(25, left: 1072))
+        }),
+        SnapshotScene(name: "poster-music", setUp: MockData.playPoster),
+        SnapshotScene(name: "poster-lyrics", setUp: MockData.playPoster, state: .open(.lyrics)),
+        SnapshotScene(name: "poster-clipboard", setUp: { $0.clipboard.show(MockData.posterClipboard) }, state: .open(.clipboard)),
         SnapshotScene(name: "poster-calendar", setUp: { model in
             let orange = CalendarEvent.RGB(red: 1, green: 0.62, blue: 0.2), blue = CalendarEvent.RGB(red: 0.35, green: 0.7, blue: 1)
             model.calendar.show([CalendarEvent(

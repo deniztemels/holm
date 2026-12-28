@@ -115,6 +115,23 @@ enum MockData {
     [01:02.00]Slow horizon, stay the same
     [01:07.00]Fold the evening in your hand
     """)
+    /// A real song for the README. Its cover and its words are not part of the project and come with `-cover <file> -lyrics <file>`.
+    static let posterSong = PlayerState(player: .spotify, title: "Starboy", artist: "The Weeknd", isPlaying: true, duration: 230, position: 91.5)
+    static let posterCover = UserDefaults.standard.string(forKey: "cover").flatMap(NSImage.init(contentsOfFile:)) ?? covers[0]
+    static let posterLyrics = UserDefaults.standard.string(forKey: "lyrics").flatMap { try? String(contentsOfFile: $0, encoding: .utf8) }.map(Lyrics.init(lrc:)) ?? lyrics
+    static let posterClipboard: ClipboardHistory = {
+        var history = ClipboardHistory()
+        for (text, source) in [
+            ("221B Baker Street, London", "Notes"), ("git switch main", "Terminal"), ("#1DB954", "Safari"),
+            ("Two flat whites and a croissant", "Messages"), ("Meeting notes: ship the island, then sleep", "Notes")
+        ] {
+            history.add(ClipboardItem(content: .text(text), parts: [["a": Data(text.utf8)]], source: source))
+            if text.hasPrefix("221B") { history.togglePin(history.items[0].id) }
+        }
+        history.add(ClipboardItem(content: .link("https://developer.apple.com/design/human-interface-guidelines"), parts: [["a": Data([2])]], source: "Safari"))
+        return history
+    }()
+
     static let covers = [cover([.systemOrange, .systemPurple], "sun.horizon.fill"), cover([.systemTeal, .systemIndigo], "moon.stars.fill")]
     static let music = song.activities[0]
     static let disk = Disk(url: URL(filePath: "/Volumes/USB STICK"), name: "USB STICK", free: 27_400_000_000)
@@ -139,6 +156,13 @@ enum MockData {
     static func play(on model: IslandModel) {
         model.audio.show(outputs, volume: 0.62, battery: 0.52)
         model.music.show(song, image: covers[0])
+    }
+
+    static func playPoster(on model: IslandModel) {
+        model.audio.show(outputs, volume: 0.62, battery: 0.52)
+        model.preferences.showsLyrics = true
+        model.lyrics.show(posterLyrics, for: posterSong)
+        model.music.show(posterSong, image: posterCover)
     }
 
     static func fillControls(on model: IslandModel) {
