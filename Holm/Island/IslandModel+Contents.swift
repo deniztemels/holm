@@ -50,7 +50,7 @@ extension IslandModel {
         guard isOpen else { return false }
         return switch screen {
         case .lyrics, .calendar, .quickEntry, .timer, .translation: true
-        case .home: homeless != nil || timer.timer != nil || stopwatch.watch != nil || (showsPlayer && (music.isBlocked || lyrics.lyrics(for: trackForLyrics) != nil))
+        case .home: homeless != nil || timer.timer != nil || stopwatch.watch != nil || hasWords || hadWords || (showsPlayer && music.isBlocked)
         default: false
         }
     }
@@ -62,6 +62,8 @@ extension IslandModel {
         guard isOpen, showsLyrics, screen == .lyrics || (screen == .home && showsPlayer) else { return nil }
         return LyricsStore.track(of: music.state)
     }
+
+    var hasWords: Bool { lyrics.lyrics(for: trackForLyrics) != nil }
 
     /// The cover is one view that travels between all sizes of the island.
     var showsCover: Bool {

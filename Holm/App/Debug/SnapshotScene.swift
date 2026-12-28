@@ -198,6 +198,8 @@ struct SnapshotScene {
         }, state: .open(.home)),
         // One without words after one with them: the line leaves, the buttons stay.
         SnapshotScene(name: "lyrics-gone", setUp: { follow($0, knowsNext: true) }, state: .open(.home), rest: 2),
+        // The dark ground has given up waiting for words.
+        SnapshotScene(name: "lyrics-gone-later", setUp: { follow($0, knowsNext: true) }, state: .open(.home), rest: 12.5),
         SnapshotScene(name: "lyrics-awaited", setUp: { follow($0, knowsNext: false) }, state: .open(.home), rest: 2),
         // Set up shortly before the notice, so the picture also proves that it comes by itself.
         SnapshotScene(name: "next-song", setUp: { model in

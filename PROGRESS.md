@@ -647,3 +647,7 @@ Holm was in use while this was written, so the app itself was never started. Vie
 ## A new icon
 
 - The black island of glass lies across a line of light, which goes in white and comes out in its colors. It is a layered icon, so macOS draws the glass itself. The light in it was drawn by code.
+
+## The ground between two songs
+
+- The glass of the Now page is darker while words stand on it. The words of the next song come a second late, so the ground got clear and dark again with every song. Now it stays dark for ten seconds after the last words, and gets clear only if none have come by then.
