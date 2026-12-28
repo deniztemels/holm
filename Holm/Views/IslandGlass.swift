@@ -10,6 +10,8 @@ struct IslandGlass: View {
     var topInset: Double
     /// The lyrics and the plan of a day need a calmer ground than a few large controls.
     var isForReading = false
+    /// Only the open island catches light in its lower edge.
+    var isLit = false
 
     /// A breath of black over all of the glass. It takes the glare out of a white window and is hardly there over a dark one.
     private static let tone = 0.26
@@ -38,6 +40,15 @@ struct IslandGlass: View {
                         Color.black.opacity(isForReading ? Self.readingTone : 0)
                             .animation(IslandMotion.contentIn, value: isForReading)
                             .clipShape(shape)
+                    }
+                    .overlay {
+                        ZStack {
+                            if isLit, !isHighContrast {
+                                EdgeLight(motion: motion, strength: isForReading ? 0.55 : 0.72)
+                                    .transition(.opacity)
+                            }
+                        }
+                        .animation(IslandMotion.contentIn, value: isLit)
                     }
                     .overlay { shape.fill(.black).opacity(isSolid ? 1 : 0) }
             }
