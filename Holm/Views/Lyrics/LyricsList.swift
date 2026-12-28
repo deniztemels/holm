@@ -6,47 +6,53 @@ struct LyricsList: View {
     private static let width = IslandLayout.openWidth - 2 * IslandLayout.openPadding
     /// Where the current line stands. One line that is over still shows above it.
     private static let anchor = 58.0
+    /// Until every line has come to rest, the last of them included.
+    private static let settling = 1.1
 
     var lyrics: Lyrics
     var progress: TrackProgress
     var canSeek: Bool
     var seek: (Double) -> Void
 
-    private let metrics: LyricsMetrics
     @State private var height = 298.0
     /// Set while the user looks around. Follows the song again a moment later.
     @State private var scrolled: Double?
     @State private var visits = 0
+    /// What is on the screen. It follows the song a moment late, so that lines from below are there before they move.
+    @State private var stand: Stand?
+    @State private var settling: Task<Void, Never>?
 
-    init(lyrics: Lyrics, progress: TrackProgress, canSeek: Bool, seek: @escaping (Double) -> Void) {
-        self.lyrics = lyrics
-        self.progress = progress
-        self.canSeek = canSeek
-        self.seek = seek
-        metrics = LyricsMetrics(lyrics, width: Self.width)
+    private struct Stand: Equatable {
+        var current: Int?
+        var offset: Double
+        var rows: Range<Int>
+        /// How the lines got here.
+        var move = Move.none
     }
+
+    private enum Move {
+        case none
+        /// One line pulls the next one along.
+        case turn
+        /// To another part of the song, all lines as one.
+        case jump
+    }
+
+    private struct Goal: Equatable {
+        var current: Int?
+        var offset: Double
+        var isBrowsing: Bool
+        var height: Double
+    }
+
+    private var metrics: LyricsMetrics { .of(lyrics, width: Self.width) }
 
     var body: some View {
         LyricsClock(lyrics: lyrics, progress: progress) { current in
-            let offset = scrolled ?? place(of: current)
-            ZStack(alignment: .topLeading) {
-                ForEach(Array(metrics.lines(from: -offset - 160, to: height - offset + 160)), id: \.self) { index in
-                    LyricsRow(
-                        line: lyrics.lines[index], end: lyrics.end(of: index), progress: progress,
-                        distance: index - (current ?? -1), isBrowsing: scrolled != nil, canSeek: canSeek
-                    ) {
-                        scrolled = nil
-                        seek(lyrics.lines[index].start)
-                    }
-                    .frame(width: Self.width, height: metrics.heights[index], alignment: .topLeading)
-                    .offset(y: metrics.tops[index] + offset)
-                    .animation(scrolled == nil ? movement(of: index, from: current) : nil, value: offset)
-                    .transition(.opacity)
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .contentShape(.rect)
-            .overlay { ScrollWheelReader(followsContent: true) { scroll(by: $0, from: offset) } }
+            let goal = Goal(current: current, offset: scrolled ?? place(of: current), isBrowsing: scrolled != nil, height: height)
+            lines(at: stand ?? Stand(current: current, offset: goal.offset, rows: rows(around: goal.offset)))
+                .onChange(of: goal, initial: true) { old, new in follow(new, isFirst: old == new) }
+                .overlay { ScrollWheelReader(followsContent: true) { scroll(by: $0, from: goal.offset) } }
         }
         .onGeometryChange(for: Double.self) { $0.size.height } action: { height = $0 }
         .readableOnGlass()
@@ -61,12 +67,62 @@ struct LyricsList: View {
             try? await Task.sleep(for: .seconds(3))
             if !Task.isCancelled { scrolled = nil }
         }
+        .onDisappear { settling?.cancel() }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Lyrics")
     }
 
+    private func lines(at stand: Stand) -> some View {
+        let metrics = metrics
+        return ZStack(alignment: .topLeading) {
+            ForEach(Array(stand.rows), id: \.self) { index in
+                LyricsRow(
+                    line: lyrics.lines[index], end: lyrics.end(of: index), progress: progress,
+                    distance: index - (stand.current ?? -1), isBrowsing: scrolled != nil, canSeek: canSeek
+                ) {
+                    scrolled = nil
+                    seek(lyrics.lines[index].start)
+                }
+                .frame(width: Self.width, height: metrics.heights[index], alignment: .topLeading)
+                .offset(y: metrics.tops[index] + stand.offset)
+                .animation(animation(of: index, in: stand), value: stand.offset)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .contentShape(.rect)
+    }
+
+    // MARK: Following the song
+
+    /// A line can only slide in from below if it already waits there, and one that leaves has to stay until it is out of sight.
+    /// So the lines of both places are there first, and only then all of them move.
+    private func follow(_ goal: Goal, isFirst: Bool) {
+        let rows = rows(around: goal.offset)
+        settling?.cancel()
+        guard let stand, !isFirst, !goal.isBrowsing, stand.offset != goal.offset else {
+            self.stand = Stand(current: goal.current, offset: goal.offset, rows: rows)
+            return
+        }
+        self.stand?.rows = min(stand.rows.lowerBound, rows.lowerBound)..<max(stand.rows.upperBound, rows.upperBound)
+        let isTurn = goal.current == (stand.current ?? -1) + 1
+        settling = Task {
+            // The next frame. In the same one the new lines would appear at their final place.
+            try? await Task.sleep(for: .milliseconds(8))
+            guard !Task.isCancelled else { return }
+            self.stand?.current = goal.current
+            self.stand?.offset = goal.offset
+            self.stand?.move = isTurn ? .turn : .jump
+            try? await Task.sleep(for: .seconds(Self.settling))
+            guard !Task.isCancelled else { return }
+            self.stand?.rows = rows
+        }
+    }
+
+    private func rows(around offset: Double) -> Range<Int> { metrics.lines(from: -offset - 160, to: height - offset + 160) }
+
     private func place(of current: Int?) -> Double {
-        Self.anchor - (metrics.tops.indices.contains(current ?? 0) ? metrics.tops[current ?? 0] : 0)
+        let tops = metrics.tops
+        return Self.anchor - (tops.indices.contains(current ?? 0) ? tops[current ?? 0] : 0)
     }
 
     private func scroll(by points: Double, from offset: Double) {
@@ -74,10 +130,11 @@ struct LyricsList: View {
         visits += 1
     }
 
-    /// One line pulls the next one along.
-    private func movement(of index: Int, from current: Int?) -> Animation {
+    private func animation(of index: Int, in stand: Stand) -> Animation? {
+        guard stand.move != .none else { return nil }
         guard !IslandMotion.reduceMotion else { return .easeInOut(duration: 0.15) }
-        return .spring(duration: 0.62, bounce: 0.14).delay(Double((index - (current ?? 0)).clamped(to: 0...7)) * 0.035)
+        let delay = stand.move == .turn ? Double((index - (stand.current ?? 0)).clamped(to: 0...7)) * 0.035 : 0
+        return .spring(duration: 0.62, bounce: stand.move == .turn ? 0.14 : 0.06).delay(delay)
     }
 }
 

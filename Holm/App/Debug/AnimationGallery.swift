@@ -342,6 +342,15 @@ struct GalleryAnimation {
             SnapshotScene.all.first { $0.name == "lyrics-page-turn" }?.prepare(model)
             try await wait(8)
         },
+        .init(name: "Jump in the lyrics", note: "A click on a line further down, and one further up.", group: .music) { model in
+            SnapshotScene.all.first { $0.name == "lyrics" }?.prepare(model)
+            try await wait(1.6)
+            // The lowest line that can be clicked, and then one that is long gone.
+            for position in [36.2, 8.2, 57.0] {
+                model.music.seek(to: position)
+                try await wait(1.3)
+            }
+        },
 
         // MARK: The island itself
         .init(name: "Quick look", note: "The pointer rests on the island and leaves.", group: .island) { model in

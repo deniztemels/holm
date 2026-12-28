@@ -7,6 +7,7 @@ import SwiftUI
 /// Films the real panel over test backdrops when launched with `-snapshots <folder>`.
 /// Every scene becomes one sheet with all backdrops. `-only idle,peek` limits the scenes, `-backdrops light` the backdrops, `-film YES` adds motion.
 /// Only windows of this process are captured, which needs no screen recording permission.
+/// Everything happens below the picture of the desktop, where it disturbs nobody. `-seen YES` brings it to the front.
 enum SnapshotRenderer {
     static var outputFolder: URL? {
         UserDefaults.standard.string(forKey: "snapshots").map { URL(filePath: $0) }
@@ -42,6 +43,11 @@ enum SnapshotRenderer {
         let window = makeBackdropWindow()
         // `-bare YES` shows the island over the real screen, because the backdrop costs something as well.
         if !UserDefaults.standard.bool(forKey: "bare") { window.orderFrontRegardless() }
+        if !UserDefaults.standard.bool(forKey: "seen") {
+            let desktop = Int(CGWindowLevelForKey(.desktopWindow))
+            window.level = NSWindow.Level(desktop - 21)
+            controller.window.level = NSWindow.Level(desktop - 20)
+        }
         controller.show()
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -113,6 +119,7 @@ enum SnapshotRenderer {
             if UserDefaults.standard.bool(forKey: "month") { try await tryMonth(model, controller, camera, folder) }
             if UserDefaults.standard.bool(forKey: "menu") { describe(IslandMenu(model: model).makeMenu()) }
             if UserDefaults.standard.string(forKey: "downloads") != nil { try await followDownloads(model, camera, folder) }
+            if UserDefaults.standard.bool(forKey: "seek") { try await trySeek(model) }
             if UserDefaults.standard.bool(forKey: "sleep") { try await trySleepTimer(model) }
             if UserDefaults.standard.bool(forKey: "countdown") { try await tryCountdown(model, controller, camera, defaults, folder) }
             if UserDefaults.standard.bool(forKey: "lockscreen") { try await tryLockScreen(model, folder) }
@@ -120,7 +127,7 @@ enum SnapshotRenderer {
             if UserDefaults.standard.bool(forKey: "text") { try await tryText(model, controller, camera, folder) }
             if UserDefaults.standard.bool(forKey: "entry") { try await tryEntry(model, controller, camera, folder) }
             if UserDefaults.standard.bool(forKey: "preview") { try await tryPreview(model, controller) }
-            if UserDefaults.standard.string(forKey: "film") == "lyrics" { try await filmLyrics(model, camera, folder) }
+            if UserDefaults.standard.string(forKey: "film") == "lyrics" { try await filmLyrics(model, controller, camera, folder) }
             if UserDefaults.standard.string(forKey: "film") == "waves" { try await filmWaves(model, camera, folder) }
             if UserDefaults.standard.string(forKey: "film") == "news" { try await filmNews(model, controller, camera, folder) }
             if UserDefaults.standard.bool(forKey: "film") {

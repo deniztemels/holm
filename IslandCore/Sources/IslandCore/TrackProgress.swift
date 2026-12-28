@@ -7,6 +7,12 @@ public struct TrackProgress: Equatable, Sendable {
     public var rate: Double
     private var position: Double
     private var date: Date
+    /// When somebody chose a place in the track.
+    private var sought: Date?
+    /// A player goes on naming the old place for a moment after that.
+    private static let obeying = 2.0
+    /// Its clock runs a little differently, so only a real jump counts.
+    private static let tolerance = 1.5
 
     public init(position: Double, duration: Double, isPlaying: Bool, rate: Double = 1, at date: Date) {
         self.position = position
@@ -26,17 +32,28 @@ public struct TrackProgress: Equatable, Sendable {
         isPlaying && rate > 0 ? date.addingTimeInterval((position - self.position) / rate) : nil
     }
 
-    public mutating func move(to position: Double, at now: Date) {
+    /// Somebody chose this place. Reports from elsewhere are older than that for a moment.
+    public mutating func seek(to position: Double, at now: Date) {
+        move(to: position, at: now)
+        sought = now
+    }
+
+    private mutating func move(to position: Double, at now: Date) {
         self.position = min(max(position, 0), duration)
         date = now
     }
 
+    /// The player has not heard yet that somebody chose another place.
+    public func isAhead(of reported: Double, at now: Date) -> Bool {
+        guard let sought, (0..<Self.obeying).contains(now.timeIntervalSince(sought)) else { return false }
+        return abs(reported - position(at: now)) > Self.tolerance
+    }
+
     /// macOS notices when somebody moves the position in Spotify, which Spotify itself does not tell.
-    /// Its clock runs a little differently, so only a real jump counts.
     /// For a song that rests macOS still names the place where it last began to play.
     public func corrected(by state: PlayerState, current: PlayerState, at now: Date) -> TrackProgress? {
         guard state.app == current.app, state.isSameTrack(as: current), state.isPlaying, current.isPlaying,
-              let reported = state.position, abs(reported - position(at: now)) > 1.5 else { return nil }
+              let reported = state.position, abs(reported - position(at: now)) > Self.tolerance, !isAhead(of: reported, at: now) else { return nil }
         var result = self
         result.move(to: reported, at: now)
         return result
@@ -47,7 +64,8 @@ public struct TrackProgress: Equatable, Sendable {
         guard let new else { return nil }
         let isSameTrack = old?.isSameTrack(as: new) ?? false
         guard let duration = new.duration ?? (isSameTrack ? current?.duration : nil), duration > 0 else { return nil }
-        let position: Double? = if let reported = new.position {
+        let known = isSameTrack ? current : nil
+        let position: Double? = if let reported = new.position, known?.isAhead(of: reported, at: now) != true {
             reported
         } else if isSameTrack {
             current?.position(at: now)
@@ -56,7 +74,9 @@ public struct TrackProgress: Equatable, Sendable {
             old?.app == new.app && new.isPlaying ? 0 : nil
         }
         guard let position else { return nil }
-        return TrackProgress(position: min(max(position, 0), duration), duration: duration, isPlaying: new.isPlaying, rate: new.rate, at: now)
+        var result = TrackProgress(position: min(max(position, 0), duration), duration: duration, isPlaying: new.isPlaying, rate: new.rate, at: now)
+        result.sought = known?.sought
+        return result
     }
 
     /// Reads like `3:45`, or `1:02:07` for long recordings.

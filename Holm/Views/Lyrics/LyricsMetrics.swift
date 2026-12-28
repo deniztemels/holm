@@ -10,7 +10,17 @@ struct LyricsMetrics {
     private(set) var tops: [Double] = []
     private(set) var heights: [Double] = []
 
-    init(_ lyrics: Lyrics, width: Double) {
+    /// The words of one song are measured once. They are asked for with every line that begins.
+    private static var last: (lyrics: Lyrics, width: Double, metrics: LyricsMetrics)?
+
+    static func of(_ lyrics: Lyrics, width: Double) -> LyricsMetrics {
+        if let last, last.width == width, last.lyrics == lyrics { return last.metrics }
+        let metrics = LyricsMetrics(lyrics, width: width)
+        last = (lyrics, width, metrics)
+        return metrics
+    }
+
+    private init(_ lyrics: Lyrics, width: Double) {
         let style = NSMutableParagraphStyle()
         style.lineBreakStrategy = .standard
         let attributes: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: Self.size, weight: .bold), .paragraphStyle: style]
