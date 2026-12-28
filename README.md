@@ -41,6 +41,10 @@ It greets you with a small lock that opens when you unlock the Mac. It also spea
 
 <sub>Photographed on a Mac without a notch, with sample data. With a notch, the island wraps around the camera.</sub>
 
+## Install
+
+Download `Holm-1.0.zip` from [Releases](https://github.com/deniztemels/holm/releases), open it and move Holm to your Applications folder. It needs macOS 26 and is checked by Apple, so it opens without a warning.
+
 ## Use it
 
 | To | Do this |
