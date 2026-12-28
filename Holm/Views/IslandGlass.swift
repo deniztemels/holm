@@ -44,7 +44,7 @@ struct IslandGlass: View {
                     .overlay {
                         ZStack {
                             if isLit, !isHighContrast {
-                                EdgeLight(motion: motion, strength: isForReading ? 0.75 : 0.85)
+                                EdgeLight(motion: motion, strength: isForReading ? 0.55 : 0.72)
                                     .transition(.opacity)
                             }
                         }
