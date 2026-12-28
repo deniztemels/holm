@@ -2,7 +2,7 @@ import CoreAudio
 import Foundation
 
 /// Reads and changes the properties of CoreAudio objects.
-enum AudioProperty {
+nonisolated enum AudioProperty {
     static func address(
         _ selector: AudioObjectPropertySelector, scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal
     ) -> AudioObjectPropertyAddress {

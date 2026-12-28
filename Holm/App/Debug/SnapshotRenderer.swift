@@ -112,6 +112,7 @@ enum SnapshotRenderer {
             if UserDefaults.standard.bool(forKey: "month") { try await tryMonth(model, controller, camera, folder) }
             if UserDefaults.standard.bool(forKey: "menu") { describe(IslandMenu(model: model).makeMenu()) }
             if UserDefaults.standard.string(forKey: "downloads") != nil { try await followDownloads(model, camera, folder) }
+            if UserDefaults.standard.bool(forKey: "motion") { try await weighMotion(model) }
             if UserDefaults.standard.bool(forKey: "seek") { try await trySeek(model) }
             if UserDefaults.standard.bool(forKey: "sleep") { try await trySleepTimer(model) }
             if UserDefaults.standard.bool(forKey: "countdown") { try await tryCountdown(model, controller, camera, defaults, folder) }

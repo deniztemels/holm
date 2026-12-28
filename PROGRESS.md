@@ -616,3 +616,12 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - The lines are measured once for every song and not with every line that begins.
 - Tried with real events: two fingers, then a click on a line. 2 of 225 frames were missed in a debug build during four jumps in a row.
 - Pictures and trials now happen behind the picture of the desktop, where they disturb nobody. `-seen YES` shows them.
+
+## Less listening
+
+- The sound arrives in pieces as long as one step of the waves. Holm is woken 30 times a second for it and no longer 94 times, and the sound service of macOS needs about 0.7 % of a core less while a song plays.
+- The five filters take a sample all at once. The same sound gives exactly the same heights in a quarter of the time.
+- Measured and left alone: the glass under the closed island costs nothing that can be measured (the window server needs 45.1 % with it and 44.4 % without, give or take 1). Skipping steps in which no bar moves saves nothing, because one nearly always does.
+- The keyboard order of the buttons costs macOS a tenth of a page turn and a fifth of the lyrics page. Without it the first press of Tab would be lost, so it stays.
+- The calendar begins to move about 70 ms after the click and the Now page after 50 ms, the others after 10 to 40. No single part of a day in the month is to blame. Building the month at once instead of after the week saved too little to be sure of.
+- `-motion YES` opens, turns pages and closes, and says for every step how long it took to begin and how many frames were missed.

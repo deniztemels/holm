@@ -36,7 +36,10 @@ nonisolated final class SoundTap: @unchecked Sendable {
             kAudioAggregateDeviceTapListKey: [[kAudioSubTapUIDKey: description.uuid.uuidString, kAudioSubTapDriftCompensationKey: true]]
         ]
         guard AudioHardwareCreateAggregateDevice(settings as CFDictionary, &device) == noErr else { return end() }
-        let ear = Ear(bands: SoundBands(rate: format.mSampleRate))
+        let bands = SoundBands(rate: format.mSampleRate)
+        // One piece for every step of the bars. macOS would otherwise wake Holm and itself three times as often.
+        AudioProperty.set(UInt32(bands.samplesPerStep), of: device, AudioProperty.address(kAudioDevicePropertyBufferFrameSize))
+        let ear = Ear(bands: bands)
         let onStep = onStep
         let status = AudioDeviceCreateIOProcIDWithBlock(&reader, device, listening) { _, input, _, _, _ in
             guard let buffer = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: input)).first, let data = buffer.mData else { return }

@@ -11,30 +11,32 @@ public struct SoundBands: Sendable {
     /// Below this there is nothing to hear.
     private static let silence = 1e-5
 
-    /// Lets one part of the sound through.
-    private struct Filter {
-        let b0, a1, a2: Double
-        var x1 = 0.0, x2 = 0.0, y1 = 0.0, y2 = 0.0
+    /// Each lets one part of the sound through. All of them take a sample at once, and the places after the fifth stay empty.
+    private struct Filters {
+        private var b0 = SIMD8<Double>(), a1 = SIMD8<Double>(), a2 = SIMD8<Double>()
+        private var x1 = 0.0, x2 = 0.0, y1 = SIMD8<Double>(), y2 = SIMD8<Double>()
 
-        init(center: Double, rate: Double) {
-            // Wide enough that the five of them leave no gaps.
-            let angle = 2 * Double.pi * min(center, rate * 0.45) / rate, alpha = sin(angle) / (2 * 0.8), a0 = 1 + alpha
-            b0 = alpha / a0
-            a1 = -2 * cos(angle) / a0
-            a2 = (1 - alpha) / a0
+        init(centers: [Double], rate: Double) {
+            for (band, center) in centers.enumerated() {
+                // Wide enough that the five of them leave no gaps.
+                let angle = 2 * Double.pi * min(center, rate * 0.45) / rate, alpha = sin(angle) / (2 * 0.8), a0 = 1 + alpha
+                b0[band] = alpha / a0
+                a1[band] = -2 * cos(angle) / a0
+                a2[band] = (1 - alpha) / a0
+            }
         }
 
-        mutating func pass(_ x: Double) -> Double {
+        mutating func pass(_ x: Double) -> SIMD8<Double> {
             let y = b0 * (x - x2) - a1 * y1 - a2 * y2
             (x2, x1, y2, y1) = (x1, x, y1, y)
             return y
         }
     }
 
-    private var filters: [Filter]
-    private var energy = Array(repeating: 0.0, count: 5)
+    private var filters: Filters
+    private var energy = SIMD8<Double>()
     private var count = 0
-    private let samplesPerStep: Int
+    public let samplesPerStep: Int
     /// The loudest moment of every part a while ago. Quiet songs dance as high as loud ones.
     private var peaks = Array(repeating: 0.004, count: 5)
     private var shown = Array(repeating: SoundBands.lowest, count: 5)
@@ -43,7 +45,7 @@ public struct SoundBands: Sendable {
 
     /// The rate says how many samples a second has, the steps how often the bars move.
     public init(rate: Double, steps: Double = Waveform.rate) {
-        filters = Self.centers.map { Filter(center: $0, rate: rate) }
+        filters = Filters(centers: Self.centers, rate: rate)
         samplesPerStep = max(Int(rate / steps), 1)
     }
 
@@ -54,10 +56,8 @@ public struct SoundBands: Sendable {
         while index < samples.count {
             let sample = Double(samples[index])
             index += max(stride, 1)
-            for band in filters.indices {
-                let part = filters[band].pass(sample.isFinite ? sample : 0)
-                energy[band] += part * part
-            }
+            let parts = filters.pass(sample.isFinite ? sample : 0)
+            energy += parts * parts
             count += 1
             if count >= samplesPerStep { heights = finishStep() }
         }
@@ -74,8 +74,8 @@ public struct SoundBands: Sendable {
             let height = max(pow(level / peaks[band], 0.8), Self.lowest)
             // Up at once with the beat, and down a little slower, so it can be seen.
             shown[band] += (height - shown[band]) * (height > shown[band] ? 0.75 : 0.3)
-            energy[band] = 0
         }
+        energy = SIMD8()
         count = 0
         isSilent = loudest < Self.silence
         return shown
