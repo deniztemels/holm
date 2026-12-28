@@ -4,6 +4,9 @@ struct OpenView: View {
     /// Positions on a page, whatever the page itself is doing.
     nonisolated static let space = "page"
 
+    /// How long the dark ground waits for the words of the next song.
+    private static let patience = Duration.seconds(10)
+
     var model: IslandModel
 
     var body: some View {
@@ -28,6 +31,13 @@ struct OpenView: View {
         .task(id: model.trackForLyrics) {
             if let track = model.trackForLyrics { await model.lyrics.load(track) }
         }
+        // Between two songs the glass would get clear and dark again within a second.
+        .task(id: model.hasWords) {
+            if model.hasWords { return model.hadWords = true }
+            try? await Task.sleep(for: Self.patience)
+            if !Task.isCancelled { model.hadWords = false }
+        }
+        .onDisappear { model.hadWords = false }
     }
 
     @ViewBuilder private func page(_ screen: IslandScreen) -> some View {
