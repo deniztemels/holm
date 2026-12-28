@@ -8,7 +8,6 @@ enum SystemSettings {
         case automation = "Privacy_Automation"
         case filesAndFolders = "Privacy_FilesAndFolders"
         case microphone = "Privacy_Microphone"
-        case inputMonitoring = "Privacy_ListenEvent"
         case pasteboard = "Privacy_Pasteboard"
     }
 

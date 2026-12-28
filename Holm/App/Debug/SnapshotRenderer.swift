@@ -31,7 +31,7 @@ enum SnapshotRenderer {
             music: MusicStore(isLive: isLive), lyrics: LyricsStore(isLive: false), preferences: Preferences(defaults: defaults),
             shortcut: ShortcutStore(defaults: defaults, isLive: isLive), clipboard: ClipboardStore(board: clipboardBoard, pins: nil),
             downloads: DownloadStore(folder: UserDefaults.standard.string(forKey: "downloads").map { URL(filePath: $0) } ?? folder),
-            disks: DiskStore(isLive: false), connection: ConnectionStore(isLive: false), locks: LockStore(isLive: false), keySounds: KeySoundStore(defaults: defaults)
+            disks: DiskStore(isLive: false), connection: ConnectionStore(isLive: false), locks: LockStore(isLive: false)
         )
         if UserDefaults.standard.bool(forKey: "clipboard") {
             await weighClipboard(model)
@@ -105,13 +105,6 @@ enum SnapshotRenderer {
             if UserDefaults.standard.bool(forKey: "settings") { try await photographSettings(model, folder) }
             if UserDefaults.standard.bool(forKey: "touch") { try await tryGestures(model, controller, camera, folder) }
             if UserDefaults.standard.bool(forKey: "ruler") { try await tryRuler(model, controller, camera, folder) }
-            if UserDefaults.standard.bool(forKey: "keys") {
-                print("keys:", await model.keySounds.measure(), "allowed:", CGPreflightListenEventAccess())
-                var sounds = KeySoundSettings()
-                sounds.isOn = true
-                model.keySounds.show(sounds, isAllowed: false)
-                try await photographSettings(model, folder)
-            }
             if UserDefaults.standard.bool(forKey: "saved") { try await trySavedShelf(folder) }
             if UserDefaults.standard.string(forKey: "speech") != nil { try await trySpeech(model, camera, folder) }
             if UserDefaults.standard.bool(forKey: "bell") { try await tryBell(model, camera, folder) }
