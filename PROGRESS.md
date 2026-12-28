@@ -637,3 +637,9 @@ Holm was in use while this was written, so the app itself was never started. Vie
 
 - The pictures in the README show the island on a real desktop picture, with a real song, and everything in them is English. They are still photographs of the running app with sample data.
 - `-backdrops wallpaper -wallpaper <file> -cover <file> -lyrics <file>` takes them. The wallpaper, the album cover and the words of the song are not part of the project.
+
+## Light in the lower edge
+
+- The open island catches light in the middle of its lower edge, as thick glass does: white where it is brightest, a little blue and orange at its ends, gone after some 30 points. It is the same on every page. The closed island and high contrast do without it.
+- It is one finished picture, drawn by code. With and without it, 16 openings and 16 page changes each: no more missed frames and no more work.
+- Tried and dropped: a stripe of all colors, a light that glides along with the tabs, and a line that rises through the glass. All of them asked for attention.
