@@ -55,7 +55,7 @@ struct QuickEntryTests {
         ("pazartesi rapor", "rapor | 2026-12-28"), ("raporu cumartesiye bitir", "raporu bitir | 2026-12-26"), ("friday report", "report | 2027-01-01"),
         ("cuma 10'da final", "final | 2027-01-01 10:00"), ("cuma 18:00 final", "final | 2026-12-25 18:00"), ("cuma günü 18:00 final", "final | 2026-12-25 18:00"),
         ("haftaya salı sınav", "sınav | 2026-12-29"), ("haftaya ödev", "ödev | 2027-01-01"), ("haftaya cuma sınav", "sınav | 2027-01-01"),
-        ("öbür gün market", "market | 2026-12-27"), ("day after tomorrow shopping", "shopping | 2026-12-27"), ("bugün spor", "spor | 2026-12-25"), ("tonight laundry", "laundry | 2026-12-25"),
+        ("öbür gün market", "market | 2026-12-27"), ("day after tomorrow shopping", "shopping | 2026-12-27"), ("the day after tomorrow dentist", "dentist | 2026-12-27"), ("bugün spor", "spor | 2026-12-25"), ("tonight laundry", "laundry | 2026-12-25"),
         ("3 gün sonra kitabı iade et", "kitabı iade et | 2026-12-28"), ("pay rent in 2 weeks", "pay rent | 2027-01-08"),
         ("27 Aralık 15:00 kargo", "kargo | 2026-12-27 15:00"), ("27 Aralık'ta kargo", "kargo | 2026-12-27"), ("December 27 parcel", "parcel | 2026-12-27"), ("parcel on Jan 3rd", "parcel | 2027-01-03"),
         ("3 Mart doğum günü", "doğum günü | 2027-03-03"), ("27/12 kargo", "kargo | 2026-12-27"), ("1.2.2028 kira", "kira | 2028-02-01"), ("29 Şubat parti", "parti | 2028-02-29")

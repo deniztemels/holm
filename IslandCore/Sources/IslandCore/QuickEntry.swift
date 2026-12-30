@@ -270,6 +270,7 @@ private struct EntryReader {
         case "bu" where ["aksam", "gece", "sabah"].contains(stem(index + 1)): return (today, index + 2)
         case "this" where ["evening", "morning", "afternoon"].contains(key(index + 1)): return (today, index + 2)
         case "day" where key(index + 1) == "after" && key(index + 2) == "tomorrow": return (adding(2, to: today), index + 3)
+        case "the" where key(index + 1) == "day" && key(index + 2) == "after" && key(index + 3) == "tomorrow": return (adding(2, to: today), index + 4)
         case "obur" where stem(index + 1).hasPrefix("gun"): return (adding(2, to: today), index + 2)
         case "haftaya": return week(after: index + 1, today: today)
         case "next" where key(index + 1) == "week", "gelecek" where stem(index + 1).hasPrefix("hafta"), "onumuzdeki" where stem(index + 1).hasPrefix("hafta"):
