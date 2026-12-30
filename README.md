@@ -75,7 +75,7 @@ Holm has no account and no analytics. A new installation asks for nothing at lau
 | The Downloads folder | Noticing finished downloads | You turn on downloads |
 | Paste from other apps | Keeping what you copy, if your macOS asks about it | You turn on the clipboard |
 
-Without them, the rest keeps working. Only two things use the network: the album covers of Spotify, once music control is allowed, and lyrics, once you turn them on. Lyrics send the title and the artist of the song to [LRCLIB](https://lrclib.net) while the island shows it.
+Without them, the rest keeps working. Three things use the network: the album covers of Spotify, once music control is allowed, lyrics, once you turn them on, and the speech recognition of macOS, which Apple may have to deliver for your languages when you first say a reminder. What you say never leaves your Mac. Lyrics send the title and the artist of the song to [LRCLIB](https://lrclib.net) while the island shows it.
 
 Now Playing from other apps relies on MediaRemote, an undocumented part of macOS that an update may break. Spotify and Music take another path and would keep working.
 
