@@ -15,6 +15,7 @@ final class SystemStore {
         didSet { if (watchers > 0) != (oldValue > 0) { poll() } }
     }
     @ObservationIgnored var onChange: (([Activity]) -> Void)?
+    @ObservationIgnored var onNoticeUpdate: ((Activity) -> Void)?
     /// The charger was just connected.
     @ObservationIgnored var onNotice: ((Activity) -> Void)?
     @ObservationIgnored private var power = PowerWatch()
@@ -118,10 +119,11 @@ final class SystemStore {
                 // Plugged in without charging, such as at the limit of 80 %, there is nothing to wait for.
                 let isCharging = source[kIOPSIsChargingKey] as? Bool == true
                 let time = isCharging ? kIOPSTimeToFullChargeKey : isPluggedIn ? nil : kIOPSTimeToEmptyKey
-                return BatteryState(level: current / maximum, isPluggedIn: isPluggedIn, minutesLeft: time.flatMap { source[$0] as? Int })
+                return BatteryState(level: current / maximum, isPluggedIn: isPluggedIn, isCharging: isCharging, minutesLeft: time.flatMap { source[$0] as? Int })
             }
         if let notice = power.notice(for: battery) { onNotice?(notice) }
         publish()
+        if let update = power.update { onNoticeUpdate?(update) }
     }
 
     // MARK: Measurements

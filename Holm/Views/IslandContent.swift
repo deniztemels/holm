@@ -20,6 +20,8 @@ struct IslandContent: View {
                         .readableOnGlass()
                         .modifier(InsideLayout(layout: layout, height: layout.height, motion: model.motion))
                         .transition(.liquid)
+                case .announcement where model.isBatteryAlone:
+                    EmptyView()
                 case .announcement, .peek:
                     PeekView(model: model)
                         .readableOnGlass()
@@ -41,6 +43,12 @@ struct IslandContent: View {
                     .modifier(OnBubble(motion: model.motion))
                     .transition(.opacity.combined(with: .scale(0.5)))
             }
+            if model.showsBattery, let activity = model.focus, let level = activity.progress {
+                TravellingBattery(activity: activity, level: level, isAlone: model.isBatteryAlone, motion: model.motion, notch: model.notch)
+                    .allowsHitTesting(false)
+                    .id(activity.id)
+                    .transition(.liquid)
+            }
             if model.showsCover {
                 // One view for all sizes. It grows from the closed island into the player instead of being replaced.
                 FlippingCover(cover: model.music.cover)
@@ -57,6 +65,7 @@ struct IslandContent: View {
         .animation(IslandMotion.contentIn, value: model.announced)
         .animation(IslandMotion.contentIn, value: model.lock == nil)
         .animation(IslandMotion.contentIn, value: model.shownLevel == nil)
+        .animation(IslandMotion.contentIn, value: model.isBatteryAlone)
         .animation(IslandMotion.contentIn, value: ObjectIdentifier(model.motion.cover))
     }
 }

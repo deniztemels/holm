@@ -239,13 +239,13 @@ extension SnapshotRenderer {
     /// `-power YES` films the charger and the low battery.
     static func tryPower(_ model: IslandModel, _ camera: Camera, _ folder: URL) async throws {
         for (name, notice) in [
-            ("charger", Activity(id: "power", kind: .powerConnected, title: "Plugged in", badge: "68%", progress: 0.68)),
-            ("low", Activity(id: "power-low", kind: .batteryLow, title: "20% Battery", badge: "20%", progress: 0.2))
+            ("charger", Activity(id: "power", kind: .powerConnected, title: "Plugged in", detail: "Charging", badge: "68%", progress: 0.68)),
+            ("low", Activity(id: "power-low", kind: .batteryLow, title: "Low Battery", detail: "40m left", badge: "20%", progress: 0.2))
         ] {
             model.close()
             try await Task.sleep(for: .seconds(1))
             model.notify(notice, for: 6)
-            try await film("power-\(name)", camera, folder, height: 130, seconds: 1.8, every: 4)
+            try await film("power-\(name)", camera, folder, height: 130, seconds: 2.4, every: 4)
             model.close()
         }
     }

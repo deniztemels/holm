@@ -21,9 +21,11 @@ final class IslandModel {
     /// The words of a song were just on the page. The next ones are often a second late.
     var hadWords = false
     private(set) var announced: Activity? {
-        // One notice may follow another without closing, and a battery needs less room than the others.
+        // One notice may follow another without closing, and only a battery stands alone at first.
         didSet { if announced?.kind.isBattery != oldValue?.kind.isBattery { moveOutline() } }
     }
+    /// Counted from the moment a battery announces itself.
+    private(set) var isBatteryEarly = false
     enum Level { case volume, brightness }
     /// Takes the place of everything else for a moment while two fingers or the keys change it.
     private(set) var shownLevel: Level? {
@@ -94,6 +96,7 @@ final class IslandModel {
     private let hoverDeadline = Schedule()
     private let endOfHiding = Schedule()
     private let endOfLevel = Schedule()
+    private let growthOfBattery = Schedule()
     private let endOfGlow = Schedule()
     private let endOfLock = Schedule()
     /// Counted by the line for something new, which closes by itself once it is saved.
@@ -170,7 +173,7 @@ final class IslandModel {
             }
             return .closed(width: resting.first.map(ClosedMetrics.width), second: second?.kind)
         case .announcement where shownLevel != nil, .peek where shownLevel != nil: return .level(notch: notch)
-        case .announcement where showsBattery, .peek where showsBattery: return .battery(notch: notch)
+        case .announcement where isBatteryAlone: return .batteryAlone(notch: notch)
         case .announcement, .peek: return .peek(notch: notch)
         case .receiving: return .receiving(notch: notch)
         case .open where screen == .lyrics:
@@ -191,9 +194,20 @@ final class IslandModel {
         if activity.kind == .timerFinished, activity.hasJustBegun(at: now) { celebrateEnd(of: activity) }
         guard !isOpen, phase != .peek else { return }
         announced = activity
+        leadIn(activity)
         updateHover { $0.announce(at: $1) }
         // A short notice may have been there already, and then the phase does not change.
         onPlacementChange?()
+    }
+
+    /// A battery comes alone, and then the island grows and says the rest. One that is wide already has no need for that.
+    private func leadIn(_ activity: Activity) {
+        guard activity.kind.isBattery, phase == .closed, !IslandMotion.reduceMotion else { return }
+        isBatteryEarly = true
+        growthOfBattery.once(after: 0.6) { [weak self] in
+            self?.isBatteryEarly = false
+            self?.moveOutline()
+        }
     }
 
     /// Shows what was connected, unless the island already has something to say.
@@ -202,6 +216,7 @@ final class IslandModel {
         let isAnswer = notice.kind == .diskEjected
         guard phase == .closed || (phase == .announcement && announced?.kind.isNotice == true) || (isAnswer && phase == .peek) else { return }
         announced = notice
+        leadIn(notice)
         updateHover { $0.announce(at: $1, for: duration, isAnswer: isAnswer) }
         // A screenshot has its own flash.
         guard notice.kind != .screenshotTaken else { return }

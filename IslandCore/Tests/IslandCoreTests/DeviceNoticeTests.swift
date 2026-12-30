@@ -20,18 +20,36 @@ struct DeviceNoticeTests {
         var watch = PowerWatch()
         #expect(watch.notice(for: level(0.21)) == nil)
         let notice = watch.notice(for: level(0.2))
-        #expect(notice?.kind == .batteryLow && notice?.title == "20% Battery")
+        #expect(notice?.kind == .batteryLow && notice?.title == "Low Battery" && notice?.badge == "20%")
         #expect(watch.notice(for: level(0.2)) == nil)
         #expect(watch.notice(for: level(0.19)) == nil)
         // Charged for a while, and on the way down again.
         #expect(watch.notice(for: level(0.19, true))?.kind == .powerConnected)
         #expect(watch.notice(for: level(0.25, true)) == nil)
         #expect(watch.notice(for: level(0.25)) == nil)
-        #expect(watch.notice(for: level(0.18))?.title == "18% Battery")
+        #expect(watch.notice(for: level(0.18))?.badge == "18%")
         // Low at launch is no news.
         var late = PowerWatch()
         #expect(late.notice(for: level(0.15)) == nil)
         #expect(late.notice(for: level(0.14)) == nil)
+    }
+
+    @Test func aLowBatterySaysHowLongItLasts() {
+        var watch = PowerWatch()
+        _ = watch.notice(for: BatteryState(level: 0.21, isPluggedIn: false, minutesLeft: 44))
+        #expect(watch.notice(for: BatteryState(level: 0.2, isPluggedIn: false, minutesLeft: 40))?.detail == "40m left")
+    }
+
+    @Test func aChargeThatBeginsLaterIsAdded() {
+        var watch = PowerWatch()
+        _ = watch.notice(for: battery(false))
+        #expect(watch.notice(for: battery(true))?.detail == "")
+        #expect(watch.update == nil)
+        let charging = BatteryState(level: 0.68, isPluggedIn: true, isCharging: true)
+        #expect(watch.notice(for: charging) == nil)
+        #expect(watch.update?.id == "power" && watch.update?.detail == "Charging")
+        #expect(watch.notice(for: charging) == nil)
+        #expect(watch.update == nil)
     }
 
     @Test func aFullBatteryIsSaidOnce() {

@@ -7,12 +7,15 @@ public struct BatteryState: Equatable, Sendable {
 
     public var level: Double
     public var isPluggedIn: Bool
+    /// Plugged in does not always mean this, such as at the limit of 80 %.
+    public var isCharging: Bool
     /// Until the battery is empty, or full while it charges. macOS needs a few minutes to know, and says nothing until then.
     public var minutesLeft: Int?
 
-    public init(level: Double, isPluggedIn: Bool, minutesLeft: Int? = nil) {
+    public init(level: Double, isPluggedIn: Bool, isCharging: Bool = false, minutesLeft: Int? = nil) {
         self.level = level
         self.isPluggedIn = isPluggedIn
+        self.isCharging = isCharging
         self.minutesLeft = minutesLeft.flatMap { $0 > 0 ? $0 : nil }
     }
 
@@ -26,7 +29,7 @@ public struct BatteryState: Equatable, Sendable {
     public var activities: [Activity] {
         guard level <= Self.criticalLevel, !isPluggedIn else { return [] }
         let percent = "\(Int((level * 100).rounded()))%"
-        return [Activity(id: "battery", kind: .batteryCritical, title: "Battery is low", detail: "\(percent) left", badge: percent, progress: level)]
+        return [Activity(id: "battery", kind: .batteryCritical, title: "Low Battery", detail: "\(percent) left", badge: percent, progress: level)]
     }
 }
 
