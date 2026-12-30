@@ -16,6 +16,30 @@ public enum MicrophoneUse {
         return String(app.dropLast(4))
     }
 
+    /// What a program listens to.
+    public enum Input: Equatable, Sendable {
+        case microphone(UInt32)
+        /// Made of several devices. These are the ones that can hear.
+        case group([UInt32])
+        /// Exists only in software, so nobody knows which microphone is behind it.
+        case unclear
+    }
+
+    /// All that have to be silent so that nobody is heard. The standard one stands in for what is not known.
+    public static func microphones(behind inputs: [Input], standard: UInt32?) -> Set<UInt32> {
+        var found: Set<UInt32> = []
+        var isCertain = !inputs.isEmpty
+        for input in inputs {
+            switch input {
+            case .microphone(let device): found.insert(device)
+            case .group(let devices) where !devices.isEmpty: found.formUnion(devices)
+            case .group, .unclear: isCertain = false
+            }
+        }
+        if !isCertain, let standard { found.insert(standard) }
+        return found
+    }
+
     /// A camera shows more than a microphone hears, so it gives the symbol and the color. macOS does not tell who uses it,
     /// but whoever listens at the same time is most likely the one.
     public static func activities(for programs: [String], isMuted: Bool, cameras: [String] = []) -> [Activity] {
