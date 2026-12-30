@@ -5,6 +5,9 @@ import IslandCore
 final class AgentStore {
     static let folder = URL.applicationSupportDirectory.appending(path: "Holm/agents", directoryHint: .isDirectory)
 
+    /// A session that was killed never removes its file. No record is believed for this long.
+    private static let lifetime: TimeInterval = 24 * 3600
+
     var onChange: (([Activity]) -> Void)?
     private let folder: URL
     private var monitor: FolderMonitor?
@@ -36,13 +39,20 @@ final class AgentStore {
     }
 
     private func read() {
-        let files = (try? FileManager.default.contentsOfDirectory(
-            at: folder, includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey], options: .skipsHiddenFiles
-        )) ?? []
-        let records = files.filter { $0.pathExtension == "json" }.prefix(50).compactMap { file -> AgentRecord? in
-            guard let values = try? file.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey]),
-                  values.isRegularFile == true, (values.fileSize ?? .max) <= AgentRecord.maximumSize,
-                  let data = try? Data(contentsOf: file) else { return nil }
+        let keys: Set<URLResourceKey> = [.fileSizeKey, .isRegularFileKey, .contentModificationDateKey]
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: Array(keys), options: .skipsHiddenFiles)) ?? []
+        var found: [(file: URL, size: Int, date: Date)] = []
+        for file in files where file.pathExtension == "json" {
+            guard let values = try? file.resourceValues(forKeys: keys), values.isRegularFile == true, let date = values.contentModificationDate else { continue }
+            if date.timeIntervalSinceNow < -Self.lifetime {
+                try? FileManager.default.removeItem(at: file)
+            } else {
+                found.append((file, values.fileSize ?? .max, date))
+            }
+        }
+        // The newest ones, or a session that works could be missing among many that were killed.
+        let records = found.sorted { $0.date > $1.date }.prefix(50).compactMap { file, size, _ -> AgentRecord? in
+            guard size <= AgentRecord.maximumSize, let data = try? Data(contentsOf: file) else { return nil }
             return AgentRecord(session: file.deletingPathExtension().lastPathComponent, data: data)
         }
         onChange?(records.map(\.activity))
