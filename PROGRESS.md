@@ -639,6 +639,15 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - The pictures in the README show the island on a real desktop picture, with a real song, and everything in them is English. They are still photographs of the running app with sample data.
 - `-backdrops wallpaper -wallpaper <file> -cover <file> -lyrics <file>` takes them. The wallpaper, the album cover and the words of the song are not part of the project.
 
+## Staying in a few apps
+
+- Any number of apps can be chosen under Stay on the timer page. The ones used lately stand first. While a focus runs, Holm brings back whoever changes to another one, to the app they were in last. Breaks and pauses are free, and the next focus holds again.
+- It belongs to the timer and is no second clock. The closed island shows its ring and only the minutes, in a dim blue.
+- The way out is a button that has to be held for three seconds. It stands below the running clock, and comes with every try to leave, also in full screen and while the island is hidden. Leaving frees the apps, and the clock goes on. End and Pause in the open island free them as well.
+- Windows of macOS, like the question for a password, are left alone. If another app pushes itself forward again and again, Holm gives up. Nothing is saved, so quitting Holm always frees everything.
+- The log of macOS from real use: another app came forward twice within half a second, so Holm answered twice and the screen jumped. Now it waits 0.4 seconds and answers once. macOS did what Holm asked for within 0.1 seconds every time.
+- Tried with real clicks in the real window of the island, behind the desktop picture, with made-up apps.
+
 ## Light in the lower edge
 
 - The open island catches light in the middle of its lower edge, as thick glass does: white where it is brightest, a little blue and orange at its ends, gone after some 30 points. It is the same on every page. The closed island and high contrast do without it.

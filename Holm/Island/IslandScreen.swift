@@ -47,7 +47,7 @@ extension Activity.Kind {
         case .eventSoon, .reminderDue: .calendar
         case .powerConnected, .batteryLow, .outputConnected: .controls
         case .screenshotTaken: .shelf
-        case .agentWaiting, .agentRunning, .agentFinished, .camera, .microphone, .awake, .downloading, .downloadFinished, .connectionLost, .connectionBack, .diskConnected, .diskEjected: nil
+        case .agentWaiting, .agentRunning, .agentFinished, .camera, .microphone, .awake, .downloading, .downloadFinished, .connectionLost, .connectionBack, .diskConnected, .diskEjected, .stay: nil
         }
     }
 }

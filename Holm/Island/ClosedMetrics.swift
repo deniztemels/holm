@@ -33,10 +33,17 @@ enum ClosedMetrics {
         return (width(of: text) + NotchGeometry.sideWidth - symbol).clamped(to: NotchGeometry.sideWidth...52)
     }
 
+    /// A focus can last two hours.
+    private static func isLong(_ activity: Activity) -> Bool {
+        guard activity.isStay, let start = activity.start, let deadline = activity.deadline else { return false }
+        return deadline.timeIntervalSince(start) > 99 * 60
+    }
+
     private static func textWidth(for activity: Activity) -> Double {
         let text = if hasClock(activity) {
             // Ticking digits must not move the edge.
-            activity.kind.isClock ? "00:00" : "00m"
+            // Whoever stays in one app needs no seconds.
+            activity.kind.isClock && !activity.isStay ? "00:00" : isLong(activity) ? "000m" : "00m"
         } else {
             steady(activity)
         }

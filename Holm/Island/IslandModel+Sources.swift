@@ -7,7 +7,11 @@ extension IslandModel {
     func connectSources() {
         shortcut.onPress = { [weak self] in self?.toggle() }
         levelKeys.onPress = { [weak self] in self?.press($0, isFine: $1) ?? false }
-        timer.onChange = { [weak self] in self?.publish($0, from: "timer") }
+        timer.onChange = { [weak self] in
+            self?.publish($0, from: "timer")
+            self?.keepFront(isAttempt: false)
+        }
+        connectStay()
         timer.onStart = { [weak self] in
             guard let self else { return }
             shine(Glow(color: timer.color, strength: 0.3))
@@ -52,6 +56,7 @@ extension IslandModel {
         shortcut.start()
         publish(timer.activities, from: "timer")
         publish(stopwatch.activities, from: "stopwatch")
+        apps.start()
         calendar.start()
         reminders.start()
         agents.start()

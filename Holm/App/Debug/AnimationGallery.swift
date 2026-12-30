@@ -101,7 +101,7 @@ final class AnimationGallery {
             music: MusicStore(isLive: false), lyrics: LyricsStore(isLive: false), preferences: Preferences(defaults: defaults),
             shortcut: ShortcutStore(defaults: defaults, isLive: false), clipboard: ClipboardStore(board: NSPasteboard(name: .init("\(name).clipboard")), pins: nil),
             screenshots: ScreenshotStore(folder: folder), downloads: DownloadStore(folder: folder), disks: DiskStore(isLive: false),
-            connection: ConnectionStore(isLive: false), locks: LockStore(isLive: false)
+            connection: ConnectionStore(isLive: false), locks: LockStore(isLive: false), apps: AppWatch(isLive: false)
         )
         model.notch = DebugOptions.simulatedNotch
         return model
@@ -174,6 +174,23 @@ struct GalleryAnimation {
         .init(name: "Focus ends", note: "A steaming cup, because a break comes next.", group: .clocks) { model in
             model.timer.show(CountdownTimer(minutes: 25, startingAt: .now - 1499), Pomodoro(plan: .classic))
             try await wait(12)
+        },
+        .init(name: "Stay in a few apps", note: "Chosen on the timer page, then brought back.", group: .clocks) { model in
+            let app = Stay.App(id: "sample", name: "ChatGPT"), other = Stay.App(id: "other", name: "Claude")
+            model.apps.sampleOpen = [app, other] + ["Safari", "Notes", "Spotify", "Mail"].map { Stay.App(id: $0, name: $0) }
+            model.timer.mode = .stay
+            model.open(.timer)
+            try await wait(1.6)
+            model.preferences.stayApps = [app]
+            try await wait(0.8)
+            model.preferences.stayApps = [app, other]
+            try await wait(1.2)
+            model.timer.start(in: [app, other])
+            try await wait(2)
+            model.offerLeaving()
+            try await wait(3)
+            model.leaveStay()
+            try await wait(1.6)
         },
         .init(name: "Pause and resume", note: "The ring of the closed timer.", group: .clocks) { model in
             model.timer.show(MockData.countdown(25, left: 1072))

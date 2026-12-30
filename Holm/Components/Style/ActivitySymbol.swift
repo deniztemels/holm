@@ -4,7 +4,8 @@ import SwiftUI
 extension Activity {
     /// The end of a focus already has the color of the break it leads to.
     var tint: Color {
-        switch action {
+        if isStay { return .islandStay }
+        return switch action {
         case .startBreak: .islandBreak
         // Nobody hears anything, so the color of the microphone is gone.
         case .unmuteMicrophone where kind == .microphone: .white
@@ -39,6 +40,7 @@ extension Activity.Kind {
         case .connectionBack: "wifi"
         case .diskConnected: "externaldrive.fill"
         case .diskEjected: "eject.fill"
+        case .stay: "lock.fill"
         case .downloading, .downloadFinished: "arrow.down.circle.fill"
         }
     }
@@ -56,6 +58,7 @@ extension Activity.Kind {
         case .music: .primary
         case .connectionLost: .islandWarning
         case .diskConnected, .diskEjected: .white
+        case .stay: .islandStay
         case .powerConnected: .islandBattery
         case .connectionBack: .islandBreak
         case .outputConnected: .islandSound

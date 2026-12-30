@@ -31,6 +31,8 @@ public struct Activity: Identifiable, Equatable, Sendable {
         case connectionBack
         case diskConnected
         case diskEjected
+        /// The way out for whoever stays in a few apps.
+        case stay
 
         public var priority: Int { rawValue }
 
@@ -60,21 +62,21 @@ public struct Activity: Identifiable, Equatable, Sendable {
             switch self {
             case .agentWaiting, .timerFinished, .eventSoon, .reminderDue, .batteryCritical, .systemStrained, .agentFinished: true
             case .timerRunning, .breakRunning, .stopwatch, .camera, .microphone, .agentRunning, .downloading, .music, .awake: false
-            case .powerConnected, .batteryLow, .outputConnected, .screenshotTaken, .downloadFinished, .connectionLost, .connectionBack, .diskConnected, .diskEjected: false
+            case .powerConnected, .batteryLow, .outputConnected, .screenshotTaken, .downloadFinished, .connectionLost, .connectionBack, .diskConnected, .diskEjected, .stay: false
             }
         }
 
         /// Worth covering a full-screen app or coming back from hiding.
         public var isImportant: Bool {
             switch self {
-            case .agentWaiting, .timerFinished, .eventSoon, .reminderDue, .batteryCritical: true
+            case .agentWaiting, .timerFinished, .eventSoon, .reminderDue, .batteryCritical, .stay: true
             default: false
             }
         }
 
         public var isNotice: Bool {
             switch self {
-            case .powerConnected, .batteryLow, .outputConnected, .screenshotTaken, .downloadFinished, .connectionLost, .connectionBack, .diskConnected, .diskEjected: true
+            case .powerConnected, .batteryLow, .outputConnected, .screenshotTaken, .downloadFinished, .connectionLost, .connectionBack, .diskConnected, .diskEjected, .stay: true
             default: false
             }
         }
@@ -126,6 +128,8 @@ public struct Activity: Identifiable, Equatable, Sendable {
     public var since: Date?
     /// A clock that stands still.
     public var isPaused = false
+    /// A focus that keeps somebody in one app.
+    public var isStay = false
     public var action: Action?
 
     public init(

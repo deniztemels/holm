@@ -77,6 +77,7 @@ final class IslandModel {
     let locks: LockStore
     let connection: ConnectionStore
     let feed = ActivityFeed()
+    let apps: AppWatch
 
     // Answered and heard by whoever owns the window.
     /// Whether the island can be seen right now. It stays away from full-screen apps.
@@ -100,13 +101,15 @@ final class IslandModel {
     private let endOfLock = Schedule()
     /// Counted by the line for something new, which closes by itself once it is saved.
     let endOfEntry = Schedule()
+    let settlingOfFront = Schedule()
 
     init(
         timer: TimerStore = TimerStore(), stopwatch: StopwatchStore = StopwatchStore(), calendar: CalendarStore = CalendarStore(), reminders: ReminderStore = ReminderStore(), shelf: ShelfStore = ShelfStore(), agents: AgentStore = AgentStore(),
         audio: AudioStore = AudioStore(), microphone: MicrophoneStore = MicrophoneStore(), camera: CameraStore = CameraStore(), brightness: BrightnessStore = BrightnessStore(), awake: AwakeStore = AwakeStore(), system: SystemStore = SystemStore(),
         music: MusicStore = MusicStore(), lyrics: LyricsStore = LyricsStore(), preferences: Preferences = Preferences(), shortcut: ShortcutStore = ShortcutStore(),
         clipboard: ClipboardStore = ClipboardStore(), screenshots: ScreenshotStore = ScreenshotStore(), downloads: DownloadStore = DownloadStore(),
-        disks: DiskStore = DiskStore(), connection: ConnectionStore = ConnectionStore(), locks: LockStore = LockStore()
+        disks: DiskStore = DiskStore(), connection: ConnectionStore = ConnectionStore(), locks: LockStore = LockStore(),
+        apps: AppWatch = AppWatch()
     ) {
         self.timer = timer
         self.stopwatch = stopwatch
@@ -131,6 +134,7 @@ final class IslandModel {
         self.disks = disks
         self.connection = connection
         self.locks = locks
+        self.apps = apps
         motion.onSettle = { [weak self] in self?.swipeDidSettle() }
         feed.onRefresh = { [weak self] in self?.feedDidRefresh(news: $0, at: $1) }
         preferences.onChange = { [weak self] in
@@ -220,6 +224,16 @@ final class IslandModel {
         // A screenshot has its own flash.
         guard notice.kind != .screenshotTaken else { return }
         shine(Glow(color: notice.kind.tint, strength: 0.3))
+    }
+
+    /// Says what the user has asked for or cannot go on without. No setting and no full screen keeps it away.
+    func insist(on notice: Activity, for duration: Double) {
+        guard phase != .receiving else { return }
+        unhide()
+        if isOpen || phase == .peek { close() }
+        announced = notice
+        updateHover { $0.announce(at: $1, for: duration) }
+        onPlacementChange?()
     }
 
     /// Adds something to a notice that is still there. Once it is gone, nothing comes back for it.
