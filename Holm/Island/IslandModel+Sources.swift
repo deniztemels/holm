@@ -84,7 +84,7 @@ extension IslandModel {
         case .stopTimer: timer.stop()
         case .pauseTimer: timer.pause()
         case .resumeTimer: timer.resume()
-        case .startBreak, .startFocus: timer.startNextPhase()
+        case .startBreak, .startFocus: timer.startOfferedPhase()
         case .togglePlayback: music.send(.toggle)
         case .letSleep: awake.stop()
         case .muteMicrophone: microphone.mute()
@@ -94,6 +94,8 @@ extension IslandModel {
             open(.shelf)
         case .eject(let url): disks.eject(url)
         }
+        // What was announced stays as it was, button and all, for as long as the pointer rests on it.
+        if action.isAnswer, !isOpen { close() }
     }
 
     // MARK: What the user turns on

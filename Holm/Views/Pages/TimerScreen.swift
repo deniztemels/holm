@@ -102,7 +102,7 @@ private struct FinishedTimer: View {
             Spacer(minLength: 0)
             CircleButton(title: "End", symbol: "xmark", action: store.stop)
             if let pomodoro = store.pomodoro {
-                TextButton(title: pomodoro.next.name, isMain: true, color: pomodoro.next.color, action: store.startNextPhase)
+                TextButton(title: pomodoro.next.name, isMain: true, color: pomodoro.next.color, action: store.startOfferedPhase)
             } else {
                 TextButton(title: "+5 min", isMain: true, color: store.color, action: store.extend)
             }

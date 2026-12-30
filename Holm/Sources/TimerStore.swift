@@ -78,6 +78,12 @@ final class TimerStore {
         onStart?()
     }
 
+    /// Answers the end of a phase. The button is still there for a moment afterwards, and a second click must not skip what the first one began.
+    func startOfferedPhase() {
+        guard timer?.isFinished(at: .now) == true else { return }
+        startNextPhase()
+    }
+
     func toggle() { timer?.isPaused == true ? resume() : pause() }
     func pause() { timer?.pause(at: .now) }
     func resume() { timer?.resume(at: .now) }

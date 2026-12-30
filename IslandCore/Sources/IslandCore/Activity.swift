@@ -97,6 +97,14 @@ public struct Activity: Identifiable, Equatable, Sendable {
         case unmuteMicrophone
         case addToShelf(URL)
         case eject(URL)
+
+        /// Leaves nothing to say about what it answers.
+        public var isAnswer: Bool {
+            switch self {
+            case .join, .completeReminder, .stopTimer, .startBreak, .startFocus: true
+            default: false
+            }
+        }
     }
 
     public var id: String
