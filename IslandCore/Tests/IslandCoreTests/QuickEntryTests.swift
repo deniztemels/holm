@@ -61,6 +61,13 @@ struct QuickEntryTests {
         ("3 Mart doğum günü", "doğum günü | 2027-03-03"), ("27/12 kargo", "kargo | 2026-12-27"), ("1.2.2028 kira", "kira | 2028-02-01"), ("29 Şubat parti", "parti | 2028-02-29")
     ]) func readsDays(text: String, meaning: String) { #expect(read(text) == meaning) }
 
+    /// It is Friday morning, and later today is still this Friday.
+    @Test(arguments: [
+        ("cuma akşam 8'de yemek", "yemek | 2026-12-25 20:00"), ("cuma 3'te toplantı", "toplantı | 2026-12-25 15:00"), ("friday at 3 dentist", "dentist | 2026-12-25 15:00"),
+        ("friday 3pm dentist", "dentist | 2026-12-25 15:00"), ("cuma 9'da koşu", "koşu | 2027-01-01 09:00"), ("cuma sabah 9'da koşu", "koşu | 2027-01-01 09:00"),
+        ("cuma gece 12'de maç", "maç | 2026-12-26 00:00"), ("cuma gece 11'de film", "film | 2026-12-25 23:00"), ("pazartesi 3'te toplantı", "toplantı | 2026-12-28 15:00")
+    ]) func knowsTheHourBeforeTheDay(text: String, meaning: String) { #expect(read(text, at: now - 3.5 * 3600) == meaning) }
+
     @Test(arguments: [
         ("25 dk sonra ilacı al", "ilacı al | 2026-12-25 13:55"), ("in 20 minutes tea", "tea | 2026-12-25 13:50"), ("fırını kapat 1 saat 10 dk sonra", "fırını kapat | 2026-12-25 14:40")
     ]) func readsDelays(text: String, meaning: String) { #expect(read(text) == meaning) }
