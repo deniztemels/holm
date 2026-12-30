@@ -26,6 +26,16 @@ struct MicrophoneUseTests {
         #expect(MicrophoneUse.activities(for: ["Zoom", "FaceTime"], isMuted: true).first?.title == "Zoom and 1 more")
     }
 
+    @Test func findsTheMicrophonesThatAreUsed() {
+        #expect(MicrophoneUse.microphones(behind: [], standard: 1) == [1])
+        // Another one than the standard one.
+        #expect(MicrophoneUse.microphones(behind: [.microphone(2)], standard: 1) == [2])
+        #expect(MicrophoneUse.microphones(behind: [.microphone(2), .group([3, 4])], standard: 1) == [2, 3, 4])
+        #expect(MicrophoneUse.microphones(behind: [.microphone(2), .unclear], standard: 1) == [1, 2])
+        #expect(MicrophoneUse.microphones(behind: [.group([])], standard: 1) == [1])
+        #expect(MicrophoneUse.microphones(behind: [.unclear], standard: nil).isEmpty)
+    }
+
     @Test func aCameraSaysSoWithAndWithoutAMicrophone() {
         let alone = MicrophoneUse.activities(for: [], isMuted: false, cameras: ["FaceTime HD Camera"])
         #expect(alone.map(\.kind) == [.camera] && alone[0].detail == "FaceTime HD Camera" && alone[0].action == nil)
