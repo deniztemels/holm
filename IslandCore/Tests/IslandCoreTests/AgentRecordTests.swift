@@ -12,7 +12,8 @@ struct AgentRecordTests {
         #expect(record == AgentRecord(session: "s", state: .waiting, folder: "my \"odd\" app", updated: now))
     }
 
-    @Test(arguments: ["", "{", "[]", "null", #"{"state":"dancing","folder":"a","updated":1}"#, #"{"state":"running"}"#])
+    @Test(arguments: ["", "{", "[]", "null", #"{"state":"dancing","folder":"a","updated":1}"#, #"{"state":"running"}"#,
+                      #"{"state":"running","folder":"a","updated":1e300}"#, #"{"state":"waiting","folder":"a","updated":-1e300}"#])
     func damagedFilesAreIgnored(json: String) {
         #expect(record(json) == nil)
     }
