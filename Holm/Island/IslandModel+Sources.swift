@@ -44,10 +44,7 @@ extension IslandModel {
         downloads.onFinish = { [weak self] in self?.downloadDidFinish($0) }
         connection.onNotice = { [weak self] in self?.notify($0, for: HoverMachine.announcementDuration) }
         disks.onNotice = { [weak self] in self?.notify($0, for: $0.action == nil ? HoverMachine.noticeDuration : HoverMachine.screenshotDuration) }
-        locks.onChange = { [weak self] in
-            self?.onLockChange?($0)
-            $0 ? self?.screenDidLock() : self?.screenDidUnlock()
-        }
+        locks.onChange = { [weak self] in $0 ? self?.screenDidLock() : self?.screenDidUnlock() }
         screenshots.onNew = { [weak self] url in Task { await self?.collect(url) } }
     }
 

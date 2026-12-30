@@ -83,7 +83,6 @@ final class IslandModel {
     @ObservationIgnored var isOnScreen: () -> Bool = { false }
     @ObservationIgnored var onPhaseChange: (() -> Void)?
     @ObservationIgnored var onHiddenChange: (() -> Void)?
-    @ObservationIgnored var onLockChange: ((_ isLocked: Bool) -> Void)?
     /// The screen or the place among full-screen apps may be another one now.
     @ObservationIgnored var onPlacementChange: (() -> Void)?
     @ObservationIgnored var onOpenSettings: (() -> Void)?
