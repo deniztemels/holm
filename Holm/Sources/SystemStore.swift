@@ -17,6 +17,8 @@ final class SystemStore {
     @ObservationIgnored var onChange: (([Activity]) -> Void)?
     /// The charger was just connected.
     @ObservationIgnored var onNotice: ((Activity) -> Void)?
+    /// The charger was connected or taken away.
+    @ObservationIgnored var onPowerChange: (() -> Void)?
     @ObservationIgnored private var power = PowerWatch()
     @ObservationIgnored private var watch = LoadWatch(threshold: SystemReading.processorLimit, duration: 120)
     @ObservationIgnored private var strain = StrainWatch()
@@ -108,6 +110,7 @@ final class SystemStore {
     private func readBattery() {
         guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
               let sources = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef] else { return }
+        let wasPluggedIn = battery?.isPluggedIn
         battery = sources.lazy
             .compactMap { IOPSGetPowerSourceDescription(info, $0)?.takeUnretainedValue() as? [String: Any] }
             .first { $0[kIOPSTypeKey] as? String == kIOPSInternalBatteryType }
@@ -120,6 +123,7 @@ final class SystemStore {
                 let time = isCharging ? kIOPSTimeToFullChargeKey : isPluggedIn ? nil : kIOPSTimeToEmptyKey
                 return BatteryState(level: current / maximum, isPluggedIn: isPluggedIn, minutesLeft: time.flatMap { source[$0] as? Int })
             }
+        if let wasPluggedIn, let battery, battery.isPluggedIn != wasPluggedIn { onPowerChange?() }
         if let notice = power.notice(for: battery) { onNotice?(notice) }
         publish()
     }

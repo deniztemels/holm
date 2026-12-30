@@ -27,6 +27,7 @@ extension IslandModel {
         agents.onChange = { [weak self] in self?.publish($0, from: "agents") }
         system.onChange = { [weak self] in self?.publish($0, from: "system") }
         system.onNotice = { [weak self] in self?.notify($0, for: $0.kind == .batteryLow ? HoverMachine.screenshotDuration : HoverMachine.noticeDuration + 0.6) }
+        system.onPowerChange = { [weak self] in self?.brightness.powerDidChange() }
         audio.onNotice = { [weak self] in self?.notify($0) }
         audio.onNoticeUpdate = { [weak self] in self?.update($0) }
         audio.onVolumeChange = { [weak self] in self?.levelDidChange(.volume) }
