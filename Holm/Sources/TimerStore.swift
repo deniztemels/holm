@@ -11,7 +11,7 @@ final class TimerStore {
     private static let modeKey = "timerMode"
 
     /// What the page of a new timer shows.
-    enum Mode: String, CaseIterable { case timer = "Timer", pomodoro = "Pomodoro", stopwatch = "Stopwatch" }
+    enum Mode: String, CaseIterable { case timer = "Timer", pomodoro = "Pomodoro", stay = "Stay", stopwatch = "Stopwatch" }
 
     private(set) var timer: CountdownTimer? {
         didSet {
@@ -21,6 +21,8 @@ final class TimerStore {
     }
     /// Set while the timer belongs to a pomodoro. Always changed before `timer`, which publishes both.
     private(set) var pomodoro: Pomodoro?
+    /// The apps somebody stays in during every focus. Changed before `timer` as well, and gone when Holm quits, so there is always a way out.
+    private(set) var stay: Stay?
     /// Chosen on the ruler. It is there again the next time.
     var customMinutes = 15 {
         didSet {
@@ -53,16 +55,31 @@ final class TimerStore {
         timer = saved
     }
 
-    var activities: [Activity] { timer?.activities(in: pomodoro) ?? [] }
-    var color: Color { pomodoro?.phase.color ?? .islandTimer }
+    var activities: [Activity] {
+        (timer?.activities(in: pomodoro) ?? []).map {
+            var activity = $0
+            activity.isStay = stay != nil && activity.kind == .timerRunning
+            return activity
+        }
+    }
+    var color: Color {
+        if stay != nil, pomodoro?.phase.isBreak != true { return .islandStay }
+        return pomodoro?.phase.color ?? .islandTimer
+    }
 
     func start(minutes: Int) {
+        stay = nil
         pomodoro = nil
         timer = CountdownTimer(minutes: minutes, startingAt: .now)
         onStart?()
     }
 
     func startPomodoro() {
+        stay = nil
+        beginPomodoro()
+    }
+
+    private func beginPomodoro() {
         let pomodoro = Pomodoro(plan: plan)
         self.pomodoro = pomodoro
         timer = CountdownTimer(minutes: pomodoro.minutes, startingAt: .now)
@@ -83,9 +100,31 @@ final class TimerStore {
     func resume() { timer?.resume(at: .now) }
     func extend() { timer?.extend(byMinutes: 5, at: .now) }
     func stop() {
+        stay = nil
         pomodoro = nil
         timer = nil
     }
+
+    // MARK: Staying in one app
+
+    /// Only while a focus runs. A break and a pause are free.
+    var holdsApp: Bool {
+        guard stay != nil, let timer else { return false }
+        return pomodoro?.phase.isBreak != true && !timer.isPaused && !timer.isFinished(at: .now)
+    }
+
+    func start(in apps: [Stay.App]) {
+        guard let stay = Stay(in: apps) else { return }
+        self.stay = stay
+        beginPomodoro()
+    }
+
+    func leaveStay() {
+        stay = nil
+        onChange?(activities)
+    }
+
+    func answer(to front: Stay.App) -> Stay.Answer { stay?.answer(to: front, at: .now) ?? .nothing }
 
     private func save() {
         defaults.set(timer.flatMap { try? JSONEncoder().encode($0) }, forKey: Self.key)

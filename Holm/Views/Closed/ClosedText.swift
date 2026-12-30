@@ -8,7 +8,7 @@ struct ClosedText: View {
 
     var body: some View {
         if let deadline = activity.deadline {
-            let isTicking = activity.kind.isCountdown && !isNarrow
+            let isTicking = activity.kind.isCountdown && !activity.isStay && !isNarrow
             TimelineView(CountdownSchedule(deadline: deadline, step: isTicking ? 1 : 60)) { context in
                 let text = isTicking
                     ? RemainingTime.ticking(deadline.timeIntervalSince(context.date))

@@ -31,7 +31,7 @@ enum SnapshotRenderer {
             music: MusicStore(isLive: isLive), lyrics: LyricsStore(isLive: false), preferences: Preferences(defaults: defaults),
             shortcut: ShortcutStore(defaults: defaults, isLive: isLive), clipboard: ClipboardStore(board: clipboardBoard, pins: nil),
             downloads: DownloadStore(folder: UserDefaults.standard.string(forKey: "downloads").map { URL(filePath: $0) } ?? folder),
-            disks: DiskStore(isLive: false), connection: ConnectionStore(isLive: false), locks: LockStore(isLive: false)
+            disks: DiskStore(isLive: false), connection: ConnectionStore(isLive: false), locks: LockStore(isLive: false), apps: AppWatch(isLive: false)
         )
         if UserDefaults.standard.bool(forKey: "clipboard") {
             await weighClipboard(model)

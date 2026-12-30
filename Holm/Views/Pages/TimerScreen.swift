@@ -4,6 +4,8 @@ import SwiftUI
 struct TimerScreen: View {
     var store: TimerStore
     var stopwatch: StopwatchStore
+    var apps: AppWatch
+    var preferences: Preferences
 
     var body: some View {
         VStack(spacing: 16) {
@@ -15,7 +17,7 @@ struct TimerScreen: View {
                         .transition(.blurReplace)
                 }
             } else {
-                NewTimer(store: store, stopwatch: stopwatch)
+                NewTimer(store: store, stopwatch: stopwatch, apps: apps, preferences: preferences)
                     .transition(.blurReplace)
             }
         }
@@ -43,6 +45,7 @@ struct TimerSection: View {
                 .animation(IslandMotion.contentIn, value: remaining > 0)
             }
             .animation(IslandMotion.contentIn, value: store.pomodoro)
+            .animation(IslandMotion.contentIn, value: store.stay == nil)
         }
     }
 }
@@ -75,10 +78,26 @@ private struct RunningTimer: View {
                 .foregroundStyle(store.color)
                 .accessibilityElement(children: .combine)
             }
+            if let stay = store.stay {
+                StayLeaving(title: names(of: stay), detail: when, leave: store.leaveStay)
+                    .transition(.blurReplace)
+            }
             if let pomodoro = store.pomodoro {
-                PomodoroTrack(plan: pomodoro.plan, step: pomodoro.step, progress: 1 - remaining / max(timer.duration, 1))
+                PomodoroTrack(plan: pomodoro.plan, step: pomodoro.step, progress: 1 - remaining / max(timer.duration, 1), color: store.stay == nil ? .islandTimer : .islandStay)
             }
         }
+    }
+
+    /// There is room for about three.
+    private func names(of stay: Stay) -> String {
+        let names = stay.apps.map(\.name)
+        return names.count > 3 ? "\(names.prefix(2).joined(separator: ", ")) +\(names.count - 2)" : names.joined(separator: ", ")
+    }
+
+    /// When the other apps are free.
+    private var when: String {
+        if store.pomodoro?.phase.isBreak == true { return "Again after the break" }
+        return timer.isPaused ? "Free while paused" : "Until the break"
     }
 
     private var label: String {

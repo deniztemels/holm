@@ -25,6 +25,8 @@ struct PeekView: View {
                         ScreenshotPeek(url: url, store: model.shelf) { model.open(.shelf) }
                     } else if case .addToShelf(let url) = activity.action {
                         DownloadPeek(activity: activity, url: url, model: model)
+                    } else if activity.kind == .stay {
+                        StayPeek(activity: activity, model: model)
                     } else if activity.kind.isNotice || activity.kind == .downloading {
                         NoticePeek(activity: activity, perform: model.perform)
                     } else {

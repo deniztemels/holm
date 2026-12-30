@@ -5,6 +5,8 @@ import SwiftUI
 struct NewTimer: View {
     var store: TimerStore
     var stopwatch: StopwatchStore
+    var apps: AppWatch
+    var preferences: Preferences
     @Namespace private var selection
 
     var body: some View {
@@ -14,13 +16,13 @@ struct NewTimer: View {
                     Button { store.mode = mode } label: {
                         Text(mode.rawValue)
                             .font(.islandBody)
-                            .foregroundStyle(store.mode == mode ? Color.islandTimer : .secondary)
+                            .foregroundStyle(store.mode == mode ? mode.color : .secondary)
                             .padding(.horizontal, 14)
                             .frame(height: 30)
                             .background {
                                 if store.mode == mode {
                                     Capsule()
-                                        .fill(Color.islandTimer.opacity(0.22))
+                                        .fill(mode.color.opacity(0.22))
                                         .matchedGeometryEffect(id: "selection", in: selection)
                                 }
                             }
@@ -33,6 +35,7 @@ struct NewTimer: View {
             switch store.mode {
             case .timer: minutes.transition(.blurReplace)
             case .pomodoro: NewPomodoro(store: store).transition(.blurReplace)
+            case .stay: NewStay(store: store, apps: apps, preferences: preferences).transition(.blurReplace)
             case .stopwatch: StopwatchView(store: stopwatch).transition(.blurReplace)
             }
         }
@@ -56,4 +59,8 @@ struct NewTimer: View {
             .padding(.top, 6)
         }
     }
+}
+
+private extension TimerStore.Mode {
+    var color: Color { self == .stay ? .islandStay : .islandTimer }
 }

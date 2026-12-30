@@ -11,6 +11,8 @@ extension Color {
     /// The system's own second level is too faint for clear glass.
     static let islandSecondary = Color.white.opacity(0.7)
     static let islandAgent = Color(red: 0.73, green: 0.61, blue: 1)
+    /// Staying in one app. A dim blue of the night, because nothing here asks for attention.
+    static let islandStay = Color(red: 0.64, green: 0.68, blue: 1)
     static let islandShelf = Color(red: 0.4, green: 0.74, blue: 1)
     static let islandClipboard = Color(red: 0.42, green: 0.86, blue: 0.86)
     static let islandSound = Color.white

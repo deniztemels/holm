@@ -86,6 +86,10 @@ final class Preferences {
     var playsSound: Bool {
         didSet { defaults.set(playsSound, forKey: Key.playsSound) }
     }
+    /// The apps that were chosen the last time somebody wanted to stay in a few.
+    var stayApps: [Stay.App] {
+        didSet { defaults.set(try? JSONEncoder().encode(stayApps), forKey: Key.stayApps) }
+    }
     /// What the Now page shows.
     var home: HomeList {
         didSet { defaults.set(home.names, forKey: Key.home) }
@@ -114,6 +118,7 @@ final class Preferences {
         static let showsDownloads = "showsDownloads"
         static let hidesSystemLevels = "hidesSystemVolume"
         static let home = "nowPage"
+        static let stayApps = "stayApps"
         static let hasSeenWelcome = "hasSeenWelcome"
     }
 
@@ -122,6 +127,7 @@ final class Preferences {
         hoverAction = defaults.string(forKey: Key.hoverAction).flatMap(HoverMachine.Action.init) ?? .peek
         hiddenGroups = Set((defaults.stringArray(forKey: Key.hiddenGroups) ?? []).compactMap(ActivityGroup.init))
         home = defaults.stringArray(forKey: Key.home).map(HomeList.init(names:)) ?? .standard
+        stayApps = defaults.data(forKey: Key.stayApps).flatMap { try? JSONDecoder().decode([Stay.App].self, from: $0) } ?? []
         screen = defaults.string(forKey: Key.screen)
         fullScreen = defaults.string(forKey: Key.fullScreen).flatMap(FullScreen.init) ?? .never
         usesGestures = defaults.object(forKey: Key.usesGestures) as? Bool ?? true
