@@ -647,6 +647,7 @@ Holm was in use while this was written, so the app itself was never started. Vie
 ## A new icon
 
 - The black island of glass lies across a line of light, which goes in white and comes out in its colors. It is a layered icon, so macOS draws the glass itself. The light in it was drawn by code.
+- In the menu bar stands a small island with its reflection in the water, because that is what the word Holm means. It is drawn by code, and macOS colors it for a dark or a light menu bar.
 
 ## The ground between two songs
 

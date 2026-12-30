@@ -8,12 +8,23 @@ final class StatusMenuController: NSObject {
     init(model: IslandModel) {
         self.model = model
         super.init()
-        statusItem.button?.image = NSImage(
-            systemSymbolName: "capsule.tophalf.filled",
-            accessibilityDescription: "Holm"
-        )
+        statusItem.button?.image = Self.icon
         statusItem.menu = makeMenu()
     }
+
+    /// A small island and its reflection in the water. That is what the word means.
+    private static let icon: NSImage = {
+        let image = NSImage(size: NSSize(width: 22, height: 22), flipped: true) { _ in
+            for line in [NSRect(x: 2.5, y: 4.5, width: 17, height: 7.5), NSRect(x: 5, y: 13.5, width: 12, height: 1.5), NSRect(x: 8, y: 16.5, width: 6, height: 1.5)] {
+                NSBezierPath(roundedRect: line, xRadius: line.height / 2, yRadius: line.height / 2).fill()
+            }
+            return true
+        }
+        // macOS colors it for a dark or a light menu bar.
+        image.isTemplate = true
+        image.accessibilityDescription = "Holm"
+        return image
+    }()
 
     private func makeMenu() -> NSMenu {
         let menu = NSMenu()
