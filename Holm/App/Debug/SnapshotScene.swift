@@ -91,13 +91,13 @@ struct SnapshotScene {
         SnapshotScene(name: "welcome", state: .open(.welcome)),
         SnapshotScene(name: "welcome-gestures", state: .open(.welcome), keys: [.tab, .space]),
         SnapshotScene(name: "charger", setUp: { model in
-            model.notify(Activity(id: "power", kind: .powerConnected, title: "Plugged in", badge: "68%", progress: 0.68))
+            model.notify(Activity(id: "power", kind: .powerConnected, title: "Plugged in", detail: "Charging", badge: "68%", progress: 0.68))
         }, state: .announcement, rest: 1.6),
         SnapshotScene(name: "charged", setUp: { model in
             model.notify(Activity(id: "power", kind: .powerConnected, title: "Fully charged", badge: "100%", progress: 1))
         }, state: .announcement, rest: 1.6),
         SnapshotScene(name: "battery-low", setUp: { model in
-            model.notify(Activity(id: "power", kind: .batteryLow, title: "20% Battery", badge: "20%", progress: 0.2))
+            model.notify(Activity(id: "power", kind: .batteryLow, title: "Low Battery", detail: "40m left", badge: "20%", progress: 0.2))
         }, state: .announcement, rest: 1.2),
         SnapshotScene(name: "headphones", setUp: { model in
             model.notify(Activity(id: "output", kind: .outputConnected, title: "AirPods Pro", badge: "52%", symbol: "airpods.pro", progress: 0.52))

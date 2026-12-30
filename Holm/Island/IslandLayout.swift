@@ -130,10 +130,10 @@ nonisolated struct IslandLayout: Equatable {
         )
     }
 
-    /// The battery: hardly higher than the closed island, which only gets wider. Its corners belong to no other state.
-    static func battery(notch: NotchGeometry?) -> IslandLayout {
+    /// Only a battery, for a moment, before the island grows into the quick look. Its corners belong to no other state.
+    static func batteryAlone(notch: NotchGeometry?) -> IslandLayout {
         let height = notch?.height ?? 34
-        let width = notch.map { $0.width + BatteryPeek.side * 2 } ?? BatteryPeek.width
+        let width = notch.map { $0.width + NotchGeometry.sideWidth * 2 } ?? 96
         // It has no cover either.
         return IslandLayout(
             width: width, height: height, cornerRadius: notch == nil ? 17 : 16.5, flare: notch == nil ? 7 : 6,

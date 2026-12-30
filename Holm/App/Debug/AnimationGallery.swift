@@ -142,11 +142,11 @@ struct GalleryAnimation {
     static let all: [GalleryAnimation] = [
         // MARK: Battery
         .init(name: "Plugged in", note: "The charger is connected at 68%.", group: .battery) { model in
-            power(model, from: .init(level: 0.68, isPluggedIn: false), to: .init(level: 0.68, isPluggedIn: true))
+            power(model, from: .init(level: 0.68, isPluggedIn: false), to: .init(level: 0.68, isPluggedIn: true, isCharging: true))
             try await wait(3.4)
         },
         .init(name: "Plugged in, nearly empty", note: "The same at 12%.", group: .battery) { model in
-            power(model, from: .init(level: 0.12, isPluggedIn: false), to: .init(level: 0.12, isPluggedIn: true))
+            power(model, from: .init(level: 0.12, isPluggedIn: false), to: .init(level: 0.12, isPluggedIn: true, isCharging: true))
             try await wait(3.4)
         },
         .init(name: "Fully charged", note: "The battery reaches 100% on the charger.", group: .battery) { model in
@@ -154,7 +154,7 @@ struct GalleryAnimation {
             try await wait(3.4)
         },
         .init(name: "Low battery", note: "20% on the way down, said once.", group: .battery) { model in
-            power(model, from: .init(level: 0.21, isPluggedIn: false), to: .init(level: 0.2, isPluggedIn: false))
+            power(model, from: .init(level: 0.21, isPluggedIn: false), to: .init(level: 0.2, isPluggedIn: false, minutesLeft: 40))
             try await wait(5.4)
         },
         .init(name: "Critical battery", note: "10%. It stays in the closed island afterwards.", group: .battery) { model in

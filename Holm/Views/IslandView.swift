@@ -7,7 +7,7 @@ struct IslandView: View {
         ZStack(alignment: .top) {
             IslandGlow(motion: model.motion, glow: model.glow)
             IslandGlass(
-                motion: model.motion, isSolid: model.notch != nil && (model.phase == .closed || model.shownLevel != nil || model.showsBattery),
+                motion: model.motion, isSolid: model.notch != nil && (model.phase == .closed || model.shownLevel != nil || model.isBatteryAlone),
                 topInset: model.layout.topInset,
                 isForReading: model.isForReading,
                 isLit: model.isOpen

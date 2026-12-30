@@ -652,3 +652,13 @@ Holm was in use while this was written, so the app itself was never started. Vie
 ## The ground between two songs
 
 - The glass of the Now page is darker while words stand on it. The words of the next song come a second late, so the ground got clear and dark again with every song. Now it stays dark for ten seconds after the last words, and gets clear only if none have come by then.
+
+## The battery moves aside
+
+- The charger and the low battery have more room now. First only the battery stands in the small island. Then the island grows into the quick look, the battery grows with it and moves to the left, and the words come in beside it. On the charger the bolt strikes last.
+- Its place follows the height of the outline and not a clock, so the battery swings with the island and never runs into its edge.
+- Below the words stands "Charging", or how long a low battery still lasts. How long it takes until it is full is not there, because macOS needs a few minutes to know.
+- It is green or red from its first frame. The green is that of a break, and all batteries have it.
+- Beside a camera housing the battery starts on the left of it. With Reduce Motion the island opens at its full size, and the bolt is there at once.
+- The low battery no longer dims three times, and the narrow island with one line is gone.
+- Not seen: the running app, a real charger and a real camera housing.

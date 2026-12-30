@@ -11,10 +11,13 @@ extension IslandModel {
         }
     }
 
-    /// One line instead of a quick look.
+    /// The battery is one view that moves aside when the island grows.
     var showsBattery: Bool {
         (phase == .announcement || phase == .peek) && shownLevel == nil && focus?.kind.isBattery == true
     }
+
+    /// There is no room for words yet.
+    var isBatteryAlone: Bool { phase == .announcement && isBatteryEarly && showsBattery }
 
     private var main: Activity? { resting.first ?? activities.first }
 
