@@ -7,11 +7,12 @@ import IslandCore
 @Observable
 final class BrightnessStore {
     private(set) var level: Double?
-    /// Somebody changed it, not the light sensor.
+    /// Somebody changed it, not the light sensor and not the charger.
     @ObservationIgnored var onChange: (() -> Void)?
     @ObservationIgnored private let services: DisplayServices?
     @ObservationIgnored private var display: CGDirectDisplayID?
     @ObservationIgnored private var watch = BrightnessWatch()
+    @ObservationIgnored private var held: Task<Void, Never>?
 
     init(isLive: Bool = true) {
         services = isLive ? DisplayServices() : nil
@@ -33,6 +34,13 @@ final class BrightnessStore {
         return true
     }
 
+    /// macOS dims the display on battery. Nobody asked for that, so it is not shown.
+    func powerDidChange() {
+        watch.powerDidChange(at: ProcessInfo.processInfo.systemUptime)
+        held?.cancel()
+        held = nil
+    }
+
     private func findDisplay() {
         guard let services else { return }
         let found = CGDirectDisplayID.online.first { CGDisplayIsBuiltin($0) != 0 && services.canChange($0) }
@@ -48,7 +56,22 @@ final class BrightnessStore {
 
     private func receive(_ new: Double) {
         level = new
-        if watch.receive(new, at: ProcessInfo.processInfo.systemUptime) { onChange?() }
+        switch watch.receive(new, at: ProcessInfo.processInfo.systemUptime) {
+        case .nothing: break
+        case .soon: hold()
+        case .now: onChange?()
+        }
+    }
+
+    /// Waits once for the charger to explain the change. More changes do not make it wait longer.
+    private func hold() {
+        guard held == nil else { return }
+        held = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(BrightnessWatch.hold))
+            guard !Task.isCancelled, let self else { return }
+            held = nil
+            onChange?()
+        }
     }
 
     #if DEBUG

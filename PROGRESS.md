@@ -246,6 +246,7 @@ Holm was in use while this was written, so the app itself was never started. Vie
 
 - The brightness has the same display as the volume, with a sun in front. It stands on its own switch in the settings, and one switch hides the displays of macOS for both.
 - macOS says that the brightness changed, but not who did it. A jump of most of a step within a third of a second is a key or a slider, and anything slower is the light sensor.
+- macOS also dims the display when the charger is taken away and brightens it when it comes back, as fast as a hand. What changes within three seconds after that stays out of the island. The first change waits 0.3 s, in case the news of the charger comes later. Keys that go to Holm show at once.
 - There is no public way to the brightness. DisplayServices is looked up while running, and if a function is missing there is no brightness display.
 - Only the built-in display. While the island is open the keys stay with macOS, because no page shows the brightness.
 - A real step of the brightness was seen in the island. Not seen: the keys themselves, which need the Accessibility permission, the light sensor, and a real camera housing.
