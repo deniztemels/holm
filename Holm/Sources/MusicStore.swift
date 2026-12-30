@@ -16,6 +16,8 @@ final class MusicStore {
             }
             if oldValue?.isSameTrack(as: state) != true {
                 checkNextSong(against: state, after: oldValue)
+                waiting = []
+                toldModes = nil
                 // The next song may be liked or not, and another player has modes of its own.
                 modes = oldValue?.app == state.app ? PlayerModes(isShuffling: modes.isShuffling, repeats: modes.repeats) : PlayerModes()
                 readModes()
@@ -59,6 +61,10 @@ final class MusicStore {
     @ObservationIgnored private var isSending = false
     /// Chosen while another command was still on its way. Only the last place counts.
     @ObservationIgnored private var nextSeek: (position: Double, state: PlayerState)?
+    /// Shuffle, repeat or the heart, pressed while another command was still on its way.
+    @ObservationIgnored private var waiting: [PlayerRemote.Command] = []
+    /// What the player last said, in case it does not take what was pressed since.
+    @ObservationIgnored private var toldModes: PlayerModes?
     private let checking = Schedule()
     @ObservationIgnored private var isGoingBack = false
     /// Something else came than the playlist said, such as a song from the queue, which Music does not tell about.
@@ -147,8 +153,16 @@ final class MusicStore {
             if failure == .notRunning { quit(player.rawValue) }
             let seek = nextSeek
             nextSeek = nil
-            guard failure == nil else { return }
+            guard failure == nil else {
+                // The buttons show again what is true.
+                waiting = []
+                if let toldModes { modes = toldModes }
+                toldModes = nil
+                return readModes()
+            }
             if let seek, self.state?.isSameTrack(as: seek.state) == true { return send(.seek(seek.position)) }
+            if !waiting.isEmpty { return send(waiting.removeFirst()) }
+            toldModes = nil
             // The first answer may only now come with the permission to read more.
             if cover?.image == nil { loadCover() }
             if progress == nil { readPosition() }
@@ -204,20 +218,24 @@ final class MusicStore {
 
     func toggleShuffle() {
         guard let isOn = modes.isShuffling else { return }
-        modes.isShuffling = !isOn
-        send(.shuffle(!isOn))
+        change(with: .shuffle(!isOn)) { $0.isShuffling = !isOn }
     }
 
     func setRepeat(_ mode: PlayerModes.Repeat) {
         guard modes.repeats != nil else { return }
-        modes.repeats = mode
-        send(.repeats(mode))
+        change(with: .repeats(mode)) { $0.repeats = mode }
     }
 
     func toggleFavorite() {
         guard let isOn = modes.isFavorite else { return }
-        modes.isFavorite = !isOn
-        send(.favorite(!isOn))
+        change(with: .favorite(!isOn)) { $0.isFavorite = !isOn }
+    }
+
+    /// Shows at once what was pressed. The player hears of it now or right after the command before.
+    private func change(with command: PlayerRemote.Command, _ change: (inout PlayerModes) -> Void) {
+        if toldModes == nil { toldModes = modes }
+        change(&modes)
+        if isSending { waiting.append(command) } else { send(command) }
     }
 
     /// A song that ended by itself has to be followed by the one that was announced. Otherwise there are no more announcements.
