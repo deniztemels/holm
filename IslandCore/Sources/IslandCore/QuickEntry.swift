@@ -123,20 +123,15 @@ private struct EntryReader {
         if let minutes = readDelay() { return (startOfMinute(now + Double(minutes) * 60), true) }
         let part = readDayPart()
         let clock = readClock()
-        let day = readDay(hasClock: clock.map { $0.hour * 60 + $0.minute } ?? nil)
+        // The hour has to be certain first, or "Friday at 3" looks as if it was over on a Friday morning.
+        let hour = clock.map { self.hour(of: $0, in: part) } ?? 0
+        let day = readDay(hasClock: clock.map { clock in
+            // The night after a day reaches into the next one.
+            (part == .night && hour < 6 ? hour + 24 : hour) * 60 + clock.minute
+        })
         useWordsBesideMoment(hasClock: clock != nil)
         guard let clock else { return (day ?? today, false) }
 
-        var hour = clock.hour
-        if !clock.isExact {
-            switch part {
-            case .evening?: if hour < 12 { hour += 12 }
-            case .night?: if hour == 12 { hour = 0 } else if (6..<12).contains(hour) { hour += 12 }
-            case .morning?: break
-            // Nobody has a meeting at three at night.
-            case nil: if (1...6).contains(hour) { hour += 12 }
-            }
-        }
         var due = moment(hour, clock.minute, on: day ?? today)
         if due <= now, day == nil || day == today {
             if !clock.isExact, part == nil, hour < 12, case let later = moment(hour + 12, clock.minute, on: today), later > now {
@@ -146,6 +141,19 @@ private struct EntryReader {
             }
         }
         return (due, true)
+    }
+
+    /// On a clock with 24 hours.
+    private func hour(of clock: Clock, in part: DayPart?) -> Int {
+        let hour = clock.hour
+        guard !clock.isExact else { return hour }
+        return switch part {
+        case .evening?: hour < 12 ? hour + 12 : hour
+        case .night?: hour == 12 ? 0 : (6..<12).contains(hour) ? hour + 12 : hour
+        case .morning?: hour
+        // Nobody has a meeting at three at night.
+        case nil: (1...6).contains(hour) ? hour + 12 : hour
+        }
     }
 
     private func moment(_ hour: Int, _ minute: Int, on day: Date) -> Date {
