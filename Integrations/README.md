@@ -44,7 +44,7 @@ After you approve a command, the island keeps saying that Claude needs you until
 
 ## Privacy
 
-The script writes one small file per session to `~/Library/Application Support/Holm/agents`. It holds the state, the name of the project folder and the time. Prompts, commands and file contents are not stored. The script needs `jq`, which is part of macOS 15 and later.
+The script writes one small file per session to `~/Library/Application Support/Holm/agents`. It holds the state, the name of the project folder and the time. Prompts, commands and file contents are not stored. Holm deletes files that have not changed for a day. The script needs `jq`, which is part of macOS 15 and later.
 
 `Integrations/test-hook.sh` checks the script against a temporary home folder.
 
