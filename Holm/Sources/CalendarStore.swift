@@ -101,14 +101,15 @@ final class CalendarStore {
         if let calendar = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.iCal") { NSWorkspace.shared.open(calendar) }
     }
 
-    private func readMonth() {
+    /// While the same month is read again, it keeps what it shows.
+    private func readMonth(isAgain: Bool = false) {
         reading?.cancel()
         guard let month else { return monthEvents = [] }
         guard isLive else { return monthEvents = events }
         guard access == .allowed else { return }
         if let known = readMonths[month.start] { return monthEvents = known }
         // The next days are known already. The rest follows a moment later, and nobody has to wait for it.
-        monthEvents = events
+        if !isAgain || monthEvents.isEmpty { monthEvents = events }
         reading = Task {
             let found = await Self.events(in: store, from: month.start, to: month.end)
             guard !Task.isCancelled else { return }
@@ -154,7 +155,7 @@ final class CalendarStore {
         let predicate = store.predicateForEvents(withStart: start, end: start + 7 * 24 * 3600, calendars: nil)
         events = store.events(matching: predicate).map(CalendarEvent.init)
         readMonths = [:]
-        readMonth()
+        readMonth(isAgain: true)
         refreshCountdowns()
     }
 
