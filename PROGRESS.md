@@ -699,3 +699,11 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - The time of the battery stands beside its name and no longer makes the first figure taller than the others. With hours and minutes only the time is left there.
 - Color means the same as before: green while it charges, red when something needs a look.
 - Not seen: the running app.
+
+## Stay as a list, for a timer or a pomodoro
+
+- The user chose "Liste" out of three designs. The open apps stand in two columns with their icons and a check mark, and the names in pills are gone.
+- Until now Stay always began a pomodoro, and its length could only be changed on the page of the pomodoro. Below the list one chooses between Timer and Pomodoro, and minus and plus change the time in steps of five minutes.
+- The times are the same as on the pages of the timer and the pomodoro. The rounds and the breaks are still chosen there, and Stay only names them.
+- With a timer the apps are kept until the time is up. Five more minutes keep them again.
+- The page was drawn from its real code without a window. Not seen: the running app.
