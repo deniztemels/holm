@@ -67,11 +67,21 @@ final class FluidMotion: NSObject {
 
     var shape: FluidIslandShape {
         FluidIslandShape(
-            width: width.value * pressScale + abs(pull.value), height: height.value * (1 - 0.1 * press.value / 100), gap: max(gap.value, 0),
+            width: width.value * pressScale + abs(pull.value), height: max(height.value, 0) * (1 - 0.1 * press.value / 100), gap: max(gap.value, 0),
             topRadius: topRadius.value, cornerRadius: cornerRadius.value, split: split.value / 100, bubbleCenter: bubbleCenter,
             bubbleWidth: IslandLayout.Bubble.width(bubble.value, beside: closedWidth.value, split: split.value / 100)
         )
     }
+
+    /// What the content is cut with. An island that has gone into the edge of the screen still takes the pointer and clicks.
+    var clip: FluidIslandShape {
+        var clip = shape
+        if height.value == 0 { clip.height = IslandLayout.minimumTarget.height }
+        return clip
+    }
+
+    /// The last points of an island that draws back. Without a height its outline would stay behind as a line.
+    var presence: Double { (height.value / 8).clamped(to: 0...1) }
 
     /// Measured from the closed island. Tied to the moving edge, the bubble would stick out of a growing island like an ear.
     var bubbleCenter: Double { IslandLayout.Bubble.center(bubble.value, beside: closedWidth.value, split: split.value / 100) }

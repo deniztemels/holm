@@ -672,3 +672,9 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - Beside a camera housing the battery starts on the left of it. With Reduce Motion the island opens at its full size, and the bolt is there at once.
 - The low battery no longer dims three times, and the narrow island with one line is gone.
 - Not seen: the running app, a real charger and a real camera housing.
+
+## Nothing to say, nothing to see
+
+- On a screen without a camera housing the closed island left a small black tongue at the edge while nothing went on. Now it draws back into the edge completely, and comes out again with the next activity.
+- The pointer, a click and two fingers still find it at the same place, 104 by 30 points in the middle of the edge.
+- Not seen: the running app.

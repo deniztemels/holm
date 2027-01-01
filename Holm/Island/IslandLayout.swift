@@ -66,7 +66,7 @@ nonisolated struct IslandLayout: Equatable {
     static let openCover = 72.0
     static let lyricsCover = 44.0
     static let floatingGap = 8.0
-    /// The closed island can always be found here, even while it is empty.
+    /// The pointer finds the closed island here, even while it is empty and nothing of it can be seen.
     static let minimumTarget = CGSize(width: 104, height: 30)
 
     static let tabHeight = 36.0
@@ -79,7 +79,7 @@ nonisolated struct IslandLayout: Equatable {
     /// Center of the island, measured from the middle of the screen.
     var shift: Double { Bubble.shift(beside: width, split: split) }
 
-    /// Where a click reaches the island. The empty one is too low to hit.
+    /// Where a click reaches the island. The empty one has no height of its own.
     var target: CGSize {
         height < Self.minimumTarget.height
             ? CGSize(width: max(width, Self.minimumTarget.width), height: Self.minimumTarget.height)
@@ -93,10 +93,10 @@ nonisolated struct IslandLayout: Equatable {
         return IslandLayout(width: width, height: notch.height, cornerRadius: 14, flare: side == nil ? 0 : 6, cover: cover)
     }
 
-    /// Without a width there is nothing to say.
+    /// Without a width there is nothing to say, and the island draws back into the edge of the screen.
     static func closed(width: Double?, second: Activity.Kind?) -> IslandLayout {
         var cover = CoverPlace(size: 20, inset: ClosedMetrics.leading, top: 5, in: width ?? 96)
-        guard let width else { return IslandLayout(width: 96, height: 18, cornerRadius: 9, flare: 6, cover: cover) }
+        guard let width else { return IslandLayout(width: 96, height: 0, cornerRadius: 9, flare: 6, cover: cover) }
         let bubble = second == .music ? Bubble.music : Bubble.small
         // The cover rests in the bubble while something more important has the island.
         if second == .music { cover.center = Bubble.center(bubble, beside: width, split: 1) + Bubble.coverOffset }
