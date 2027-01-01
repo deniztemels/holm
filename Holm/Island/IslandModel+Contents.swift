@@ -49,12 +49,13 @@ extension IslandModel {
     var showsPlayer: Bool { music.state != nil && preferences.shows(.music) && (callsPlayer || preferences.home.shown.contains(.music)) }
 
     /// Text that stands on the glass and not on the black above it needs glass that is a little darker.
-    var isForReading: Bool {
-        guard isOpen else { return false }
+    var ground: IslandGlass.Ground {
+        guard isOpen else { return .clear }
         return switch screen {
-        case .lyrics, .calendar, .quickEntry, .timer, .translation: true
-        case .home: homeless != nil || timer.timer != nil || stopwatch.watch != nil || hasWords || hadWords || (showsPlayer && music.isBlocked)
-        default: false
+        case .lyrics, .calendar, .quickEntry, .timer, .translation: .reading
+        // Its words are few and large, so the window behind may shine through.
+        case .home where homeless != nil || timer.timer != nil || stopwatch.watch != nil || hasWords || hadWords || (showsPlayer && music.isBlocked): .calm
+        default: .clear
         }
     }
 

@@ -8,15 +8,39 @@ struct IslandGlass: View {
     var isSolid: Bool
     /// Covered by the camera housing, so it does not count for the fade.
     var topInset: Double
-    /// The lyrics and the plan of a day need a calmer ground than a few large controls.
-    var isForReading = false
+    var ground = Ground.clear
     /// Only the open island catches light in its lower edge.
     var isLit = false
 
     /// A breath of black over all of the glass. It takes the glare out of a white window and is hardly there over a dark one.
     private static let tone = 0.26
 
-    private static let readingTone = 0.46
+    /// How much calm the text on the glass needs. Lies over the breath of black.
+    enum Ground {
+        /// A few large controls.
+        case clear
+        /// One large line, or rows with a halo.
+        case calm
+        /// The lyrics and the plan of a day.
+        case reading
+
+        var tone: Double {
+            switch self {
+            case .clear: 0
+            case .calm: 0.26
+            case .reading: 0.46
+            }
+        }
+
+        /// Text has to win over the light in the edge.
+        var light: Double {
+            switch self {
+            case .clear: 0.72
+            case .calm: 0.64
+            case .reading: 0.55
+            }
+        }
+    }
 
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
@@ -37,14 +61,14 @@ struct IslandGlass: View {
                     .overlay { shape.fill(black(fade, over: visibleHeight)) }
                     .overlay {
                         // Only the color takes its time. The outline has a movement of its own.
-                        Color.black.opacity(isForReading ? Self.readingTone : 0)
-                            .animation(IslandMotion.contentIn, value: isForReading)
+                        Color.black.opacity(ground.tone)
+                            .animation(IslandMotion.contentIn, value: ground)
                             .clipShape(shape)
                     }
                     .overlay {
                         ZStack {
                             if isLit, !isHighContrast {
-                                EdgeLight(motion: motion, strength: isForReading ? 0.55 : 0.72)
+                                EdgeLight(motion: motion, strength: ground.light)
                                     .transition(.opacity)
                             }
                         }
