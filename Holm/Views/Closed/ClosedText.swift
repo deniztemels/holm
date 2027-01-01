@@ -15,8 +15,8 @@ struct ClosedText: View {
                     : RemainingTime.compact(until: deadline, from: context.date)
                 Text(text)
                     .monospacedDigit()
-                    .contentTransition(IslandMotion.reduceMotion ? .identity : .numericText(countsDown: true))
-                    // Rolling every second costs 9% of a processor core, so here only the minutes roll.
+                    .fadesBetweenNumbers()
+                    // A change that is animated every second is costly, so here only the minutes fade.
                     .animation(
                         IslandMotion.reduceMotion ? nil : .snappy(duration: 0.3),
                         value: RemainingTime.minutes(until: deadline, from: context.date)
@@ -35,7 +35,7 @@ struct ClosedText: View {
         } else if let badge = activity.badge, !isNarrow || ClosedMetrics.isNumber(badge) {
             Text(badge)
                 .monospacedDigit()
-                .contentTransition(IslandMotion.reduceMotion ? .identity : .numericText())
+                .fadesBetweenNumbers()
                 .animation(IslandMotion.reduceMotion ? nil : .snappy(duration: 0.3), value: badge)
                 .font(activity.kind.isBattery ? .islandCharge : ClosedMetrics.isNumber(badge) ? .islandClock : .islandBody)
                 // Words are plain, because the symbol beside them already has the color.

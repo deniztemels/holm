@@ -11,7 +11,7 @@ struct ActivityDetailText: View {
                 let text = text(until: deadline, now: context.date)
                 Text(text)
                     .monospacedDigit()
-                    .contentTransition(IslandMotion.reduceMotion ? .identity : .numericText(countsDown: true))
+                    .fadesBetweenNumbers()
                     .animation(IslandMotion.reduceMotion ? nil : .snappy(duration: 0.3), value: text)
             }
         } else {

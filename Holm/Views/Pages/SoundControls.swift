@@ -96,7 +96,7 @@ private struct BatteryLabel: View {
             Text(level, format: .percent.precision(.fractionLength(0)))
                 .font(.islandCharge)
                 .monospacedDigit()
-                .contentTransition(IslandMotion.reduceMotion ? .identity : .numericText())
+                .fadesBetweenNumbers()
             BatteryGlyph(level: level, color: color, width: 22)
         }
         .foregroundStyle(color)

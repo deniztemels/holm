@@ -48,7 +48,7 @@ private struct PartButton: View {
                     .font(.system(size: 24, weight: .semibold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(part.color)
-                    .contentTransition(.numericText(value: Double(value)))
+                    .fadesBetweenNumbers()
                 Text(part.name)
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(isSelected ? .white : Color.islandSecondary)
@@ -83,7 +83,7 @@ private struct EndOfWork: View {
             Text(end, format: .dateTime.hour().minute())
                 .font(.system(size: 34, weight: .light))
                 .monospacedDigit()
-                .contentTransition(.numericText())
+                .fadesBetweenNumbers()
         }
         .foregroundStyle(Color.islandTimer)
         .lineLimit(1)

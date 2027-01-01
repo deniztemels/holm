@@ -13,23 +13,7 @@ struct NewTimer: View {
         VStack(spacing: 16) {
             HStack(spacing: 2) {
                 ForEach(TimerStore.Mode.allCases, id: \.self) { mode in
-                    Button { store.mode = mode } label: {
-                        Text(mode.rawValue)
-                            .font(.islandBody)
-                            .foregroundStyle(store.mode == mode ? mode.color : .secondary)
-                            .padding(.horizontal, 14)
-                            .frame(height: 30)
-                            .background {
-                                if store.mode == mode {
-                                    Capsule()
-                                        .fill(mode.color.opacity(0.22))
-                                        .matchedGeometryEffect(id: "selection", in: selection)
-                                }
-                            }
-                    }
-                    .buttonStyle(PressableButtonStyle())
-                    .keyboardReachable(in: .capsule) { store.mode = mode }
-                    .accessibilityAddTraits(store.mode == mode ? .isSelected : [])
+                    ChoiceButton(title: mode.rawValue, isSelected: store.mode == mode, color: mode.color, selection: selection) { store.mode = mode }
                 }
             }
             switch store.mode {

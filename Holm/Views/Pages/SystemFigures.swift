@@ -67,7 +67,7 @@ private struct Figure: View {
                 Text(number)
                     .font(.system(size: 18, weight: .semibold))
                     .monospacedDigit()
-                    .contentTransition(IslandMotion.reduceMotion ? .identity : .numericText())
+                    .fadesBetweenNumbers()
                 Text(unit)
                     .font(.system(size: 11, weight: .semibold))
             }
@@ -103,7 +103,7 @@ private struct Figure: View {
                 .font(.system(size: 12, weight: .semibold))
                 .monospacedDigit()
                 .foregroundStyle(.white.opacity(0.82))
-                .contentTransition(IslandMotion.reduceMotion ? .identity : .numericText())
+                .fadesBetweenNumbers()
         }
         .fixedSize()
     }

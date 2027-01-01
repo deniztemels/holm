@@ -114,7 +114,7 @@ private struct PageTab: View {
                     Text("\(count)")
                         .font(.system(size: 10, weight: .bold, design: .rounded))
                         .monospacedDigit()
-                        .contentTransition(.numericText(value: Double(count)))
+                        .fadesBetweenNumbers()
                         .foregroundStyle(.black)
                         .padding(.horizontal, 4)
                         .frame(minWidth: 15, minHeight: 15)

@@ -707,3 +707,12 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - The times are the same as on the pages of the timer and the pomodoro. The rounds and the breaks are still chosen there, and Stay only names them.
 - With a timer the apps are kept until the time is up. Five more minutes keep them again.
 - The page was drawn from its real code without a window. Not seen: the running app.
+
+## Numbers that do not fill the memory
+
+- After a few minutes of use Holm held 128 MB, and 66 MB of that were 13,652 fonts. `numericText` makes new fonts for every step of a number that rolls, about 140 for each change, and macOS never lets go of them.
+- Every such number now fades into the next (`fadesBetweenNumbers`). The large clock of a timer still rolls, because it moves its digits itself.
+- Twenty changes on the real pages, drawn without a window: 1996 new fonts before and 4 now in Controls, 1663 before and none now in Stay.
+- The choices on the timer page and in Stay are one view (`ChoiceButton`).
+- App icons were suspected and measured as well. They cost one or two megabytes and stay as they are.
+- Not seen: the running app.
