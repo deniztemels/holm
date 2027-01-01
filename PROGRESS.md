@@ -691,3 +691,11 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - Each copy now remembers the bundle identifier of its app. What was pinned before has none, and keeps a symbol.
 - "Remove All" is a small trash can. The glass is as calm as on the Now page, because the rows stand on it without panes.
 - Not seen: the running app, and the rows over a white window.
+
+## Rings in Controls
+
+- The user chose "Halkalar" out of three designs. Battery, processor, memory and disk are rings like that of the timer, with the number inside and the name below. The Now page shows the same ones if the system is switched on there.
+- The ring shows what its number says. For the disk that is the free part, so a short ring means little room.
+- The time of the battery stands beside its name and no longer makes the first figure taller than the others. With hours and minutes only the time is left there.
+- Color means the same as before: green while it charges, red when something needs a look.
+- Not seen: the running app.
