@@ -58,6 +58,7 @@ struct IslandGlass: View {
             shape.stroke(.black.opacity(isSolid || isHighContrast ? 0 : 0.45 * fade.closedness), lineWidth: 3).clipShape(shape)
             shape.stroke(isHighContrast ? AnyShapeStyle(.white.opacity(0.7)) : AnyShapeStyle(rim(fade)), lineWidth: isHighContrast ? 1 : 0.75)
         }
+        .opacity(motion.presence)
         // The tabs behind it have to get their clicks.
         .allowsHitTesting(false)
         .accessibilityHidden(true)

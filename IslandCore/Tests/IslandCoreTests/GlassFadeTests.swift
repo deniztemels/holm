@@ -3,7 +3,7 @@ import Testing
 
 struct GlassFadeTests {
     @Test func aClosedIslandStaysBlack() {
-        for height in [18.0, 30] {
+        for height in [0.0, 18, 30] {
             let fade = GlassFade(height: height)
             #expect(fade.black(at: 0.66) == 1)
             #expect(fade.black(at: 1) > 0.6)
