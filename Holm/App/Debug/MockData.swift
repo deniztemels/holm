@@ -61,14 +61,15 @@ enum MockData {
         ]
     }()
 
+    private nonisolated static let apps = ["Notes": "com.apple.Notes", "Safari": "com.apple.Safari", "Messages": "com.apple.MobileSMS", "Terminal": "com.apple.Terminal"]
     static let clipboard: ClipboardHistory = {
-        func text(_ text: String, _ source: String) -> ClipboardItem { ClipboardItem(content: .text(text), parts: [["a": Data(text.utf8)]], source: source) }
+        func text(_ text: String, _ source: String) -> ClipboardItem { ClipboardItem(content: .text(text), parts: [["a": Data(text.utf8)]], source: source, app: apps[source]) }
         var history = ClipboardHistory()
         history.add(text("TR00 0000 0000 0000 0000 0000 00", "Notes"))
         history.togglePin(history.items[0].id)
         history.add(text("ssh -L 8080:localhost:80 server", "Terminal"))
         history.add(ClipboardItem(content: .files([files[3]]), parts: [["a": Data([1])]], source: "Finder"))
-        history.add(ClipboardItem(content: .link("https://developer.apple.com/design/human-interface-guidelines"), parts: [["a": Data([2])]], source: "Safari"))
+        history.add(ClipboardItem(content: .link("https://developer.apple.com/design/human-interface-guidelines"), parts: [["a": Data([2])]], source: "Safari", app: apps["Safari"]))
         history.add(text("Meeting notes: ship the island, then sleep for a very long time", "Notes"))
         history.add(text("Rüya", "Safari"))
         return history
@@ -125,10 +126,10 @@ enum MockData {
             ("221B Baker Street, London", "Notes"), ("git switch main", "Terminal"), ("#1DB954", "Safari"),
             ("Two flat whites and a croissant", "Messages"), ("Meeting notes: ship the island, then sleep", "Notes")
         ] {
-            history.add(ClipboardItem(content: .text(text), parts: [["a": Data(text.utf8)]], source: source))
+            history.add(ClipboardItem(content: .text(text), parts: [["a": Data(text.utf8)]], source: source, app: apps[source]))
             if text.hasPrefix("221B") { history.togglePin(history.items[0].id) }
         }
-        history.add(ClipboardItem(content: .link("https://developer.apple.com/design/human-interface-guidelines"), parts: [["a": Data([2])]], source: "Safari"))
+        history.add(ClipboardItem(content: .link("https://developer.apple.com/design/human-interface-guidelines"), parts: [["a": Data([2])]], source: "Safari", app: apps["Safari"]))
         return history
     }()
 

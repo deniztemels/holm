@@ -683,3 +683,11 @@ Holm was in use while this was written, so the app itself was never started. Vie
 
 - Two layers of black lay over the lower half of the Now page as soon as words stood on it, together 60 %. Now they are 45 %, so the window behind shines through. Lyrics, calendar and timer stay as dark as they were.
 - Not seen: the running app, and the words over a white window.
+
+## A calm clipboard
+
+- The user chose "Sade" out of three designs. A row has a pane only under the pointer. Before, every row had one, which stood out on the glass and could not be seen on the black above it.
+- On the left stands the icon of the app a text or link came from. A color code like `#1DB954` shows its color instead. Files and pictures look like before.
+- Each copy now remembers the bundle identifier of its app. What was pinned before has none, and keeps a symbol.
+- "Remove All" is a small trash can. The glass is as calm as on the Now page, because the rows stand on it without panes.
+- Not seen: the running app, and the rows over a white window.

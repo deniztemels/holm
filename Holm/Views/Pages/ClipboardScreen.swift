@@ -54,16 +54,23 @@ struct ClipboardScreen: View {
                 .modifier(FadesAtEnd(isLong: items.count > Self.visibleRows))
                 .frame(height: min(Double(items.count), Self.rowsOfLongList) * Self.rowHeight)
                 HStack(spacing: 8) {
-                    Hint(text: hint(for: items))
+                    Text(hint(for: items))
+                        .font(.islandDetail)
+                        .foregroundStyle(Color.islandSecondary)
+                        .lineLimit(1)
                         .contentTransition(.opacity)
                     Spacer(minLength: 0)
                     // The pinned ones are still here after the rest was turned off.
                     if store.state != .on {
                         TextButton(title: "Turn On", isMain: true, color: .islandClipboard) { model.keepClipboard(true) }
                     } else if !store.history.items.isEmpty, store.query.isEmpty {
-                        TextButton(title: "Remove All", action: store.removeAll)
+                        // Quiet, because nobody comes here for it.
+                        GlyphButton(title: "Remove All", symbol: "trash", glyph: 14, size: 30, action: store.removeAll)
+                            .foregroundStyle(Color.islandSecondary)
                     }
                 }
+                // As tall with the small button as with a large one.
+                .frame(minHeight: 30)
             }
             .animation(IslandMotion.page, value: store.query.isEmpty)
             .animation(IslandMotion.page, value: items.isEmpty)
@@ -163,7 +170,7 @@ private struct ClipboardRow: View, Equatable {
 
     nonisolated static func == (one: Self, other: Self) -> Bool {
         // The content of a copy never changes, but it may come again from another app.
-        one.item.id == other.item.id && one.item.source == other.item.source && one.preview === other.preview
+        one.item.id == other.item.id && one.item.source == other.item.source && one.item.app == other.item.app && one.preview === other.preview
             && one.isCopied == other.isCopied && one.isPinned == other.isPinned
     }
 
@@ -188,7 +195,8 @@ private struct ClipboardRow: View, Equatable {
             }
             .padding(.horizontal, 8)
             .frame(maxHeight: .infinity)
-            .smoked(in: .rect(cornerRadius: 18), 0.3)
+            // Only under the pointer. Panes for all of them stood out on the glass and were lost on the black.
+            .background(.controlFill(isHovered ? .control : .clear), in: .rect(cornerRadius: 18))
             .contentShape(.rect)
         }
         .buttonStyle(PressableButtonStyle())
@@ -222,8 +230,22 @@ private struct ClipboardRow: View, Equatable {
                 .transition(.blurReplace)
         } else if case .files(let urls) = item.content, let url = urls.first {
             FilePicture(url: url, size: 36)
+        } else if let color = item.color {
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .fill(Color(color))
+                // A black one would be a hole.
+                .strokeBorder(.white.opacity(0.3), lineWidth: 0.75)
+                .padding(2)
+                .accessibilityHidden(true)
+                .transition(.blurReplace)
+        } else if let icon = item.app.flatMap(AppIcon.image) {
+            Image(nsImage: icon)
+                .resizable()
+                .frame(width: 36, height: 36)
+                .accessibilityHidden(true)
+                .transition(.blurReplace)
         } else {
-            RowSymbol(symbol: symbol, tint: .islandClipboard, size: 36)
+            RowSymbol(symbol: symbol, size: 36)
                 .transition(.blurReplace)
         }
     }

@@ -55,6 +55,7 @@ extension IslandModel {
         case .lyrics, .calendar, .quickEntry, .timer, .translation: .reading
         // Its words are few and large, so the window behind may shine through.
         case .home where homeless != nil || timer.timer != nil || stopwatch.watch != nil || hasWords || hadWords || (showsPlayer && music.isBlocked): .calm
+        case .clipboard: .calm
         default: .clear
         }
     }

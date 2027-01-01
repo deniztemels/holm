@@ -41,3 +41,16 @@ nonisolated enum FileIcon {
         for url in urls { _ = image(for: url) }
     }
 }
+
+/// The icon of an app that may not be open, or nothing if it is gone.
+nonisolated enum AppIcon {
+    private nonisolated(unsafe) static let places = NSCache<NSString, NSURL>()
+
+    static func image(of app: String) -> NSImage? {
+        if let place = places.object(forKey: app as NSString) { return FileIcon.image(for: place as URL) }
+        // Safari is a link to its real place, and the icon of a link has an arrow on it.
+        guard let place = NSWorkspace.shared.urlForApplication(withBundleIdentifier: app)?.resolvingSymlinksInPath() else { return nil }
+        places.setObject(place as NSURL, forKey: app as NSString)
+        return FileIcon.image(for: place)
+    }
+}

@@ -29,6 +29,22 @@ struct ClipboardTests {
         #expect(ClipboardFormat.content(of: files) == .files([URL(string: "file:///a.txt")!, URL(string: "file:///b.txt")!]))
     }
 
+    @Test func readsTheColorOfACode() {
+        let green = CalendarEvent.RGB(red: 29.0 / 255, green: 185.0 / 255, blue: 84.0 / 255)
+        let white = CalendarEvent.RGB(red: 1, green: 1, blue: 1)
+        #expect(text("#1DB954").color == green)
+        #expect(text(" #fff\n").color == white)
+        for other in ["1DB954", "#12", "#12345", "#ship", "see #1DB954", "#", ""] { #expect(text(other).color == nil) }
+        #expect(ClipboardItem(content: .link("#1DB954"), parts: []).color == nil)
+    }
+
+    @Test func pinsOfAnOlderVersionStayReadable() throws {
+        let item = ClipboardItem(content: .text("a"), parts: [["a": Data([1])]], source: "Notes")
+        let old = try JSONEncoder().encode(item)
+        #expect(!String(decoding: old, as: UTF8.self).contains("app"))
+        #expect(try JSONDecoder().decode(ClipboardItem.self, from: old) == item)
+    }
+
     @Test func theSameCopyMovesUpInsteadOfTurningUpTwice() {
         var history = ClipboardHistory()
         history.add(text("a"))
