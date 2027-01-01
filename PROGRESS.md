@@ -678,3 +678,8 @@ Holm was in use while this was written, so the app itself was never started. Vie
 - On a screen without a camera housing the closed island left a small black tongue at the edge while nothing went on. Now it draws back into the edge completely, and comes out again with the next activity.
 - The pointer, a click and two fingers still find it at the same place, 104 by 30 points in the middle of the edge.
 - Not seen: the running app.
+
+## A clearer Now page
+
+- Two layers of black lay over the lower half of the Now page as soon as words stood on it, together 60 %. Now they are 45 %, so the window behind shines through. Lyrics, calendar and timer stay as dark as they were.
+- Not seen: the running app, and the words over a white window.
