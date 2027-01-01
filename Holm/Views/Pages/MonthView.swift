@@ -20,7 +20,7 @@ struct MonthView: View {
             HStack(spacing: 0) {
                 Text(month.start.formatted(.dateTime.month(.wide).year().locale(Locale(identifier: "en_US"))))
                     .font(.islandTitle)
-                    .contentTransition(.numericText())
+                    .fadesBetweenNumbers()
                     .padding(.leading, 11)
                 Spacer(minLength: 0)
                 GlyphButton(title: "Previous Month", symbol: "chevron.left", glyph: 13, size: 26) { turn(-1) }

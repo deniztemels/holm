@@ -59,7 +59,7 @@ struct NewStay: View {
                     .monospacedDigit()
                     .kerning(-0.5)
                     .foregroundStyle(Color.islandStay)
-                    .contentTransition(IslandMotion.reduceMotion ? .identity : .numericText(value: Double(store.stayMinutes)))
+                    .fadesBetweenNumbers()
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                     .frame(height: 46)
@@ -89,25 +89,10 @@ struct NewStay: View {
     }
 
     private func kind(_ title: String, isRounds: Bool) -> some View {
-        let isSelected = store.staysForRounds == isRounds
-        return Button { store.staysForRounds = isRounds } label: {
-            Text(title)
-                .font(.islandBody)
-                .foregroundStyle(isSelected ? Color.islandStay : .islandSecondary)
-                .padding(.horizontal, 12)
-                .frame(height: 28)
-                .background {
-                    if isSelected {
-                        Capsule()
-                            .fill(Color.islandStay.opacity(0.22))
-                            .matchedGeometryEffect(id: "selection", in: selection)
-                    }
-                }
-                .contentShape(.capsule)
+        // Smaller than the choice above, which it belongs to.
+        ChoiceButton(title: title, isSelected: store.staysForRounds == isRounds, color: .islandStay, selection: selection, height: 28) {
+            store.staysForRounds = isRounds
         }
-        .buttonStyle(PressableButtonStyle())
-        .keyboardReachable(in: .capsule) { store.staysForRounds = isRounds }
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private func toggle(_ app: Stay.App) {
