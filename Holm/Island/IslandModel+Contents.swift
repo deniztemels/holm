@@ -52,6 +52,8 @@ extension IslandModel {
     var ground: IslandGlass.Ground {
         guard isOpen else { return .clear }
         return switch screen {
+        // Rows like those of the clipboard.
+        case .timer where timer.timer == nil && timer.mode == .stay: .calm
         case .lyrics, .calendar, .quickEntry, .timer, .translation: .reading
         // Its words are few and large, so the window behind may shine through.
         case .home where homeless != nil || timer.timer != nil || stopwatch.watch != nil || hasWords || hadWords || (showsPlayer && music.isBlocked): .calm

@@ -97,7 +97,8 @@ private struct RunningTimer: View {
     /// When the other apps are free.
     private var when: String {
         if store.pomodoro?.phase.isBreak == true { return "Again after the break" }
-        return timer.isPaused ? "Free while paused" : "Until the break"
+        if timer.isPaused { return "Free while paused" }
+        return store.pomodoro == nil ? "Until the time is up" : "Until the break"
     }
 
     private var label: String {

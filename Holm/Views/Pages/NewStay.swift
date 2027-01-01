@@ -1,61 +1,117 @@
 import IslandCore
 import SwiftUI
 
-/// The apps that are open, to choose some from. A focus in them begins below.
+/// The apps that are open, to choose some from, and how long to stay in them: for one timer or for a whole pomodoro.
 struct NewStay: View {
-    /// About three lines. The rest waits behind one more click.
-    private static let few = 8
+    private static let rowHeight = 40.0
+    /// Half of the next row says that there are more.
+    private static let visibleRows = 3.5
 
     var store: TimerStore
     var apps: AppWatch
     var preferences: Preferences
     /// Taken once, so nothing changes its place under the pointer.
     @State private var offered: [Stay.App] = []
-    /// How many of them are shown at first. Whatever is chosen is always among them.
-    @State private var first = few
-    @State private var showsAll = false
+    /// They are fetched beside the page, which is on its way in the meantime.
+    @State private var hasIcons = false
+    @Namespace private var selection
 
     var body: some View {
         let chosen = preferences.stayApps
-        VStack(alignment: .leading, spacing: 14) {
-            Text(chosen.isEmpty ? "Choose the apps to stay in" : "Only these until the break")
-                .font(.islandDetail)
-                .foregroundStyle(Color.islandSecondary)
-                .contentTransition(.opacity)
-            FlowLayout(spacing: 6) {
-                ForEach(showsAll ? offered : Array(offered.prefix(first)), id: \.id) { app in
-                    AppChip(name: app.name, isChosen: chosen.contains { $0.id == app.id }) { toggle(app) }
-                }
-                if !showsAll, offered.count > first {
-                    AppChip(name: "\(offered.count - first) more", isChosen: false, isQuiet: true) { showsAll = true }
+        let rows = (offered.count + 1) / 2
+        VStack(spacing: 12) {
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(0..<rows, id: \.self) { row in
+                        HStack(spacing: 8) {
+                            ForEach(offered[(row * 2)..<min(row * 2 + 2, offered.count)], id: \.id) { app in
+                                AppRow(app: app, isChosen: chosen.contains { $0.id == app.id }, hasIcon: hasIcons) { toggle(app) }
+                            }
+                            // The last one alone is not wider than the others.
+                            if row * 2 + 1 == offered.count { Color.clear }
+                        }
+                        .frame(height: Self.rowHeight)
+                    }
                 }
             }
-            HStack {
-                SoftButton(title: "Start Focus", color: .islandStay) { store.start(in: chosen) }
+            .modifier(FadesAtEnd(isLong: Double(rows) > Self.visibleRows))
+            .frame(height: min(Double(rows), Self.visibleRows) * Self.rowHeight)
+            .padding(.horizontal, -6)
+            HStack(spacing: 2) {
+                kind("Timer", isRounds: false)
+                kind("Pomodoro", isRounds: true)
+                Spacer(minLength: 8)
+                Text(remark(isEmpty: chosen.isEmpty))
+                    .font(.islandDetail)
+                    .foregroundStyle(Color.islandSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                    .contentTransition(.opacity)
+            }
+            HStack(spacing: 8) {
+                SoftButton(title: "Start", color: .islandStay) { store.start(in: chosen) }
                     .disabled(chosen.isEmpty)
                     .opacity(chosen.isEmpty ? 0.4 : 1)
-                Spacer(minLength: 8)
-                Text(RemainingTime.clock(Double(store.plan.focus) * 60))
-                    .font(.system(size: 48, weight: .light))
+                Spacer(minLength: 0)
+                CircleButton(title: "5 minutes less", symbol: "minus", size: 30) { store.changeStay(by: -5) }
+                Text(RemainingTime.clock(Double(store.stayMinutes) * 60))
+                    .font(.system(size: 44, weight: .light))
                     .monospacedDigit()
                     .kerning(-0.5)
                     .foregroundStyle(Color.islandStay)
+                    .contentTransition(IslandMotion.reduceMotion ? .identity : .numericText(value: Double(store.stayMinutes)))
                     .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                     .frame(height: 46)
-                    .accessibilityLabel("\(store.plan.focus) minutes")
+                    .accessibilityLabel("\(store.stayMinutes) minutes")
+                CircleButton(title: "5 minutes more", symbol: "plus", size: 30) { store.changeStay(by: 5) }
             }
         }
         .animation(IslandMotion.control, value: chosen)
-        .animation(IslandMotion.contentIn, value: showsAll)
+        .animation(IslandMotion.control, value: store.staysForRounds)
+        .animation(IslandMotion.control, value: store.stayMinutes)
+        .animation(IslandMotion.contentIn, value: hasIcons)
         .onAppear {
-            let open = apps.open
             // One that was chosen and is closed now can still be taken away.
-            first = max(Self.few, chosen.count)
-            offered = chosen + open.filter { app in !chosen.contains { $0.id == app.id } }
+            offered = chosen + apps.open.filter { app in !chosen.contains { $0.id == app.id } }
+        }
+        .task {
+            await AppIcon.prepare(offered.map(\.id))
+            hasIcons = true
         }
     }
 
+    /// The rest of a pomodoro is chosen on its own page.
+    private func remark(isEmpty: Bool) -> String {
+        if isEmpty { return "Choose your apps" }
+        guard store.staysForRounds else { return "" }
+        return "\(store.plan.rounds) \(store.plan.rounds == 1 ? "round" : "rounds"), \(store.plan.shortBreak) min break"
+    }
+
+    private func kind(_ title: String, isRounds: Bool) -> some View {
+        let isSelected = store.staysForRounds == isRounds
+        return Button { store.staysForRounds = isRounds } label: {
+            Text(title)
+                .font(.islandBody)
+                .foregroundStyle(isSelected ? Color.islandStay : .islandSecondary)
+                .padding(.horizontal, 12)
+                .frame(height: 28)
+                .background {
+                    if isSelected {
+                        Capsule()
+                            .fill(Color.islandStay.opacity(0.22))
+                            .matchedGeometryEffect(id: "selection", in: selection)
+                    }
+                }
+                .contentShape(.capsule)
+        }
+        .buttonStyle(PressableButtonStyle())
+        .keyboardReachable(in: .capsule) { store.staysForRounds = isRounds }
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
     private func toggle(_ app: Stay.App) {
+        Haptics.step()
         if let index = preferences.stayApps.firstIndex(where: { $0.id == app.id }) {
             preferences.stayApps.remove(at: index)
         } else {
@@ -64,62 +120,50 @@ struct NewStay: View {
     }
 }
 
-private struct AppChip: View {
-    var name: String
+/// Like a row of the clipboard: a pane only under the pointer.
+private struct AppRow: View {
+    var app: Stay.App
     var isChosen: Bool
-    /// Leads to more and is none of them.
-    var isQuiet = false
+    var hasIcon: Bool
     var action: () -> Void
     @State private var isHovered = false
 
     var body: some View {
         Button(action: action) {
-            Text(name)
-                .font(.islandBody)
-                .lineLimit(1)
-                .foregroundStyle(isChosen ? Color.islandStay : isQuiet ? .islandSecondary : .white)
-                .padding(.horizontal, 12)
-                .frame(maxWidth: 170)
-                .fixedSize()
-                .frame(height: 30)
-                .background(isChosen ? AnyShapeStyle(Color.islandStay.opacity(isHovered ? 0.36 : 0.26)) : AnyShapeStyle(.controlFill(isHovered ? .hovered : isQuiet ? .row : .control)), in: .capsule)
-                .background(.black.opacity(isChosen ? 0.6 : 0), in: .capsule)
+            HStack(spacing: 10) {
+                ZStack {
+                    if hasIcon, let icon = AppIcon.image(of: app.id) {
+                        Image(nsImage: icon)
+                            .resizable()
+                            .transition(.opacity)
+                    }
+                }
+                .frame(width: 28, height: 28)
+                Text(app.name)
+                    .font(.islandTitle)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                Circle()
+                    .strokeBorder(isChosen ? .clear : .white.opacity(0.4), lineWidth: 1.5)
+                    .background(isChosen ? Color.islandStay : .clear, in: .circle)
+                    .overlay {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 9, weight: .heavy))
+                            .foregroundStyle(.black.opacity(0.85))
+                            .opacity(isChosen ? 1 : 0)
+                    }
+                    .frame(width: 18, height: 18)
+            }
+            .foregroundStyle(.white.opacity(isChosen || isHovered ? 1 : 0.8))
+            .padding(.horizontal, 6)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(.controlFill(isHovered ? .control : .clear), in: .rect(cornerRadius: 12))
+            .contentShape(.rect)
         }
         .buttonStyle(PressableButtonStyle())
         .tracksHover($isHovered)
-        .keyboardReachable(in: .capsule, action: action)
+        .keyboardReachable(in: .rect(cornerRadius: 12), action: action)
+        .accessibilityLabel(app.name)
         .accessibilityAddTraits(isChosen ? .isSelected : [])
-    }
-}
-
-/// One after another, and on to the next line where there is no more room.
-private struct FlowLayout: Layout {
-    var spacing: Double
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = proposal.width ?? .infinity
-        let frames = frames(in: width, subviews)
-        return CGSize(width: proposal.width ?? frames.map(\.maxX).max() ?? 0, height: frames.map(\.maxY).max() ?? 0)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        for (view, frame) in zip(subviews, frames(in: bounds.width, subviews)) {
-            view.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
-        }
-    }
-
-    private func frames(in width: Double, _ subviews: Subviews) -> [CGRect] {
-        var x = 0.0, y = 0.0, line = 0.0
-        return subviews.map { view in
-            let size = view.sizeThatFits(.unspecified)
-            if x > 0, x + size.width > width {
-                x = 0
-                y += line + spacing
-                line = 0
-            }
-            defer { x += size.width + spacing }
-            line = max(line, size.height)
-            return CGRect(origin: CGPoint(x: x, y: y), size: size)
-        }
     }
 }

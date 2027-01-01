@@ -32,6 +32,11 @@ struct MinuteRulerTests {
         #expect(ruler.visible(at: -2, length: 20).lowerBound == 0)
     }
 
+    @Test func stepsLeadToMultiples() {
+        #expect([44, 45, 1].map { MinuteRuler.step(from: $0, by: 5) } == [45, 50, 5])
+        #expect([44, 45, 5].map { MinuteRuler.step(from: $0, by: -5) } == [40, 40, 0])
+    }
+
     @Test func linesLightUpAtTheMark() {
         #expect(MinuteRuler.light(of: 14, at: 15) == 1)
         #expect(MinuteRuler.light(of: 16, at: 15) == 0)

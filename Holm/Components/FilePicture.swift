@@ -53,4 +53,9 @@ nonisolated enum AppIcon {
         places.setObject(place as NSURL, forKey: app as NSString)
         return FileIcon.image(for: place)
     }
+
+    /// Fetches the icons before a page needs them.
+    @concurrent static func prepare(_ apps: [String]) async {
+        for app in apps { _ = image(of: app) }
+    }
 }

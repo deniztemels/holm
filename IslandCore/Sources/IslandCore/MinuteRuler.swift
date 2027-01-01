@@ -34,6 +34,13 @@ public struct MinuteRuler: Equatable, Sendable {
         return first...max(Int((position + half).rounded(.up)).clamped(to: first...max(range.upperBound, first)), first)
     }
 
+    /// The next multiple of a step in its direction. 44 leads up to 45 and down to 40.
+    public static func step(from minute: Int, by step: Int) -> Int {
+        let size = abs(step)
+        guard size > 0 else { return minute }
+        return step > 0 ? (minute / size + 1) * size : (minute - 1) / size * size
+    }
+
     /// How bright a line is: one up to the mark, zero behind it, and in between while it comes closer.
     public static func light(of minute: Int, at position: Double) -> Double { (position - Double(minute) + 1).clamped(to: 0...1) }
 }

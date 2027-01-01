@@ -9,6 +9,7 @@ final class TimerStore {
     private static let minutesKey = "timerMinutes"
     private static let planKey = "pomodoroPlan"
     private static let modeKey = "timerMode"
+    private static let roundsKey = "stayRounds"
 
     /// What the page of a new timer shows.
     enum Mode: String, CaseIterable { case timer = "Timer", pomodoro = "Pomodoro", stay = "Stay", stopwatch = "Stopwatch" }
@@ -38,6 +39,10 @@ final class TimerStore {
     var mode = Mode.timer {
         didSet { if mode != oldValue { defaults.set(mode.rawValue, forKey: Self.modeKey) } }
     }
+    /// Staying in apps lasts for the rounds of a pomodoro, or for one timer.
+    var staysForRounds = true {
+        didSet { if staysForRounds != oldValue { defaults.set(staysForRounds, forKey: Self.roundsKey) } }
+    }
     @ObservationIgnored var onChange: (([Activity]) -> Void)?
     /// The user started a timer or the next phase.
     @ObservationIgnored var onStart: (() -> Void)?
@@ -48,6 +53,7 @@ final class TimerStore {
         if let minutes = defaults.object(forKey: Self.minutesKey) as? Int { customMinutes = minutes.clamped(to: CountdownTimer.allowedMinutes) }
         if let saved = defaults.data(forKey: Self.planKey).flatMap({ try? JSONDecoder().decode(Pomodoro.Plan.self, from: $0) }) { plan = saved }
         if let saved = defaults.string(forKey: Self.modeKey).flatMap(Mode.init) { mode = saved }
+        if let saved = defaults.object(forKey: Self.roundsKey) as? Bool { staysForRounds = saved }
         guard let data = defaults.data(forKey: Self.key),
               let saved = try? JSONDecoder().decode(CountdownTimer.self, from: data) else { return }
         // First, because setting the timer saves both, even here. The other way around the rounds are lost with every launch.
@@ -69,6 +75,10 @@ final class TimerStore {
 
     func start(minutes: Int) {
         stay = nil
+        beginTimer(minutes: minutes)
+    }
+
+    private func beginTimer(minutes: Int) {
         pomodoro = nil
         timer = CountdownTimer(minutes: minutes, startingAt: .now)
         onStart?()
@@ -113,7 +123,16 @@ final class TimerStore {
 
     // MARK: Staying in one app
 
-    /// Only while a focus runs. A break and a pause are free.
+    /// The same lengths as on the pages of the timer and the pomodoro.
+    var stayMinutes: Int { staysForRounds ? plan.focus : customMinutes }
+
+    /// On to the next multiple, so 44 becomes 45 and not 49.
+    func changeStay(by step: Int) {
+        let next = MinuteRuler.step(from: stayMinutes, by: step)
+        if staysForRounds { plan[.focus] = next } else { customMinutes = next }
+    }
+
+    /// Only while a focus or a timer runs. A break and a pause are free.
     var holdsApp: Bool {
         guard stay != nil, let timer else { return false }
         return pomodoro?.phase.isBreak != true && !timer.isPaused && !timer.isFinished(at: .now)
@@ -122,7 +141,7 @@ final class TimerStore {
     func start(in apps: [Stay.App]) {
         guard let stay = Stay(in: apps) else { return }
         self.stay = stay
-        beginPomodoro()
+        if staysForRounds { beginPomodoro() } else { beginTimer(minutes: customMinutes) }
     }
 
     func leaveStay() {
