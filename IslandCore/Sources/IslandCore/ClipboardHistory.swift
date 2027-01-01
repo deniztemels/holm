@@ -15,12 +15,15 @@ public struct ClipboardItem: Identifiable, Equatable, Codable, Sendable {
     public var parts: [[String: Data]]
     /// The app that was in front.
     public var source: String?
+    /// Its bundle identifier, for the icon. What was pinned by an older version has none.
+    public var app: String?
 
-    public init(id: UUID = UUID(), content: Content, parts: [[String: Data]], source: String? = nil) {
+    public init(id: UUID = UUID(), content: Content, parts: [[String: Data]], source: String? = nil, app: String? = nil) {
         self.id = id
         self.content = content
         self.parts = parts
         self.source = source
+        self.app = app
     }
 
     public var size: Int { parts.reduce(0) { $0 + $1.values.reduce(0) { $0 + $1.count } } }
@@ -47,6 +50,18 @@ public struct ClipboardItem: Identifiable, Equatable, Codable, Sendable {
         case .files(let urls): urls.count == 1 ? urls[0].lastPathComponent : "\(urls.count) files"
         case .image: "Image"
         }
+    }
+
+    /// The color that a text like `#1DB954` or `#FFF` stands for. Without the sign it could be any number.
+    public var color: CalendarEvent.RGB? {
+        guard case .text(let text) = content, text.utf8.count < 40 else { return nil }
+        let code = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard code.first == "#", code.dropFirst().allSatisfy({ $0.isASCII && $0.isHexDigit }) else { return nil }
+        var digits = String(code.dropFirst())
+        if digits.count == 3 { digits = digits.map { "\($0)\($0)" }.joined() }
+        guard digits.count == 6, let value = Int(digits, radix: 16) else { return nil }
+        func part(_ shift: Int) -> Double { Double(value >> shift & 0xFF) / 255 }
+        return .init(red: part(16), green: part(8), blue: part(0))
     }
 
     /// The same thing copied from two apps differs in its formatting, but not for the eye.
@@ -101,7 +116,7 @@ public struct ClipboardHistory: Equatable, Sendable {
         var item = item
         if let index = items.firstIndex(where: { $0.isSame(as: item) }) {
             // The row moves up instead of a second one turning up.
-            item = ClipboardItem(id: items[index].id, content: item.content, parts: item.parts, source: item.source)
+            item = ClipboardItem(id: items[index].id, content: item.content, parts: item.parts, source: item.source, app: item.app)
             items.remove(at: index)
         }
         items.insert(item, at: 0)

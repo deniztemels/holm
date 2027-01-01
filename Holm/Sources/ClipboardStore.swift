@@ -95,7 +95,8 @@ final class ClipboardStore {
             return part
         }
         guard let content = ClipboardFormat.content(of: parts) else { return }
-        history.add(ClipboardItem(content: content, parts: parts, source: NSWorkspace.shared.frontmostApplication?.localizedName))
+        let front = NSWorkspace.shared.frontmostApplication
+        history.add(ClipboardItem(content: content, parts: parts, source: front?.localizedName, app: front?.bundleIdentifier))
         if let item = history.items.first { prepare(item) }
         forgetTheRest()
     }
@@ -114,6 +115,7 @@ final class ClipboardStore {
 
     @concurrent private nonisolated static func work(on item: ClipboardItem, needsPreview: Bool) async -> (String, SendableImage?) {
         if case .files(let urls) = item.content, let url = urls.first { await FileIcon.prepare([url]) }
+        if let app = item.app { _ = AppIcon.image(of: app) }
         let data = needsPreview ? ClipboardFormat.images.lazy.compactMap { item.parts.first?[$0] }.first : nil
         return (item.searchKey, data.flatMap(Thumbnail.image(from:)).map(SendableImage.init))
     }

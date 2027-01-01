@@ -38,18 +38,3 @@ struct EmptyNote: View {
         .frame(maxWidth: .infinity, minHeight: 72)
     }
 }
-
-/// A short remark below a list, on a pane of its own.
-struct Hint: View {
-    var text: String
-
-    var body: some View {
-        Text(text)
-            .lineLimit(1)
-            .font(.islandDetail)
-            .foregroundStyle(Color.islandSecondary)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .smoked(in: .capsule)
-    }
-}
